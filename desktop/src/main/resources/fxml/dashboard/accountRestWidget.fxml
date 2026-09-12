@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import java.net.URL?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
 <VBox spacing="4.0" styleClass="account-rest-card" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.dashboard.AccountRestWidgetController">
+   <stylesheets>
+      <URL value="@accountRestWidget.css" />
+   </stylesheets>
    <children>
       <Label fx:id="nameLabel" styleClass="account-rest-name" />
+      <Label fx:id="kindLabel" styleClass="account-rest-currency" />
       <HBox alignment="BASELINE_LEFT" spacing="6.0">
          <children>
             <Label fx:id="restLabel" styleClass="account-rest-value" />
@@ -21,6 +26,18 @@
                   <Label fx:id="creditLimitRestCurrencyLabel" styleClass="account-rest-currency" />
                </children>
             </HBox>
+         </children>
+      </VBox>
+      <VBox fx:id="dailyBox" spacing="2.0">
+         <children>
+            <Label styleClass="account-rest-name" text="Остаток на день" />
+            <HBox alignment="BASELINE_LEFT" spacing="6.0">
+               <children>
+                  <Label fx:id="dailyLabel" styleClass="account-rest-value" />
+                  <Label fx:id="dailyCurrencyLabel" styleClass="account-rest-currency" />
+               </children>
+            </HBox>
+            <ProgressBar fx:id="dailyProgressBar" maxWidth="1.7976931348623157E308" prefHeight="16.0" />
          </children>
       </VBox>
    </children>

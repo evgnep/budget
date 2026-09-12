@@ -7,6 +7,7 @@ import su.nepom.budget.desktop.ui.common.CommonModule
 import su.nepom.budget.desktop.ui.configuration.ConfigurationModule
 import su.nepom.budget.desktop.ui.conflict.ConflictModule
 import su.nepom.budget.desktop.ui.currency.CurrencyModule
+import su.nepom.budget.desktop.ui.dashboard.DashboardModule
 import su.nepom.budget.desktop.ui.event.EventModule
 import su.nepom.budget.desktop.ui.history.HistoryModule
 import su.nepom.budget.desktop.ui.main.MainAccountsModule
@@ -22,6 +23,7 @@ import su.nepom.budget.desktop.ui.transaction.TransactionModule
         CurrencyModule::class,
         AccountModule::class,
         MainAccountsModule::class,
+        DashboardModule::class,
         ConflictModule::class,
         BalanceModule::class,
         MoneyModule::class,
