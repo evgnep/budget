@@ -199,7 +199,7 @@ class AccountDetailController @Inject constructor(
     }
 
     private val kindConverter = object : StringConverter<AccountKind>() {
-        override fun toString(kind: AccountKind?) = kindText(kind)
+        override fun toString(kind: AccountKind?) = kind?.label ?: ""
         override fun fromString(string: String?): AccountKind? = null
     }
 
@@ -583,11 +583,6 @@ class AccountDetailController @Inject constructor(
     private fun parseGroupPath(text: String?): List<String> =
         text?.split("/")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
 
-    private fun kindText(kind: AccountKind?): String = when (kind) {
-        AccountKind.MONEY -> "Деньги"
-        AccountKind.BUDGET -> "Бюджет"
-        null -> ""
-    }
 
     private fun restMarkText(mark: RestMark?): String = when (mark) {
         RestMark.OFF, null -> "Выкл"

@@ -147,7 +147,7 @@ class AccountsRestWidgetController @Inject constructor(
             val account = accounts[0]
             kindLabel.isVisible = true
             kindLabel.isManaged = true
-            kindLabel.text = kindText(account.content.kind)
+            kindLabel.text = account.content.kind.label
             setGroupMode(false)
             val today = java.time.LocalDate.now().toKotlinLocalDate()
             val session = dbService.session
@@ -192,7 +192,7 @@ class AccountsRestWidgetController @Inject constructor(
     private fun renderGroups(accounts: List<AccountObservable>) {
         val sections = accounts.groupBy { it.content.kind }
             .entries
-            .sortedBy { kindText(it.key) }
+            .sortedBy { it.key.label }
             .map { (kind, kindAccounts) -> buildKindSection(kind, kindAccounts) }
         groupRowsBox.children.setAll(sections)
     }
@@ -211,7 +211,7 @@ class AccountsRestWidgetController @Inject constructor(
                 val currencyText = currency?.symbol?.takeIf { it.isNotEmpty() } ?: currency?.name ?: ""
                 buildValueRow(sum, digits, currencyText)
             }
-        val kindLabel = Label(kindText(kind)).apply { styleClass.add("account-rest-caption") }
+        val kindLabel = Label(kind.label).apply { styleClass.add("account-rest-caption") }
         return VBox(2.0, kindLabel, *valueRows.toTypedArray())
     }
 
@@ -313,11 +313,6 @@ class AccountsRestWidgetController @Inject constructor(
         ratio >= 1.0 -> "#2e7d32"
         ratio >= 0.0 -> "#ef6c00"
         else -> "#c62828"
-    }
-
-    private fun kindText(kind: AccountKind): String = when (kind) {
-        AccountKind.MONEY -> "Деньги"
-        AccountKind.BUDGET -> "Бюджет"
     }
 
     private companion object {

@@ -110,7 +110,7 @@ class AccountController @Inject constructor(
         nameColumn.setCellValueFactory { it.value.name }
         currencyColumn.setCellValueFactory { it.value.currencyName }
         kindColumn.setCellValueFactory {
-            Bindings.createStringBinding({ kindText(it.value.content.kind) }, it.value.contentProperty)
+            Bindings.createStringBinding({ it.value.content.kind.label }, it.value.contentProperty)
         }
         groupColumn.setCellValueFactory {
             Bindings.createStringBinding({ groupText(it.value.content.groupPath) }, it.value.contentProperty)
@@ -189,9 +189,4 @@ class AccountController @Inject constructor(
         accountDetailController.setShowHiddenCurrencies(showHidden)
     }
 
-    private fun kindText(kind: AccountKind?): String = when (kind) {
-        AccountKind.MONEY -> "Деньги"
-        AccountKind.BUDGET -> "Бюджет"
-        null -> ""
-    }
 }

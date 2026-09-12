@@ -366,7 +366,7 @@ class BalanceController @Inject constructor(
             val row = makeRow(
                 accounts = setOf(id),
                 name = account.content.name,
-                kind = kindText(account.content.kind),
+                kind = account.content.kind.label,
                 currencyName = currency?.content?.name ?: "-",
                 currency = currency,
                 end = end,
@@ -532,11 +532,6 @@ class BalanceController @Inject constructor(
 
     private fun formatMoney(raw: RawMoney, currency: CurrencyObservable?): String =
         raw.format(currency?.content?.digitsAfterPoint ?: 2)
-
-    private fun kindText(kind: AccountKind): String = when (kind) {
-        AccountKind.MONEY -> "Деньги"
-        AccountKind.BUDGET -> "Бюджет"
-    }
 
     companion object {
         const val NAME = "balances"

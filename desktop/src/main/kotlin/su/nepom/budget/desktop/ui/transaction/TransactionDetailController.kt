@@ -797,7 +797,7 @@ class TransactionDetailController @Inject constructor(
       SimpleStringProperty(it.value.account.get()?.let { acc -> currencyName(acc) } ?: "")
     }
     itemKindColumn.setCellValueFactory {
-      SimpleStringProperty(it.value.account.get()?.let { acc -> kindText(acc.content.kind) } ?: "")
+      SimpleStringProperty(it.value.account.get()?.content?.kind?.label ?: "")
     }
     itemAmountColumn.setCellValueFactory { it.value.amount }
     itemAmountColumn.cellFactory = TextFieldTableCell.forTableColumn()
@@ -1798,11 +1798,6 @@ class TransactionDetailController @Inject constructor(
 
   private fun accountComboText(account: AccountObservable): String =
     "${account.content.name}, ${currencyName(account)}"
-
-  private fun kindText(kind: AccountKind): String = when (kind) {
-    AccountKind.MONEY -> "Деньги"
-    AccountKind.BUDGET -> "Бюджет"
-  }
 
   // modifiedAt/modifiedBy come straight from the loaded transaction (see TransactionObservable) -
   // no separate event-table query needed

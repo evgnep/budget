@@ -1,8 +1,8 @@
 package su.nepom.budget.model
 
-enum class AccountKind(val code: String) {
-    MONEY("M"),
-    BUDGET("B"),
+enum class AccountKind(val code: String, val label: String) {
+    MONEY("M", "Деньги"),
+    BUDGET("B", "Бюджет"),
     ;
 
     fun invert(): AccountKind = when (this) {
