@@ -191,7 +191,7 @@ class EventsController @Inject constructor(
 
         kindFilterComboBox.items.setAll(listOf<ObjectKind?>(null) + ObjectKind.entries)
         kindFilterComboBox.converter = object : StringConverter<ObjectKind?>() {
-            override fun toString(kind: ObjectKind?) = kind?.let { objectKindLabel(it) } ?: "Все"
+            override fun toString(kind: ObjectKind?) = kind?.label ?: "Все"
             override fun fromString(string: String?): ObjectKind? = null
         }
         kindFilterComboBox.selectionModel.select(null as ObjectKind?)
@@ -247,7 +247,7 @@ class EventsController @Inject constructor(
         placeColumn.setCellValueFactory { SimpleStringProperty(it.value.coords.source.code) }
         noColumn.setCellValueFactory { SimpleStringProperty(it.value.coords.no.toString()) }
         typeColumn.setCellValueFactory { SimpleStringProperty(eventTypeLabel(it.value.type)) }
-        kindColumn.setCellValueFactory { SimpleStringProperty(objectKindLabel(it.value.content.objectKind)) }
+        kindColumn.setCellValueFactory { SimpleStringProperty(it.value.content.objectKind.label) }
         uidColumn.setCellValueFactory { SimpleStringProperty(it.value.uuid.id) }
         eventsTable.selectionModel.selectedItemProperty().addListener { _, _, event -> showDetail(event) }
     }
@@ -255,14 +255,6 @@ class EventsController @Inject constructor(
     private fun eventTypeLabel(type: EventType): String = when (type) {
         EventType.NEW -> "Новое"
         EventType.UPDATE -> "Изменение"
-    }
-
-    private fun objectKindLabel(kind: ObjectKind): String = when (kind) {
-        ObjectKind.CURRENCY -> "Валюта"
-        ObjectKind.ACCOUNT -> "Счёт"
-        ObjectKind.TRANSACTION -> "Операция"
-        ObjectKind.SUBACCOUNT -> "Субсчёт"
-        ObjectKind.CURRENCY_EXCHANGE_RATE -> "Курс валют"
     }
 
     private fun showDetail(event: ActualEvent?) {

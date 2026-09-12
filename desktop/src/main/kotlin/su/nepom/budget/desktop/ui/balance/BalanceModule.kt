@@ -17,9 +17,4 @@ interface BalanceModule {
     @IntoMap
     @ClassKey(AccountRestsController::class)
     fun accountRestsController(v: AccountRestsController): Controller
-
-    @Binds
-    @IntoMap
-    @ClassKey(AccountRestController::class)
-    fun accountRestController(v: AccountRestController): Controller
 }

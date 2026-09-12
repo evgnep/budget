@@ -9,7 +9,6 @@
       <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
    </padding>
    <children>
-      <FlowPane fx:id="totalsPane" hgap="30.0" vgap="6.0" />
       <Separator />
       <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
          <content>

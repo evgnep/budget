@@ -1,4 +1,4 @@
-package su.nepom.budget.desktop.ui.balance
+package su.nepom.budget.desktop.ui.dashboard
 
 import jakarta.inject.Inject
 import javafx.css.PseudoClass
@@ -22,7 +22,7 @@ import su.nepom.budget.utils.format
  * every listener registered on it here goes through [weakListeners], so a single dispose() call
  * detaches all of them instead of undoing each field by hand.
  */
-class AccountRestController @Inject constructor() : Controller, Disposable {
+class AccountRestWidgetController @Inject constructor() : Controller, Disposable {
     @FXML private lateinit var nameLabel: Label
     @FXML private lateinit var restLabel: Label
     @FXML private lateinit var currencyLabel: Label

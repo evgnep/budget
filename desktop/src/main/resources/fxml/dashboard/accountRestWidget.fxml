@@ -3,7 +3,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox spacing="4.0" styleClass="account-rest-card" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.balance.AccountRestController">
+<VBox spacing="4.0" styleClass="account-rest-card" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.dashboard.AccountRestWidgetController">
    <children>
       <Label fx:id="nameLabel" styleClass="account-rest-name" />
       <HBox alignment="BASELINE_LEFT" spacing="6.0">

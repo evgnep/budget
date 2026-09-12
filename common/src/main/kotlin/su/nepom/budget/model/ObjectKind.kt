@@ -7,6 +7,7 @@ import su.nepom.budget.event.SubaccountContent
 import su.nepom.budget.event.validate
 
 enum class ObjectKind(
+  val label: String,
   val toActualVersionConverter: (StorableContent) -> ActualVersionContent =
     { throw UnsupportedOperationException("No converter for ${it::class}") },
   /**
@@ -26,10 +27,11 @@ enum class ObjectKind(
    */
   val autoResolve: Boolean = false,
 ) {
-  CURRENCY,
-  ACCOUNT,
-  TRANSACTION,
-  SUBACCOUNT(simpleObject = true, validator = { (this as SubaccountContent).validate(it) }),
-  CURRENCY_EXCHANGE_RATE(simpleObject = true, autoResolve = true),
+  CURRENCY("Валюта"),
+  ACCOUNT("Счёт"),
+  TRANSACTION("Операция"),
+  SUBACCOUNT("Субсчёт", simpleObject = true, validator = { (this as SubaccountContent).validate(it) }),
+  CURRENCY_EXCHANGE_RATE("Курс валют", simpleObject = true, autoResolve = true),
+  DASHBOARD("Дашборд", simpleObject = true),
   ;
 }

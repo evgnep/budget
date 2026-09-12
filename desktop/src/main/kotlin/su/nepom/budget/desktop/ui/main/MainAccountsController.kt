@@ -55,7 +55,6 @@ class MainAccountsController @Inject constructor(
         }
     }
 
-    @FXML private lateinit var totalsPane: FlowPane
     @FXML private lateinit var cardsPane: FlowPane
     @FXML private lateinit var emptyLabel: Label
 
@@ -86,7 +85,6 @@ class MainAccountsController @Inject constructor(
     private fun reload() {
         val session = dbService.session
         cardsPane.children.clear()
-        totalsPane.children.clear()
 
         val accounts = if (session == null) emptyList()
         else accountService.accounts
@@ -114,23 +112,6 @@ class MainAccountsController @Inject constructor(
                 dailyAllowanceOn(today, account.content.budget) else null
             cardsPane.children.add(buildCard(account, rest, currency, daily, norm))
         }
-
-        buildTotals(accounts)
-    }
-
-    private fun buildTotals(accounts: List<AccountObservable>) {
-        accounts.groupBy { it.content.currency.uuid }
-            .map { (uuid, group) ->
-                val currency = currencyService.currencies[uuid]
-                val sum = RawMoney(group.sumOf { it.restProperty.get().value })
-                (currency?.content?.name ?: "-") to formatMoney(sum, currency)
-            }
-            .sortedBy { it.first.lowercase() }
-            .forEach { (name, sum) ->
-                totalsPane.children.add(Label("$name:  $sum").apply {
-                    style = "-fx-font-weight: bold; -fx-font-size: 24px;"
-                })
-            }
     }
 
     private fun buildCard(
