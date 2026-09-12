@@ -26,7 +26,6 @@ import su.nepom.budget.desktop.util.fx.Disposable
 import su.nepom.budget.desktop.util.fx.FormDriver
 import su.nepom.budget.desktop.util.fx.FxmlService
 import su.nepom.budget.desktop.util.fx.StageAwareController
-import su.nepom.budget.event.AccountsRestWidget
 import su.nepom.budget.event.Widget
 import su.nepom.budget.model.Place
 import java.net.URL
@@ -186,9 +185,9 @@ class DashboardDetailController @Inject constructor(
     // --- widgets: interactive editor, staged in widgetsProperty until the form is saved ---
 
     // widget cards are rebuilt from scratch on every widgetsProperty change - the previous batch
-    // of AccountsRestWidgetController instances has to be disposed explicitly (they subscribe to
-    // DB changes via weakListeners), otherwise their subscriptions leak until GC collects the
-    // controller, which races with EventsNotifier delivering events to an already-dead listener.
+    // of widget controllers has to be disposed explicitly (they subscribe to DB changes via
+    // weakListeners), otherwise their subscriptions leak until GC collects the controller, which
+    // races with EventsNotifier delivering events to an already-dead listener.
     private val widgetCardDisposables = mutableListOf<Disposable>()
 
     private fun populateWidgets(widgets: List<Widget>) {
@@ -199,13 +198,13 @@ class DashboardDetailController @Inject constructor(
     }
 
     private fun buildWidgetCard(index: Int, widget: Widget, total: Int): Node {
-        lateinit var widgetController: AccountsRestWidgetController
-        val node: Node = fxmlService.load("dashboard/accountsRestWidget.fxml", stage, null) { controller ->
-            widgetController = controller as AccountsRestWidgetController
+        lateinit var widgetController: WidgetController
+        val node: Node = fxmlService.load(widget.fxmlPath(), stage, null) { controller ->
+            widgetController = controller as WidgetController
+            widgetController.setWidget(widget)
             widgetController.isEditMode = true
-            if (widget is AccountsRestWidget) widgetController.setWidget(widget)
         }
-        widgetCardDisposables.add(widgetController)
+        widgetCardDisposables.add(widgetController as Disposable)
         node.setOnContextMenuRequested { event ->
             buildContextMenu(index, total).show(node, event.screenX, event.screenY)
         }

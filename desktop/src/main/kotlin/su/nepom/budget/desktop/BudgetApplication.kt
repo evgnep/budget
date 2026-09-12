@@ -27,10 +27,10 @@ import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import su.nepom.budget.Global
 import su.nepom.budget.desktop.model.DashboardObservable
-import su.nepom.budget.desktop.ui.dashboard.AccountsRestWidgetController
+import su.nepom.budget.desktop.ui.dashboard.WidgetController
+import su.nepom.budget.desktop.ui.dashboard.fxmlPath
 import su.nepom.budget.desktop.util.fx.Disposable
 import su.nepom.budget.desktop.util.fx.setIcon
-import su.nepom.budget.event.AccountsRestWidget
 import su.nepom.budget.event.isVisible
 import su.nepom.budget.model.Uuid
 
@@ -215,13 +215,13 @@ class BudgetApplication : Application() {
             padding = Insets(6.0, 6.0, 6.0, 6.0)
         }
         widgets.forEach { widget ->
-            lateinit var controller: AccountsRestWidgetController
+            lateinit var disposable: Disposable
             val card: Node = budgetComponent.fxmlService()
-                .load("dashboard/accountsRestWidget.fxml", mainStage, null) { c ->
-                    controller = c as AccountsRestWidgetController
-                    if (widget is AccountsRestWidget) controller.setWidget(widget)
+                .load(widget.fxmlPath(), mainStage, null) { c ->
+                    (c as WidgetController).setWidget(widget)
+                    disposable = c as Disposable
                 }
-            dashboardCardDisposables.add(controller)
+            dashboardCardDisposables.add(disposable)
             cardsPane.children.add(card)
         }
 

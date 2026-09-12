@@ -36,6 +36,7 @@ import su.nepom.budget.desktop.util.fx.runAndShowError
 import su.nepom.budget.event.AccountsRestWidget
 import su.nepom.budget.event.CurrenciesExchangeRatesContent
 import su.nepom.budget.event.CurrencyContent
+import su.nepom.budget.event.Widget
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.RawMoney
@@ -94,8 +95,8 @@ class AccountsRestWidgetController @Inject constructor(
         setWidget(AccountsRestWidget(accountIds = listOf(account), name = null, totalCurrency = null))
     }
 
-    fun setWidget(widget: AccountsRestWidget) {
-        this.widget = widget
+    override fun setWidget(widget: Widget) {
+        this.widget = widget as AccountsRestWidget
     }
 
     @FXML

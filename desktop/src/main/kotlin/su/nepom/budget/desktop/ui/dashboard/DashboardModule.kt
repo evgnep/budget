@@ -32,4 +32,14 @@ interface DashboardModule {
     @IntoMap
     @ClassKey(AccountsRestWidgetEditController::class)
     fun accountsRestWidgetEditController(v: AccountsRestWidgetEditController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(CurrencyRatesWidgetController::class)
+    fun currencyRatesWidgetController(v: CurrencyRatesWidgetController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(CurrencyRatesWidgetEditController::class)
+    fun currencyRatesWidgetEditController(v: CurrencyRatesWidgetEditController): Controller
 }

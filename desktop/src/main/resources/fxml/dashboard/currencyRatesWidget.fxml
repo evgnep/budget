@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+<?import java.net.URL?>
+<VBox fx:id="root" spacing="4.0" styleClass="account-rest-card" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.dashboard.CurrencyRatesWidgetController">
+   <stylesheets>
+      <URL value="@accountsRestWidget.css" />
+   </stylesheets>
+   <children>
+      <Label fx:id="nameLabel" styleClass="account-rest-title" />
+      <Label fx:id="baseCaptionLabel" styleClass="account-rest-caption" />
+      <GridPane fx:id="ratesGrid" hgap="10.0" vgap="4.0">
+         <columnConstraints>
+            <ColumnConstraints hgrow="NEVER" />
+            <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="70.0" />
+            <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="70.0" />
+         </columnConstraints>
+         <children>
+            <Label styleClass="account-rest-caption" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+            <Label text="внешний" styleClass="account-rest-caption" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+            <Label text="внутренний" styleClass="account-rest-caption" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+         </children>
+      </GridPane>
+      <Label fx:id="dateLabel" styleClass="account-rest-caption" />
+   </children>
+</VBox>

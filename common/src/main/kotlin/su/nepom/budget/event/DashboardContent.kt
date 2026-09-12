@@ -37,6 +37,14 @@ data class AccountsRestWidget(
   val totalCurrency: CurrencyId?,
 ): Widget
 
+@Serializable
+@SerialName("CurrenciesRatesWidget")
+data class CurrencyRatesWidget(
+  val currencyIds: List<CurrencyId>,
+  val name: String?,
+  val baseCurrency: CurrencyId,
+): Widget
+
 /**
  * Actual version of DashboardContent content
  */

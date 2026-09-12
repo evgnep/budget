@@ -16,6 +16,7 @@ import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.FxmlService
 import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.event.AccountsRestWidget
+import su.nepom.budget.event.CurrencyRatesWidget
 import su.nepom.budget.event.Widget
 import java.net.URL
 import java.util.*
@@ -35,6 +36,11 @@ class WidgetEditHostController @Inject constructor(
             "Остатки по счетам",
             "dashboard/accountsRestWidgetEdit.fxml",
             { it is AccountsRestWidget },
+        ),
+        CURRENCIES_RATES(
+            "Курс валют",
+            "dashboard/currencyRatesWidgetEdit.fxml",
+            { it is CurrencyRatesWidget },
         ),
     }
 
