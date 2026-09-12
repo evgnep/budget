@@ -103,10 +103,10 @@ class AccountsRestWidgetController @Inject constructor(
         val widget = this.widget ?: return
         val accounts = widget.accountIds.mapNotNull { accountService.accounts[it.uuid] }
         accounts.forEach { acc ->
-            weakListeners.addListenerAndCallNow(acc.name) { _, _, _ -> updateWidget(widget) }
-            weakListeners.addListenerAndCallNow(acc.currency) { _, _, _ -> updateWidget(widget) }
-            weakListeners.addListenerAndCallNow(acc.restProperty) { _, _, _ -> updateWidget(widget) }
-            weakListeners.addListenerAndCallNow(acc.creditLimit) { _, _, _ -> updateWidget(widget) }
+            weakListeners.addListener(acc.name) { _, _, _ -> updateWidget(widget) }
+            weakListeners.addListener(acc.currency) { _, _, _ -> updateWidget(widget) }
+            weakListeners.addListener(acc.restProperty) { _, _, _ -> updateWidget(widget) }
+            weakListeners.addListener(acc.creditLimit) { _, _, _ -> updateWidget(widget) }
         }
         weakListeners.addListenerAndCallNow(dbService.sessionProperty) { _, _, session ->
             if (session != null) {
@@ -151,10 +151,9 @@ class AccountsRestWidgetController @Inject constructor(
             setGroupMode(false)
             val today = java.time.LocalDate.now().toKotlinLocalDate()
             val session = dbService.session
-            val daily = if (account.content.kind == AccountKind.BUDGET && session != null)
+            val daily = if (account.content.isBudgeted && session != null)
                 dailyBalanceOf(session, account, today) else null
-            val norm = if (account.content.kind == AccountKind.BUDGET)
-                dailyAllowanceOn(today, account.content.budget) else null
+            val norm = dailyAllowanceOn(today, account.content.budget)
             updateSingleAccount(account, daily, norm)
         } else {
             kindLabel.isVisible = false

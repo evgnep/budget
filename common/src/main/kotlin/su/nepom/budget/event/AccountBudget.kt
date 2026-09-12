@@ -13,6 +13,8 @@ data class AccountBudget(
     val dailyAllowances: List<DailyAllowance> = emptyList(),
     val reserves: List<Reserve> = emptyList(),
 ) {
+    val isActive: Boolean get() = replenishDay != null && dailyAllowances.isNotEmpty()
+
     companion object {
         val EMPTY = AccountBudget()
     }

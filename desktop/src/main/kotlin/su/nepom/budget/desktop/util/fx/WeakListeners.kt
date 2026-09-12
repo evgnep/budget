@@ -53,10 +53,14 @@ class WeakListeners {
         return WeakInvalidationListener(listener)
     }
 
-    fun <T> addListenerAndCallNow(observable: ObservableValue<T>, listener: ChangeListener<T>) {
+    fun <T> addListener(observable: ObservableValue<T>, listener: ChangeListener<T>) {
         val weak = this(listener)
         observable.addListener(weak)
         detachActions.add { observable.removeListener(weak) }
+    }
+
+    fun <T> addListenerAndCallNow(observable: ObservableValue<T>, listener: ChangeListener<T>) {
+        addListener(observable, listener)
         listener.changed(observable, observable.value, observable.value)
     }
 

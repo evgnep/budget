@@ -44,6 +44,8 @@ data class AccountContentV1(
 ) : StorableContent, ActualVersionContent {
   override val objectKind: ObjectKind get() = ObjectKind.ACCOUNT
 
+  val isBudgeted get() = kind == AccountKind.BUDGET && budget.isActive
+
   override val isHidden get() = hidden
 }
 

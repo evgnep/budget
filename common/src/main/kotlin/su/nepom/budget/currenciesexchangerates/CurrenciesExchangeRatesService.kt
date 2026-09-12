@@ -6,6 +6,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.dao.SimpleObjectDao
 import su.nepom.budget.event.BASE_CURRENCY_CODE
@@ -37,6 +39,9 @@ class CurrenciesExchangeRatesService(
   private var dao: SimpleObjectDao<CurrenciesExchangeRatesContent>? = null
   private var job: Job? = null
 
+  private val cacheMutex = Mutex()
+  private var cachedRates: List<CurrenciesExchangeRatesContent>? = null
+
   fun start(scope: CoroutineScope) {
     check(job == null) { "Already started" }
     val session = db.createSession("currenciesExchangeRates", autoCommit = true)
@@ -54,15 +59,15 @@ class CurrenciesExchangeRatesService(
     job = null
     dao?.session?.coroDbOp { close() }
     dao = null
+    cachedRates = null
   }
 
   suspend fun ratesFor(date: LocalDate): CurrenciesExchangeRatesContent? {
     val dao = dao ?: return null
-    return dao.session.coroDbOp {
-      dao.getAll(withHidden = true)
-        .filter { !it.date.isAfter(date) }
-        .maxByOrNull { it.date }
+    val rates = cacheMutex.withLock {
+      cachedRates ?: dao.session.coroDbOp { dao.getAll(withHidden = true) }.also { cachedRates = it }
     }
+    return rates.filter { !it.date.isAfter(date) }.maxByOrNull { it.date }
   }
 
   private suspend fun ensureTodayRatesSaved() {
@@ -83,6 +88,7 @@ class CurrenciesExchangeRatesService(
           dao.getAll(withHidden = false).forEach { dao.save(it.copy(isHidden = true)) }
           dao.save(rates)
         }
+        cacheMutex.withLock { cachedRates = null }
         logger.info { "Saved exchange rates for $today" }
         return
       } catch (e: CancellationException) {

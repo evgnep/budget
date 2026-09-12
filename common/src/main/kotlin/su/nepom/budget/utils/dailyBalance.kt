@@ -63,7 +63,7 @@ fun nextResetDate(today: LocalDate, replenishDay: Int): LocalDate {
  * The spending norm ("остаток на день" target) for [day], or null when none is set.
  */
 fun dailyAllowanceOn(day: LocalDate, budget: AccountBudget): RawMoney? =
-    dailyAllowanceFor(day, budget.dailyAllowances)
+    if (budget.isActive) dailyAllowanceFor(day, budget.dailyAllowances) else null
 
 private fun dailyAllowanceFor(day: LocalDate, allowances: List<DailyAllowance>): RawMoney? {
     val matching = allowances.filter {

@@ -75,9 +75,6 @@ class BudgetApplication : Application() {
 
     private fun buildRoot(): BorderPane {
         nav = ToggleGroup()
-        val accountsButton = navButton("Счета", nav) { showAccounts() }
-        val currenciesButton = navButton("Валюты", nav) { showCurrencies() }
-        val dashboardsButton = navButton("Дашборды", nav) { showDashboards() }
         val syncButton = navButton("Синхронизация", nav) { showSync() }
 
         val eventStoreService = budgetComponent.eventStoreService()
@@ -110,8 +107,7 @@ class BudgetApplication : Application() {
         toolBar = ToolBar(
             Separator(),
             transactionsButton, balancesButton, moneyButton, eventsButton, Separator(),
-            syncButton, Separator(),
-            accountsButton, currenciesButton, dashboardsButton, Separator(),
+            syncButton, Separator()
         ).apply {
             orientation = Orientation.VERTICAL
         }
@@ -135,7 +131,8 @@ class BudgetApplication : Application() {
     // keeps the buttons in sync without stealing the current screen.
     private fun rebuildDashboardButtons(initial: Boolean = false) {
         val activeToggle = nav.selectedToggle
-        val wasShowingDashboard = initial || (activeToggle != null && activeToggle in dashboardButtons)
+        val wasShowingDashboard = initial ||
+                (activeToggle != null && activeToggle in dashboardButtons && activeDashboardId != null)
         val previouslyActiveId = activeDashboardId
 
         dashboardButtons.forEach { button ->
@@ -181,34 +178,27 @@ class BudgetApplication : Application() {
         }
 
     private fun buildMenuBar(): MenuBar {
-        val settingsItem = MenuItem("Настройки...").apply {
-            setOnAction { budgetComponent.configurationDialog().show() }
-        }
-        val exitItem = MenuItem("Выход").apply {
-            setOnAction { Platform.exit() }
-        }
+        fun menuItem(text: String, action: () -> Unit): MenuItem = MenuItem(text).apply { setOnAction { action() } }
+
+        val settingsItem = menuItem("Настройки...") { budgetComponent.configurationDialog().show() }
+        val exitItem = menuItem("Выход") { Platform.exit() }
         val fileMenu = Menu("Файл", null, settingsItem, SeparatorMenuItem(), exitItem)
 
-        val openTransactionsItem = MenuItem("Список операций").apply {
-            setOnAction { budgetComponent.windowManager().openTransactions() }
-        }
-        val openBalancesItem = MenuItem("Остатки и обороты").apply {
-            setOnAction { budgetComponent.windowManager().openBalances() }
-        }
-        val openMoneyItem = MenuItem("Деньги").apply {
-            setOnAction { budgetComponent.windowManager().openMoney() }
-        }
-        val openEventsItem = MenuItem("События").apply {
-            setOnAction { budgetComponent.windowManager().openEvents() }
-        }
+        val accountsItem = menuItem("Счета") { activeDashboardId = null; showAccounts() }
+        val currenciesItem = menuItem("Валюты") { activeDashboardId = null; showCurrencies() }
+        val dashboardsItem = menuItem("Дашборды") { activeDashboardId = null; showDashboards() }
+        val dictMenu = Menu("Справочники", null, accountsItem, currenciesItem, dashboardsItem)
+
+        val openTransactionsItem = menuItem("Список операций") { budgetComponent.windowManager().openTransactions() }
+        val openBalancesItem = menuItem("Остатки и обороты") { budgetComponent.windowManager().openBalances() }
+        val openMoneyItem = menuItem("Деньги") { budgetComponent.windowManager().openMoney() }
+        val openEventsItem = menuItem("События") { budgetComponent.windowManager().openEvents() }
         val windowsMenu = Menu("Окна", null, openTransactionsItem, openBalancesItem, openMoneyItem, openEventsItem)
 
-        val aboutItem = MenuItem("О программе").apply {
-            setOnAction { budgetComponent.aboutDialog().show() }
-        }
+        val aboutItem = menuItem("О программе") { budgetComponent.aboutDialog().show() }
         val helpMenu = Menu("Справка", null, aboutItem)
 
-        return MenuBar(fileMenu, windowsMenu, helpMenu)
+        return MenuBar(fileMenu, dictMenu, windowsMenu, helpMenu)
     }
 
     private fun showDashboard(dashboard: DashboardObservable) {
