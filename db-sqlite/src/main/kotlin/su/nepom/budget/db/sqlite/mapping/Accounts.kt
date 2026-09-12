@@ -33,7 +33,6 @@ internal object Accounts : Table<AccountEntity>("account") {
     val orderNo = int("order_no").bindTo { it.orderNo }
     val hidden = boolean("hidden").bindTo { it.hidden }
     val budget = varchar("budget").bindTo { it.budget }
-    val showOnMain = boolean("show_on_main").bindTo { it.showOnMain }
     val groupPath = varchar("group_path").bindTo { it.groupPath }
     val restMark = varchar("rest_mark").bindTo { it.restMark }
     val creditLimit = long("credit_limit").bindTo { it.creditLimit }
@@ -50,7 +49,6 @@ internal interface AccountEntity : Entity<AccountEntity> {
     var orderNo: Int
     var hidden: Boolean
     var budget: String
-    var showOnMain: Boolean
     var groupPath: String
     var restMark: String
     var creditLimit: Long
@@ -68,7 +66,6 @@ internal interface AccountEntity : Entity<AccountEntity> {
         orderNo,
         hidden,
         Json.decodeFromString<AccountBudget>(budget),
-        showOnMain,
         Json.decodeFromString<List<String>>(groupPath),
         RestMark.valueOf(restMark),
         RawMoney(creditLimit),
@@ -87,7 +84,6 @@ internal fun AccountContent.toEntity() = AccountEntity {
     orderNo = s.orderNo
     hidden = s.hidden
     budget = Json.encodeToString(s.budget)
-    showOnMain = s.showOnMain
     groupPath = Json.encodeToString(s.groupPath)
     restMark = s.restMark.name
     creditLimit = s.creditLimit.value

@@ -40,7 +40,6 @@ class AccountObservable(
   val orderNo = contentProperty.map { it.orderNo }
   val hidden = contentProperty.map { it.hidden }
   val budget = contentProperty.map { it.budget }
-  val showOnMain = contentProperty.map { it.showOnMain }
   val groupPath = contentProperty.map { it.groupPath }
   val restMark = contentProperty.map { it.restMark }
   val creditLimit = contentProperty.map { it.creditLimit }
@@ -51,7 +50,7 @@ class AccountObservable(
   )
 
   override fun properties(): Array<Observable> =
-    arrayOf(uuidObservable, name, description, currency, currencyName, kind, tags, orderNo, hidden, budget, showOnMain,
+    arrayOf(uuidObservable, name, description, currency, currencyName, kind, tags, orderNo, hidden, budget,
       groupPath, restMark, creditLimit, pairCurrency, rest)
 
   class Builder(source: AccountObservable) : ObservableEntityBuilder<AccountObservable> {
@@ -64,14 +63,13 @@ class AccountObservable(
     var orderNo: Int = source.content.orderNo
     var hidden: Boolean = source.content.hidden
     var budget: AccountBudget = source.content.budget
-    var showOnMain: Boolean = source.content.showOnMain
     var groupPath: List<String> = source.content.groupPath
     var restMark: RestMark = source.content.restMark
     var creditLimit: RawMoney = source.content.creditLimit
     var pairCurrency: CurrencyId? = source.content.pairCurrency
 
     override fun buildContent() =
-      AccountContent(id, name, description, currency, kind, tags, orderNo, hidden, budget, showOnMain, groupPath,
+      AccountContent(id, name, description, currency, kind, tags, orderNo, hidden, budget, groupPath,
         restMark, creditLimit, pairCurrency)
 
     override fun saveAndUpdate(session: Session, target: AccountObservable) {
@@ -96,7 +94,6 @@ class AccountObservable(
           0,
           false,
           AccountBudget.EMPTY,
-          false,
           emptyList(),
           RestMark.OFF
         ),
