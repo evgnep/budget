@@ -88,15 +88,10 @@ class AccountsRestWidgetController @Inject constructor(
     private val weakListeners = WeakListeners()
     private val scope = CoroutineScope(Dispatchers.Default)
 
-    private var account: AccountObservable? = null
-    private var daily: RawMoney? = null
-    private var norm: RawMoney? = null
     private var widget: AccountsRestWidget? = null
 
-    fun setAccount(account: AccountObservable, daily: RawMoney? = null, norm: RawMoney? = null) {
-        this.account = account
-        this.daily = daily
-        this.norm = norm
+    fun setAccount(account: AccountId) {
+        setWidget(AccountsRestWidget(accountIds = listOf(account), name = null, totalCurrency = null))
     }
 
     fun setWidget(widget: AccountsRestWidget) {
@@ -105,42 +100,23 @@ class AccountsRestWidgetController @Inject constructor(
 
     @FXML
     private fun initialize() {
-        val widget = this.widget
-        if (widget != null) {
-            val accounts = widget.accountIds.mapNotNull { accountService.accounts[it.uuid] }
-            accounts.forEach { acc ->
-                weakListeners.addListenerAndCallNow(acc.name) { _, _, _ -> updateWidget(widget) }
-                weakListeners.addListenerAndCallNow(acc.currency) { _, _, _ -> updateWidget(widget) }
-                weakListeners.addListenerAndCallNow(acc.restProperty) { _, _, _ -> updateWidget(widget) }
-                weakListeners.addListenerAndCallNow(acc.creditLimit) { _, _, _ -> updateWidget(widget) }
-            }
-            weakListeners.addListenerAndCallNow(dbService.sessionProperty) { _, _, session ->
-                if (session != null) {
-                    weakListeners.subscribe(session.db, Db.SubscribeKind.TRANSACTION, Db.SubscribeKind.ACCOUNT) {
-                        Platform.runLater { updateWidget(widget) }
-                    }
-                }
-                updateWidget(widget)
-            }
-            setupClickToOpenTransactions(widget.accountIds)
-        } else {
-            val account = this.account ?: return
-            kindLabel.text = kindText(account.content.kind)
-            setGroupMode(false)
-            setupClickToOpenTransactions(listOf(account.content.id))
-            weakListeners.addListenerAndCallNow(account.name) { _, _, name -> nameLabel.text = name }
-            weakListeners.addListenerAndCallNow(account.currency) { _, _, _ ->
-                updateSingleAccount(account, daily, norm)
-            }
-            weakListeners.addListenerAndCallNow(account.restProperty) { _, _, _ ->
-                updateSingleAccount(account, daily, norm)
-            }
-            weakListeners.addListenerAndCallNow(account.creditLimit) { _, _, _ ->
-                updateSingleAccount(account, daily, norm)
-            }
-            totalBox.isVisible = false
-            totalBox.isManaged = false
+        val widget = this.widget ?: return
+        val accounts = widget.accountIds.mapNotNull { accountService.accounts[it.uuid] }
+        accounts.forEach { acc ->
+            weakListeners.addListenerAndCallNow(acc.name) { _, _, _ -> updateWidget(widget) }
+            weakListeners.addListenerAndCallNow(acc.currency) { _, _, _ -> updateWidget(widget) }
+            weakListeners.addListenerAndCallNow(acc.restProperty) { _, _, _ -> updateWidget(widget) }
+            weakListeners.addListenerAndCallNow(acc.creditLimit) { _, _, _ -> updateWidget(widget) }
         }
+        weakListeners.addListenerAndCallNow(dbService.sessionProperty) { _, _, session ->
+            if (session != null) {
+                weakListeners.subscribe(session.db, Db.SubscribeKind.TRANSACTION, Db.SubscribeKind.ACCOUNT) {
+                    Platform.runLater { updateWidget(widget) }
+                }
+            }
+            updateWidget(widget)
+        }
+        setupClickToOpenTransactions(widget.accountIds)
     }
 
     override fun dispose() {
@@ -222,14 +198,17 @@ class AccountsRestWidgetController @Inject constructor(
     }
 
     private fun buildKindSection(kind: AccountKind, accounts: List<AccountObservable>): Node {
-        val valueRows = accounts.groupBy { it.content.currency }
-            .entries
+        val accountsByCurrency = accounts.groupBy { it.content.currency }
+        val valueRows = accountsByCurrency.entries
             .sortedBy { currencyService.currencies[it.key.uuid]?.content?.name ?: "" }
             .map { (currencyId, currencyAccounts) ->
+                val sum = currencyAccounts.fold(RawMoney.ZERO) { acc, a -> RawMoney(acc.value + a.restProperty.get().value) }
+                currencyId to sum
+            }.filter { accountsByCurrency.size == 1 || it.second != RawMoney.ZERO }
+            .map { (currencyId, sum) ->
                 val currency = currencyService.currencies[currencyId.uuid]?.content
                 val digits = currency?.digitsAfterPoint ?: 2
                 val currencyText = currency?.symbol?.takeIf { it.isNotEmpty() } ?: currency?.name ?: ""
-                val sum = currencyAccounts.fold(RawMoney.ZERO) { acc, a -> RawMoney(acc.value + a.restProperty.get().value) }
                 buildValueRow(sum, digits, currencyText)
             }
         val kindLabel = Label(kindText(kind)).apply { styleClass.add("account-rest-caption") }
@@ -247,13 +226,16 @@ class AccountsRestWidgetController @Inject constructor(
 
     private fun updateTotal(widget: AccountsRestWidget, accounts: List<AccountObservable>) {
         val totalCurrency = widget.totalCurrency?.let { currencyService.currencies[it.uuid]?.content }
-        if (totalCurrency == null) {
+        val sumsByCurrency = if (totalCurrency == null) emptyMap() else {
+            accounts.groupBy { it.content.currency }
+                .mapValues { (_, list) -> list.fold(RawMoney.ZERO) { acc, a -> RawMoney(acc.value + a.restProperty.get().value) } }
+                .filter { it.value != RawMoney.ZERO }
+        }
+        if (sumsByCurrency.size <= 1 || totalCurrency == null) {
             totalBox.isVisible = false
             totalBox.isManaged = false
             return
         }
-        val sumsByCurrency = accounts.groupBy { it.content.currency }
-            .mapValues { (_, list) -> list.fold(RawMoney.ZERO) { acc, a -> RawMoney(acc.value + a.restProperty.get().value) } }
         scope.launch {
             val rates = currenciesExchangeRatesAppService.ratesFor(java.time.LocalDate.now())
             val total = sumsByCurrency.entries.sumOf { (currencyId, sum) ->

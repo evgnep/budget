@@ -66,7 +66,7 @@ class AccountRestsController @Inject constructor(
         lateinit var cardController: AccountsRestWidgetController
         val card: VBox = fxmlService.load("dashboard/accountsRestWidget.fxml", stage, null) { controller ->
             cardController = controller as AccountsRestWidgetController
-            cardController.setAccount(account)
+            cardController.setAccount(account.content.id)
         }
         cards[uuid] = cardController to card
         val index = order.indexOfFirst { accountName(it) > account.content.name.lowercase() }
