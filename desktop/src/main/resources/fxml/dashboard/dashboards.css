@@ -1,0 +1,9 @@
+.widget-create-card {
+    -fx-background-color: transparent;
+    -fx-border-color: -color-border-default;
+    -fx-border-style: dashed;
+    -fx-border-width: 2;
+    -fx-border-radius: 4;
+    -fx-padding: 10;
+    -fx-min-width: 160;
+}

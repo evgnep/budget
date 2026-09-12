@@ -13,8 +13,18 @@
     -fx-text-fill: -color-fg-muted;
 }
 
+.account-rest-title {
+    -fx-font-size: 22.5px;
+    -fx-font-weight: bold;
+}
+
+.account-rest-caption {
+    -fx-text-fill: -color-fg-muted;
+    -fx-font-size: 11px;
+}
+
 .account-rest-value {
-    -fx-font-size: 20px;
+    -fx-font-size: 30px;
     -fx-font-weight: bold;
 }
 

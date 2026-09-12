@@ -7,7 +7,7 @@ import javafx.scene.layout.FlowPane
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import su.nepom.budget.desktop.service.AccountService
-import su.nepom.budget.desktop.ui.dashboard.AccountRestWidgetController
+import su.nepom.budget.desktop.ui.dashboard.AccountsRestWidgetController
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.Disposable
 import su.nepom.budget.desktop.util.fx.FxmlService
@@ -29,7 +29,7 @@ class AccountRestsController @Inject constructor(
 
     private lateinit var stage: Stage
     private val order = mutableListOf<Uuid>()
-    private val cards = mutableMapOf<Uuid, Pair<AccountRestWidgetController, Node>>()
+    private val cards = mutableMapOf<Uuid, Pair<AccountsRestWidgetController, Node>>()
 
     fun setStage(stage: Stage) {
         this.stage = stage
@@ -63,9 +63,9 @@ class AccountRestsController @Inject constructor(
     private fun addAccount(uuid: Uuid) {
         if (uuid in cards) return
         val account = accountService.accounts[uuid] ?: return
-        lateinit var cardController: AccountRestWidgetController
-        val card: VBox = fxmlService.load("dashboard/accountRestWidget.fxml", stage, null) { controller ->
-            cardController = controller as AccountRestWidgetController
+        lateinit var cardController: AccountsRestWidgetController
+        val card: VBox = fxmlService.load("dashboard/accountsRestWidget.fxml", stage, null) { controller ->
+            cardController = controller as AccountsRestWidgetController
             cardController.setAccount(account)
         }
         cards[uuid] = cardController to card

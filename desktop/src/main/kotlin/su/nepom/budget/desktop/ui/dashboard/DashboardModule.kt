@@ -10,6 +10,26 @@ import su.nepom.budget.desktop.util.fx.Controller
 interface DashboardModule {
     @Binds
     @IntoMap
-    @ClassKey(AccountRestWidgetController::class)
-    fun accountRestWidgetController(v: AccountRestWidgetController): Controller
+    @ClassKey(AccountsRestWidgetController::class)
+    fun accountsRestWidgetController(v: AccountsRestWidgetController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(DashboardsController::class)
+    fun dashboardsController(v: DashboardsController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(DashboardDetailController::class)
+    fun dashboardDetailController(v: DashboardDetailController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(WidgetEditHostController::class)
+    fun widgetEditHostController(v: WidgetEditHostController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(AccountsRestWidgetEditController::class)
+    fun accountsRestWidgetEditController(v: AccountsRestWidgetEditController): Controller
 }

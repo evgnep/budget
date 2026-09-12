@@ -2,12 +2,11 @@ package su.nepom.budget.event
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import su.nepom.budget.db.Session
+import su.nepom.budget.Global
 import su.nepom.budget.model.AccountId
-import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyId
 import su.nepom.budget.model.ObjectKind
-import su.nepom.budget.model.RawMoney
+import su.nepom.budget.model.Place
 import su.nepom.budget.model.Uuid
 
 @Serializable
@@ -17,8 +16,9 @@ data class DashboardContentV1(
   val owner: String,
   val name: String,
   val order: Int,
-  val showAtPlaces: List<String>,
-  val hideAtPlaces: List<String>,
+  val showEverywhere: Boolean = false,
+  val showAtPlaces: List<Place>,
+  val hideAtPlaces: List<Place>,
   val widgets: List<Widget>,
   override val isHidden: Boolean = false,
 ): StorableContent, ActualVersionContent {
@@ -29,7 +29,9 @@ data class DashboardContentV1(
 @Serializable
 sealed interface Widget
 
-data class WidgetAccountBalance(
+@Serializable
+@SerialName("AccountsRestWidget")
+data class AccountsRestWidget(
   val accountIds: List<AccountId>,
   val name: String?,
   val totalCurrency: CurrencyId?,
@@ -39,3 +41,12 @@ data class WidgetAccountBalance(
  * Actual version of DashboardContent content
  */
 typealias DashboardContent = DashboardContentV1
+
+fun DashboardContent.isVisible(): Boolean = when {
+  isHidden -> false
+  showAtPlaces.contains(Global.currentPlace) -> true
+  hideAtPlaces.contains(Global.currentPlace) -> false
+  showEverywhere -> true
+  owner == Global.currentUser -> true
+  else -> false
+}

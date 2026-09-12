@@ -9,6 +9,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import su.nepom.budget.currenciesexchangerates.CurrenciesExchangeRatesService
 import su.nepom.budget.currenciesexchangerates.Fawazahmed0CurrenciesExchangeRatesProvider
+import su.nepom.budget.event.CurrenciesExchangeRatesContent
+import java.time.LocalDate
 
 private val logger = KotlinLogging.logger { }
 
@@ -36,6 +38,8 @@ class CurrenciesExchangeRatesAppService @Inject constructor(
     service?.let { runBlocking { it.stop() } }
     service = CurrenciesExchangeRatesService(db, Fawazahmed0CurrenciesExchangeRatesProvider()).also { it.start(scope) }
   }
+
+  suspend fun ratesFor(date: LocalDate): CurrenciesExchangeRatesContent? = service?.ratesFor(date)
 
   fun onStop() {
     runBlocking { service?.stop() }

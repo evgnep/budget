@@ -1,4 +1,4 @@
-package su.nepom.budget.desktop.ui.main
+package su.nepom.budget.desktop.ui.dashboard
 
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -8,11 +8,11 @@ import su.nepom.budget.desktop.util.fx.FxmlService
 import su.nepom.budget.desktop.util.fx.StageOwner
 
 @Singleton
-class MainAccountsView @Inject constructor(
+class DashboardView @Inject constructor(
     fxmlService: FxmlService,
     mainStage: Stage,
 ) : StageOwner {
     override val stage: Stage = mainStage
 
-    val root: Parent = fxmlService.load("main/mainAccounts.fxml", mainStage, this)
+    val root: Parent = fxmlService.load("dashboard/dashboards.fxml", mainStage, this)
 }

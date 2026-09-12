@@ -123,6 +123,21 @@ folder of JSON files. SQLite is a materialized projection of the events.
     off the FX thread, so it marshals a modal dialog per conflict via `Platform.runLater` +
     `CompletableDeferred`.
 
+  - `ui/dashboard/` - dashboards (`ObjectKind.DASHBOARD`, `simpleObject`, no own DAO). `DashboardContentV1`
+    has `owner`, `order`, `showEverywhere`/`showAtPlaces`/`hideAtPlaces` and `widgets: List<Widget>` (a
+    `@Serializable sealed interface`, currently just `AccountsRestWidget`). `DashboardsController` +
+    `DashboardDetailController` (`fxml/dashboard/dashboards.fxml`) is a master/detail form like `Account*`;
+    `widgets` is one more `FormDriver` field, staged until Save/Cancel like other fields (add/edit/remove/
+    reorder only mutate that field, nothing is written per click) - it is wrapped in a `WidgetsHolder` with
+    no `equals()` so two equal lists still fire a change event and repaint the widget cards. Widget cards
+    are rendered by `AccountsRestWidgetController` (`setWidget`), which is also reused as the plain
+    single-account card on "Остатки" and the main screen (`setAccount`); with one account it looks like
+    that card, with several it groups rests by kind/currency, and an optional "Итого" row converts through
+    `CurrenciesExchangeRatesAppService.ratesFor`. Creating/editing a widget opens `WidgetEditHostController`
+    (type picker), which loads the matching form implementing the `WidgetEditController` interface
+    (`configure`/`getWidget`) - adding a widget type means adding one such controller + fxml and a
+    `WidgetEditHostController.WidgetType` entry.
+
   - `util/db/` - `ObservableEntity<C>` wraps one DB row as JavaFX `Observable`s plus its `content`.
     `ObservableEntitiesList<T>` is an `ObservableListWrapper` kept live from the DB: it loads initial
     rows from the `Session`, subscribes per `Db.SubscribeKind`, applies change events on the FX thread,
