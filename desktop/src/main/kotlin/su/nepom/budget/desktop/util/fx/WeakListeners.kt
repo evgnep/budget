@@ -1,5 +1,6 @@
 package su.nepom.budget.desktop.util.fx
 
+import javafx.application.Platform
 import javafx.beans.InvalidationListener
 import javafx.beans.WeakInvalidationListener
 import javafx.beans.value.ChangeListener
@@ -9,6 +10,7 @@ import javafx.collections.ListChangeListener
 import javafx.collections.WeakListChangeListener
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.DbListener
+import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.util.impl.WeakDbListener
 
 
@@ -75,5 +77,30 @@ class WeakListeners {
         }
         dbListenerRefs.add(listener)
         subscriptions.add(db.subscribe(kinds, listener = WeakDbListener(listener)))
+    }
+}
+
+fun WeakListeners.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow(
+    dbService: DbService,
+    update: () -> Unit
+) {
+    addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow(dbService, update, update)
+}
+
+fun WeakListeners.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow(
+    dbService: DbService,
+    update: () -> Unit,
+    callNow: () -> Unit
+) {
+    addListenerAndCallNow(dbService.sessionProperty) { _, _, session ->
+        if (session != null) {
+            subscribe(
+                session.db,
+                Db.SubscribeKind.TRANSACTION, Db.SubscribeKind.ACCOUNT, Db.SubscribeKind.SIMPLE_OBJECT
+            ) {
+                Platform.runLater { update() }
+            }
+        }
+        callNow()
     }
 }

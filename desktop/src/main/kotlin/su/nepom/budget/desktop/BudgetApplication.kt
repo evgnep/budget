@@ -71,6 +71,7 @@ class BudgetApplication : Application() {
     override fun stop() {
         budgetComponent.eventStoreService().onStop()
         budgetComponent.currenciesExchangeRatesAppService().onStop()
+        budgetComponent.accountRevisionAppService().onStop()
     }
 
     private fun buildRoot(): BorderPane {
@@ -258,6 +259,7 @@ class BudgetApplication : Application() {
         budgetComponent.eventStoreService()
         budgetComponent.settingsService()
         budgetComponent.currenciesExchangeRatesAppService()
+        budgetComponent.accountRevisionAppService()
     }
 }
 

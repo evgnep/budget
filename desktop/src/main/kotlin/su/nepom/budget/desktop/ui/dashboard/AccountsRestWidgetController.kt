@@ -7,9 +7,11 @@ import javafx.fxml.FXML
 import javafx.geometry.Pos
 import javafx.scene.Cursor
 import javafx.scene.Node
+import javafx.scene.control.Button
 import javafx.scene.control.Label
 import javafx.scene.control.ProgressBar
 import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
 import javafx.scene.layout.HBox
 import javafx.scene.layout.VBox
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +22,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import kotlinx.datetime.toKotlinLocalDate
-import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
 import su.nepom.budget.desktop.model.AccountObservable
 import su.nepom.budget.desktop.service.AccountService
@@ -29,22 +30,34 @@ import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.ui.WindowManager
 import su.nepom.budget.desktop.ui.transaction.TransactionController
+import su.nepom.budget.desktop.util.formatDate
+import su.nepom.budget.desktop.util.formatDateTime
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.Disposable
 import su.nepom.budget.desktop.util.fx.WeakListeners
+import su.nepom.budget.desktop.util.fx.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow
+import su.nepom.budget.desktop.util.fx.confirmAndMarkRevisionChecked
+import su.nepom.budget.desktop.util.fx.confirmAndUndoRevisionChecked
 import su.nepom.budget.desktop.util.fx.runAndShowError
+import su.nepom.budget.desktop.util.toLocalDate
+import su.nepom.budget.event.AccountRevisionStateContent
 import su.nepom.budget.event.AccountsRestWidget
 import su.nepom.budget.event.CurrenciesExchangeRatesContent
 import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.event.Widget
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
+import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.utils.ReservedAmount
 import su.nepom.budget.utils.calculateDailyBalance
 import su.nepom.budget.utils.dailyAllowanceOn
 import su.nepom.budget.utils.format
+import su.nepom.budget.utils.lastScheduledOnOrBefore
+import su.nepom.budget.utils.needsCheck
+import su.nepom.budget.utils.nextScheduledAfter
 import su.nepom.budget.utils.toBigDecimal
+import su.nepom.budget.utils.toLocalDate as scheduleLocalDate
 import kotlin.math.roundToLong
 
 /**
@@ -82,6 +95,10 @@ class AccountsRestWidgetController @Inject constructor(
     @FXML private lateinit var dailyCurrencyLabel: Label
     @FXML private lateinit var dailyProgressBar: ProgressBar
     @FXML private lateinit var groupRowsBox: VBox
+    @FXML private lateinit var revisionBox: VBox
+    @FXML private lateinit var revisionDatesLabel: Label
+    @FXML private lateinit var revisionCheckButton: Button
+    @FXML private lateinit var revisionUndoButton: Button
     @FXML private lateinit var totalBox: VBox
     @FXML private lateinit var totalLabel: Label
     @FXML private lateinit var totalCurrencyLabel: Label
@@ -109,15 +126,10 @@ class AccountsRestWidgetController @Inject constructor(
             weakListeners.addListener(acc.restProperty) { _, _, _ -> updateWidget(widget) }
             weakListeners.addListener(acc.creditLimit) { _, _, _ -> updateWidget(widget) }
         }
-        weakListeners.addListenerAndCallNow(dbService.sessionProperty) { _, _, session ->
-            if (session != null) {
-                weakListeners.subscribe(session.db, Db.SubscribeKind.TRANSACTION, Db.SubscribeKind.ACCOUNT) {
-                    Platform.runLater { updateWidget(widget) }
-                }
-            }
-            updateWidget(widget)
-        }
+        weakListeners.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow(dbService) { updateWidget(widget) }
         setupClickToOpenTransactions(widget.accountIds)
+        revisionCheckButton.addEventFilter(MouseEvent.MOUSE_CLICKED) { it.consume() }
+        revisionUndoButton.addEventFilter(MouseEvent.MOUSE_CLICKED) { it.consume() }
     }
 
     override fun dispose() {
@@ -156,11 +168,14 @@ class AccountsRestWidgetController @Inject constructor(
                 dailyBalanceOf(session, account, today) else null
             val norm = dailyAllowanceOn(today, account.content.budget)
             updateSingleAccount(account, daily, norm)
+            updateRevision(account, today, session)
         } else {
             kindLabel.isVisible = false
             kindLabel.isManaged = false
             setGroupMode(true)
             renderGroups(accounts)
+            revisionBox.isVisible = false
+            revisionBox.isManaged = false
         }
         updateTotal(widget, accounts)
     }
@@ -287,6 +302,41 @@ class AccountsRestWidgetController @Inject constructor(
         }
 
         updateDaily(daily, norm, digits, currencyText)
+    }
+
+    // revision (balance check) info, MONEY accounts with an active schedule only, see docs/account-check.md
+    private fun updateRevision(account: AccountObservable, today: LocalDate, session: Session?) {
+        val schedule = account.content.revisionSchedule
+        val show = account.content.kind == AccountKind.MONEY && schedule.isActive && session != null
+        revisionBox.isVisible = show
+        revisionBox.isManaged = show
+        if (!show) return
+
+        val accountId = account.content.id
+        val dao = session.simpleObjectDao<AccountRevisionStateContent>(ObjectKind.ACCOUNT_REVISION_STATE)
+        val state = runAndShowError { dao.getAll(withHidden = false) }.getOrDefault(emptyList())
+            .find { it.accountId == accountId }
+        val checked = state?.checkedAt != null
+
+        val previous = state?.checkedAt?.formatDateTime() ?: "-"
+        val next =
+            (if (checked) nextScheduledAfter(today, schedule) else lastScheduledOnOrBefore(today, schedule))?.formatDate()
+                ?: "-"
+        revisionDatesLabel.text = "Пред: $previous  След: $next"
+        val overdue = needsCheck(schedule, today, state?.checkedAt?.scheduleLocalDate())
+        revisionDatesLabel.pseudoClassStateChanged(NEGATIVE, overdue)
+
+        revisionCheckButton.isVisible = !isEditMode
+        revisionCheckButton.isManaged = !isEditMode
+        revisionCheckButton.setOnAction {
+            confirmAndMarkRevisionChecked(dao, accountId, account.content.name)
+        }
+
+        revisionUndoButton.isVisible = checked && !isEditMode
+        revisionUndoButton.isManaged = checked && !isEditMode
+        revisionUndoButton.setOnAction {
+            confirmAndUndoRevisionChecked(dao, accountId, account.content.name)
+        }
     }
 
     private fun updateDaily(daily: RawMoney?, norm: RawMoney?, digits: Int, currencyText: String) {

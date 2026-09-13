@@ -13,6 +13,7 @@ import su.nepom.budget.db.sqlite.utils.DatabaseHolder
 import su.nepom.budget.db.sqlite.utils.uuidCode
 import su.nepom.budget.event.AccountBudget
 import su.nepom.budget.event.AccountContent
+import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.event.makeAccountCode
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
@@ -37,6 +38,8 @@ internal object Accounts : Table<AccountEntity>("account") {
     val restMark = varchar("rest_mark").bindTo { it.restMark }
     val creditLimit = long("credit_limit").bindTo { it.creditLimit }
     val pairCurrency = varchar("pair_currency").bindTo { it.pairCurrency }
+    val revisionSchedule = varchar("revision_schedule").bindTo { it.revisionSchedule }
+    val owner = varchar("owner").bindTo { it.owner }
 }
 
 internal interface AccountEntity : Entity<AccountEntity> {
@@ -53,6 +56,8 @@ internal interface AccountEntity : Entity<AccountEntity> {
     var restMark: String
     var creditLimit: Long
     var pairCurrency: String?
+    var revisionSchedule: String
+    var owner: String?
 
     companion object : Entity.Factory<AccountEntity>()
 
@@ -70,6 +75,8 @@ internal interface AccountEntity : Entity<AccountEntity> {
         RestMark.valueOf(restMark),
         RawMoney(creditLimit),
         pairCurrency?.let { CurrencyId(Uuid(it)) },
+        Json.decodeFromString<RevisionSchedule>(revisionSchedule),
+        owner,
     )
 }
 
@@ -88,6 +95,8 @@ internal fun AccountContent.toEntity() = AccountEntity {
     restMark = s.restMark.name
     creditLimit = s.creditLimit.value
     pairCurrency = s.pairCurrency?.uuidCode()
+    revisionSchedule = Json.encodeToString(s.revisionSchedule)
+    owner = s.owner
 }
 
 internal val Database.accounts get() = this.sequenceOf(Accounts)

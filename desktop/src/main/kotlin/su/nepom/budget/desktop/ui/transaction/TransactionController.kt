@@ -42,7 +42,6 @@ import su.nepom.budget.desktop.service.WindowStateService
 import su.nepom.budget.desktop.ui.balance.AccountRestsController
 import su.nepom.budget.desktop.ui.common.CsvExportController
 import su.nepom.budget.desktop.ui.common.CsvExportSpec
-import su.nepom.budget.desktop.util.formatDateForClipboard
 import su.nepom.budget.desktop.util.formatDateTime
 import su.nepom.budget.desktop.util.formatTime
 import su.nepom.budget.desktop.util.fx.Controller
@@ -495,9 +494,7 @@ class TransactionController @Inject constructor(
         }
         // the cell itself shows only the time (the date is already visible in the day's group
         // header) - Excel still needs the actual date, so the clipboard copy carries both
-        dateColumn.setClipboardValue { row ->
-            row.dataOrNull()?.let { "${it.content.date.formatDateForClipboard()} ${it.content.date.formatTime()}" } ?: ""
-        }
+        dateColumn.setClipboardValue { row -> row.dataOrNull()?.content?.date?.formatDateTime() ?: "" }
         typeColumn.setCellValueFactory {
             SimpleStringProperty(
                 when (val v = it.value) {

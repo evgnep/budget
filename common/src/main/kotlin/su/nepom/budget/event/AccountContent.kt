@@ -41,6 +41,9 @@ data class AccountContentV1(
    * this.kind and b.kind must be BUDGET. Exactly one b should exist
    */
   val pairCurrency: CurrencyId? = null,
+  val revisionSchedule: RevisionSchedule = RevisionSchedule.EMPTY,
+  // who this account belongs to, e.g. in a multi-user household; null = no particular owner
+  val owner: String? = null,
 ) : StorableContent, ActualVersionContent {
   override val objectKind: ObjectKind get() = ObjectKind.ACCOUNT
 

@@ -13,6 +13,15 @@
     -fx-text-fill: -color-fg-muted;
 }
 
+.account-revision {
+    -fx-font-weight: bold;
+}
+
+.account-revision:negative {
+    -fx-text-fill: #c23b32;
+}
+
+
 .account-rest-title {
     -fx-font-size: 22.5px;
     -fx-font-weight: bold;

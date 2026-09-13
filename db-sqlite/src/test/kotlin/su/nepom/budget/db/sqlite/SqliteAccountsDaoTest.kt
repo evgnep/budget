@@ -7,11 +7,14 @@ import org.junit.jupiter.api.Test
 import kotlinx.datetime.LocalDate
 import su.nepom.budget.Global
 import su.nepom.budget.db.dao.AccountDao
+import kotlinx.datetime.DayOfWeek
 import su.nepom.budget.event.AccountBudget
 import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.event.DailyAllowance
 import su.nepom.budget.event.EventType
 import su.nepom.budget.event.Reserve
+import su.nepom.budget.event.RevisionPeriod
+import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.RawMoney
@@ -96,6 +99,22 @@ internal class SqliteAccountsDaoTest : AbstractDbTest() {
                 dailyAllowances = listOf(DailyAllowance(RawMoney(700), to = LocalDate(2026, 9, 5))),
                 reserves = listOf(Reserve(RawMoney(5000), from = LocalDate(2026, 8, 1), to = LocalDate(2026, 8, 31))),
             )
+        )
+        session.accountDao.save(account)
+        session.commit()
+        // then
+        assertThat(session.accountDao.getAll())
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id.readable", "currency.readable")
+            .isEqualTo(account)
+    }
+
+    @Test
+    fun `revisionSchedule and owner are stored and read back`() {
+        val account = createAccount("money account", currency1).copy(
+            revisionSchedule = RevisionSchedule(period = RevisionPeriod.WEEK, dayOfWeek = DayOfWeek.FRIDAY),
+            owner = "spouse",
         )
         session.accountDao.save(account)
         session.commit()

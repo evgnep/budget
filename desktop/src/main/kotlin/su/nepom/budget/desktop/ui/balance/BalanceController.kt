@@ -29,6 +29,7 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.plus
 import kotlinx.datetime.toKotlinLocalDate
 import su.nepom.budget.db.Db
+import su.nepom.budget.db.Session
 import su.nepom.budget.desktop.model.AccountObservable
 import su.nepom.budget.desktop.model.CurrencyObservable
 import su.nepom.budget.desktop.model.SubaccountObservable
@@ -37,20 +38,30 @@ import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.SubaccountService
 import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.event.AccountRevisionStateContent
 import su.nepom.budget.utils.ReservedAmount
 import su.nepom.budget.utils.calculateDailyBalance
 import su.nepom.budget.utils.format
+import su.nepom.budget.utils.lastScheduledOnOrBefore
+import su.nepom.budget.utils.nextScheduledAfter
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.Disposable
 import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.desktop.util.fx.WeakListeners
+import su.nepom.budget.desktop.util.fx.confirmAndMarkRevisionChecked
+import su.nepom.budget.desktop.util.fx.confirmAndUndoRevisionChecked
 import su.nepom.budget.desktop.util.fx.runAndShowError
 import su.nepom.budget.desktop.ui.WindowManager
 import su.nepom.budget.desktop.ui.transaction.TransactionController
+import su.nepom.budget.desktop.util.formatDate
+import su.nepom.budget.desktop.util.formatDateTime
+import su.nepom.budget.desktop.util.fx.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow
 import su.nepom.budget.desktop.util.toEndOfDayInstant
+import su.nepom.budget.desktop.util.toLocalDate
 import su.nepom.budget.desktop.util.toStartOfDayInstant
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
+import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.RawTurnover
 import java.net.URL
@@ -98,6 +109,11 @@ class BalanceController @Inject constructor(
         val subaccountsMismatch: String = "",
         // "credit limit + rest", only for accounts that have a credit limit set
         val creditLimitRest: String = "",
+        // revision (balance check), MONEY accounts with an active schedule only, see docs/account-check.md
+        val previousRevision: String = "",
+        val nextRevision: String = "",
+        val revisionChecked: Boolean = false,
+        val revisionScheduleActive: Boolean = false,
     )
 
     private val weakListeners = WeakListeners()
@@ -131,6 +147,8 @@ class BalanceController @Inject constructor(
     @FXML private lateinit var creditLimitRestColumn: TreeTableColumn<BalanceRow, String>
     @FXML private lateinit var dailyBalanceColumn: TreeTableColumn<BalanceRow, String>
     @FXML private lateinit var subaccountsMismatchColumn: TreeTableColumn<BalanceRow, String>
+    @FXML private lateinit var previousRevisionColumn: TreeTableColumn<BalanceRow, String>
+    @FXML private lateinit var nextRevisionColumn: TreeTableColumn<BalanceRow, String>
 
     private val currencyConverter = object : StringConverter<CurrencyObservable>() {
         override fun toString(currency: CurrencyObservable?) = currency?.content?.name ?: ""
@@ -142,17 +160,10 @@ class BalanceController @Inject constructor(
         setupFilterPanel()
         setupTable()
 
-        weakListeners.addListenerAndCallNow(dbService.sessionProperty) { _, _, session ->
-            if (session != null) {
-                weakListeners.subscribe(
-                    session.db,
-                    Db.SubscribeKind.TRANSACTION, Db.SubscribeKind.ACCOUNT, Db.SubscribeKind.SIMPLE_OBJECT
-                ) {
-                    Platform.runLater { refreshPause.playFromStart() }
-                }
-            }
-            reload()
-        }
+        weakListeners.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow(
+            dbService,
+            { refreshPause.playFromStart() },
+            { reload() })
     }
 
     override fun initialize(stage: Stage) {
@@ -200,7 +211,7 @@ class BalanceController @Inject constructor(
         balancesTable.isShowRoot = false
         balancesTable.root = TreeItem(groupRow("", emptySet()))
         listOf(nameColumn, kindColumn, currencyColumn, startColumn, incomeColumn, expenseColumn, endColumn,
-            creditLimitRestColumn, dailyBalanceColumn, subaccountsMismatchColumn)
+            creditLimitRestColumn, dailyBalanceColumn, subaccountsMismatchColumn, previousRevisionColumn, nextRevisionColumn)
             .forEach { it.isSortable = false }
         nameColumn.setCellValueFactory { SimpleStringProperty(it.value.value.name) }
         kindColumn.setCellValueFactory { SimpleStringProperty(it.value.value.kind) }
@@ -212,6 +223,8 @@ class BalanceController @Inject constructor(
         creditLimitRestColumn.setCellValueFactory { SimpleStringProperty(it.value.value.creditLimitRest) }
         dailyBalanceColumn.setCellValueFactory { SimpleStringProperty(it.value.value.dailyBalance) }
         subaccountsMismatchColumn.setCellValueFactory { SimpleStringProperty(it.value.value.subaccountsMismatch) }
+        previousRevisionColumn.setCellValueFactory { SimpleStringProperty(it.value.value.previousRevision) }
+        nextRevisionColumn.setCellValueFactory { SimpleStringProperty(it.value.value.nextRevision) }
 
         // pale-red background when the account's "Пометка остатка" condition is met
         endColumn.setCellFactory {
@@ -255,7 +268,7 @@ class BalanceController @Inject constructor(
                 override fun updateItem(item: BalanceRow?, empty: Boolean) {
                     super.updateItem(item, empty)
                     pseudoClassStateChanged(GROUP_ROW, !empty && item?.isGroup == true)
-                    contextMenu = if (!empty && item?.moneyAccount != null) subaccountsContextMenu(item) else null
+                    contextMenu = if (!empty && item?.moneyAccount != null) accountContextMenu(item) else null
                 }
             }
         }
@@ -267,12 +280,37 @@ class BalanceController @Inject constructor(
         }
     }
 
-    private fun subaccountsContextMenu(row: BalanceRow): ContextMenu {
+    private fun accountContextMenu(row: BalanceRow): ContextMenu {
         val accountId = requireNotNull(row.moneyAccount)
-        return ContextMenu(MenuItem("Субсчета").apply {
+        val menu = ContextMenu()
+        menu.items.add(MenuItem("Субсчета").apply {
             setOnAction { windowManager.openSubaccounts(accountId, row.name) }
         })
+        if (row.revisionScheduleActive) {
+            menu.items.add(MenuItem("Отметить проверенным").apply {
+                setOnAction { markRevisionChecked(accountId, row.name) }
+            })
+            menu.items.add(MenuItem("Отменить проверку").apply {
+                isDisable = !row.revisionChecked
+                setOnAction { cancelRevisionChecked(accountId, row.name) }
+            })
+        }
+        return menu
     }
+
+    // see docs/account-check.md
+    private fun markRevisionChecked(accountId: AccountId, accountName: String) {
+        val session = dbService.session ?: return
+        confirmAndMarkRevisionChecked(revisionStateDao(session), accountId, accountName)
+    }
+
+    private fun cancelRevisionChecked(accountId: AccountId, accountName: String) {
+        val session = dbService.session ?: return
+        confirmAndUndoRevisionChecked(revisionStateDao(session), accountId, accountName)
+    }
+
+    private fun revisionStateDao(session: Session) =
+        session.simpleObjectDao<AccountRevisionStateContent>(ObjectKind.ACCOUNT_REVISION_STATE)
 
     private fun openTransactionsFor(row: BalanceRow) {
         if (row.accounts.isEmpty()) return
@@ -346,6 +384,11 @@ class BalanceController @Inject constructor(
             session.transactionDao.sumReservedByAccount(budgetIds, today)
         }.getOrDefault(emptyMap())
 
+        // current revision (balance check) state per account - see docs/account-check.md
+        val revisionStates = runAndShowError {
+            revisionStateDao(session).getAll(withHidden = false)
+        }.getOrDefault(emptyList()).associateBy { it.accountId }
+
         // non-hidden subaccounts per MONEY account - used both for the mismatch column and the nested rows
         val subaccountsByAccount: Map<AccountId, List<SubaccountObservable>> = accounts
             .filter { it.content.kind == AccountKind.MONEY }
@@ -363,6 +406,8 @@ class BalanceController @Inject constructor(
             val subaccountsSum = RawMoney(subs.sumOf { it.content.rest.value })
             // the check only makes sense for a running (undated) rest - see the "Субсчета" feature
             val mismatch = forDate == null && subs.isNotEmpty() && subaccountsSum.value != end.value
+            val schedule = account.content.revisionSchedule
+            val revisionState = revisionStates[id]
             val row = makeRow(
                 accounts = setOf(id),
                 name = account.content.name,
@@ -376,6 +421,10 @@ class BalanceController @Inject constructor(
                 moneyAccount = if (account.content.kind == AccountKind.MONEY) id else null,
                 subaccountsMismatch = if (mismatch) formatMoney(RawMoney(subaccountsSum.value - end.value), currency) else "",
                 creditLimit = account.content.creditLimit,
+                previousRevision = if (schedule.isActive) revisionState?.checkedAt?.formatDateTime() ?: "" else "",
+                nextRevision = if (schedule.isActive) nextScheduledAfter(today, schedule)?.formatDate() ?: "" else "",
+                revisionChecked = revisionState?.checkedAt != null,
+                revisionScheduleActive = schedule.isActive,
             )
             val children = if (showSubaccountsCheckbox.isSelected && forDate == null)
                 subs.sortedBy { it.content.name.lowercase() }.map { subaccountRow(it, currency) }
@@ -474,6 +523,10 @@ class BalanceController @Inject constructor(
         moneyAccount: AccountId? = null,
         subaccountsMismatch: String = "",
         creditLimit: RawMoney = RawMoney.ZERO,
+        previousRevision: String = "",
+        nextRevision: String = "",
+        revisionChecked: Boolean = false,
+        revisionScheduleActive: Boolean = false,
     ): BalanceRow {
         // turnover.income is positive, turnover.expenditure is negative
         val start = RawMoney(end.value - turnover.income.value - turnover.expenditure.value)
@@ -492,6 +545,10 @@ class BalanceController @Inject constructor(
             subaccountsMismatch = subaccountsMismatch,
             creditLimitRest = if (creditLimit.value != 0L)
                 formatMoney(RawMoney(creditLimit.value + end.value), currency) else "",
+            previousRevision = previousRevision,
+            nextRevision = nextRevision,
+            revisionChecked = revisionChecked,
+            revisionScheduleActive = revisionScheduleActive,
         )
     }
 

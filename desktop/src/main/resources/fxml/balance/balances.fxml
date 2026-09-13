@@ -52,6 +52,8 @@
           <TreeTableColumn fx:id="creditLimitRestColumn" editable="false" prefWidth="170.0" text="Остаток кредитного лимита" />
           <TreeTableColumn fx:id="dailyBalanceColumn" editable="false" prefWidth="130.0" text="Остаток на день" />
           <TreeTableColumn fx:id="subaccountsMismatchColumn" editable="false" prefWidth="160.0" text="Расхождение с субсчетами" />
+          <TreeTableColumn fx:id="previousRevisionColumn" editable="false" prefWidth="120.0" text="Пред. проверка" />
+          <TreeTableColumn fx:id="nextRevisionColumn" editable="false" prefWidth="120.0" text="След. проверка" />
         </columns>
          <columnResizePolicy>
             <TreeTableView fx:constant="CONSTRAINED_RESIZE_POLICY" />

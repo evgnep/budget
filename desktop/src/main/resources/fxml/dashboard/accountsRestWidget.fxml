@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.layout.HBox?>
@@ -40,6 +41,18 @@
                </children>
             </HBox>
             <ProgressBar fx:id="dailyProgressBar" maxWidth="1.7976931348623157E308" prefHeight="16.0" />
+         </children>
+      </VBox>
+      <VBox fx:id="revisionBox" spacing="2.0">
+         <children>
+            <Label styleClass="account-rest-caption" text="Ревизия" />
+            <Label fx:id="revisionDatesLabel" styleClass="account-revision" />
+            <HBox spacing="6.0">
+               <children>
+                  <Button fx:id="revisionCheckButton" mnemonicParsing="false" text="Отметить проверенным" />
+                  <Button fx:id="revisionUndoButton" mnemonicParsing="false" text="Отменить проверку" />
+               </children>
+            </HBox>
          </children>
       </VBox>
       <VBox fx:id="totalBox" spacing="2.0">

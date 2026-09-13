@@ -12,6 +12,7 @@ import su.nepom.budget.desktop.util.db.SimpleObjectWithIdProperty
 import su.nepom.budget.desktop.util.toBigDecimal
 import su.nepom.budget.event.AccountBudget
 import su.nepom.budget.event.AccountContent
+import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyId
@@ -44,6 +45,8 @@ class AccountObservable(
   val restMark = contentProperty.map { it.restMark }
   val creditLimit = contentProperty.map { it.creditLimit }
   val pairCurrency = contentProperty.map { it.pairCurrency }
+  val revisionSchedule = contentProperty.map { it.revisionSchedule }
+  val owner = contentProperty.map { it.owner }
   val rest = Bindings.createObjectBinding(
     { restProperty.get().toBigDecimal(currency.get()) },
     restProperty, currency
@@ -51,7 +54,7 @@ class AccountObservable(
 
   override fun properties(): Array<Observable> =
     arrayOf(uuidObservable, name, description, currency, currencyName, kind, tags, orderNo, hidden, budget,
-      groupPath, restMark, creditLimit, pairCurrency, rest)
+      groupPath, restMark, creditLimit, pairCurrency, revisionSchedule, owner, rest)
 
   class Builder(source: AccountObservable) : ObservableEntityBuilder<AccountObservable> {
     private val id = source.content.id
@@ -67,10 +70,12 @@ class AccountObservable(
     var restMark: RestMark = source.content.restMark
     var creditLimit: RawMoney = source.content.creditLimit
     var pairCurrency: CurrencyId? = source.content.pairCurrency
+    var revisionSchedule: RevisionSchedule = source.content.revisionSchedule
+    var owner: String? = source.content.owner
 
     override fun buildContent() =
       AccountContent(id, name, description, currency, kind, tags, orderNo, hidden, budget, groupPath,
-        restMark, creditLimit, pairCurrency)
+        restMark, creditLimit, pairCurrency, revisionSchedule, owner)
 
     override fun saveAndUpdate(session: Session, target: AccountObservable) {
       val content = buildContent()

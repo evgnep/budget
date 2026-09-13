@@ -31,6 +31,7 @@ import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.Disposable
 import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.desktop.util.fx.WeakListeners
+import su.nepom.budget.desktop.util.fx.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow
 import su.nepom.budget.desktop.util.fx.enableCopySelectionToClipboard
 import su.nepom.budget.desktop.util.fx.setClipboardValue
 import su.nepom.budget.desktop.util.toEndOfDayInstant
@@ -125,17 +126,7 @@ class MoneyController @Inject constructor(
         table.selectionModel.selectionMode = SelectionMode.MULTIPLE
         table.enableCopySelectionToClipboard()
 
-        weakListeners.addListenerAndCallNow(dbService.sessionProperty) { _, _, session ->
-            if (session != null) {
-                weakListeners.subscribe(
-                    session.db,
-                    Db.SubscribeKind.TRANSACTION, Db.SubscribeKind.ACCOUNT, Db.SubscribeKind.SIMPLE_OBJECT
-                ) {
-                    Platform.runLater { reload() }
-                }
-            }
-            reload()
-        }
+        weakListeners.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow(dbService) { reload() }
     }
 
     override fun initialize(stage: Stage) {

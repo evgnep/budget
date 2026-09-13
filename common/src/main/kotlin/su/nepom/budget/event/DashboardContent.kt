@@ -46,6 +46,18 @@ data class CurrencyRatesWidget(
 ): Widget
 
 /**
+ * Accounts (kind MONEY, active revision schedule) that need a balance check. [owner] filters which
+ * accounts show up: `null` - all of them; otherwise - accounts with that owner, or with no owner at
+ * all. See docs/account-check.md.
+ */
+@Serializable
+@SerialName("AccountRevisionTasksWidget")
+data class AccountRevisionTasksWidget(
+  val name: String?,
+  val owner: String? = null,
+): Widget
+
+/**
  * Actual version of DashboardContent content
  */
 typealias DashboardContent = DashboardContentV1

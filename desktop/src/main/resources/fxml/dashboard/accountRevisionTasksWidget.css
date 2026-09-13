@@ -1,0 +1,13 @@
+/* headerless task list - see AccountRevisionTasksWidgetController */
+.revision-tasks-table .column-header-background {
+    -fx-max-height: 0;
+    -fx-pref-height: 0;
+    -fx-min-height: 0;
+    visibility: hidden;
+}
+
+.revision-tasks-table .column-header {
+    -fx-max-height: 0;
+    -fx-pref-height: 0;
+    -fx-min-height: 0;
+}

@@ -7,8 +7,8 @@ import su.nepom.budget.desktop.util.db.ObservableEntity
 import su.nepom.budget.desktop.util.db.ObservableEntityBuilder
 import su.nepom.budget.desktop.util.db.ObservableEntityFactory
 import su.nepom.budget.desktop.util.db.SimpleObjectWithIdProperty
+import su.nepom.budget.desktop.util.toEndOfDayInstant
 import su.nepom.budget.desktop.util.toLocalDate
-import su.nepom.budget.desktop.util.toStartOfDayInstant
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
 import su.nepom.budget.event.TransactionRecord
@@ -54,7 +54,7 @@ class TransactionObservable(
         var items: List<TransactionContentItem> = source.content.items
 
         override fun buildContent(): TransactionContent {
-            val dateInstant = if (date == originalDate.toLocalDate()) originalDate else date.toStartOfDayInstant()
+            val dateInstant = if (date == originalDate.toLocalDate()) originalDate else date.toEndOfDayInstant()
             return TransactionContent(
                 id = id,
                 date = dateInstant,

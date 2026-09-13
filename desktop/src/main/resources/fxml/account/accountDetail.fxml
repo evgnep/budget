@@ -33,6 +33,8 @@
       <RowConstraints vgrow="NEVER" />
       <RowConstraints vgrow="NEVER" />
       <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
       <RowConstraints />
    </rowConstraints>
    <children>
@@ -61,8 +63,10 @@
             <ComboBox fx:id="restMarkComboBox" />
          </children>
       </HBox>
-      <Label text="Теги" GridPane.rowIndex="7" GridPane.valignment="TOP" />
-      <VBox fx:id="tagsEditorBox" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="7">
+      <Label text="Владелец" GridPane.rowIndex="7" />
+      <TextField fx:id="ownerTextField" promptText="необязательно" GridPane.columnIndex="1" GridPane.rowIndex="7" />
+      <Label text="Теги" GridPane.rowIndex="8" GridPane.valignment="TOP" />
+      <VBox fx:id="tagsEditorBox" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="8">
          <children>
             <ListView fx:id="tagsListView" prefHeight="90.0" />
             <HBox spacing="5.0">
@@ -74,10 +78,10 @@
             </HBox>
          </children>
       </VBox>
-      <Label text="Группа" GridPane.rowIndex="8" />
-      <TextField fx:id="groupPathField" promptText="A/B/C" GridPane.columnIndex="1" GridPane.rowIndex="8" />
-      <Label text="Порядок / лимит" GridPane.rowIndex="9" />
-      <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="9">
+      <Label text="Группа" GridPane.rowIndex="9" />
+      <TextField fx:id="groupPathField" promptText="A/B/C" GridPane.columnIndex="1" GridPane.rowIndex="9" />
+      <Label text="Порядок / лимит" GridPane.rowIndex="10" />
+      <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="10">
          <children>
             <Label text="Номер по порядку" />
             <TextField fx:id="orderNoField" prefWidth="70.0" />
@@ -85,8 +89,8 @@
             <TextField fx:id="creditLimitField" prefWidth="120.0" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
          </children>
       </HBox>
-      <Label fx:id="budgetSectionLabel" text="Бюджет" GridPane.rowIndex="10" GridPane.valignment="TOP" />
-      <VBox fx:id="budgetEditorBox" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="10">
+      <Label fx:id="budgetSectionLabel" text="Бюджет" GridPane.rowIndex="11" GridPane.valignment="TOP" />
+      <VBox fx:id="budgetEditorBox" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="11">
          <children>
             <HBox alignment="CENTER_LEFT" spacing="5.0">
                <children>
@@ -130,7 +134,36 @@
             </HBox>
          </children>
       </VBox>
-      <ButtonBar GridPane.columnSpan="2" GridPane.rowIndex="11">
+      <Label fx:id="revisionSectionLabel" text="Ревизия" GridPane.rowIndex="12" />
+      <HBox fx:id="revisionEditorBox" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="12">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="5.0">
+               <children>
+                  <Label text="Периодичность" />
+                  <ComboBox fx:id="revisionPeriodComboBox" />
+               </children>
+            </HBox>
+            <HBox fx:id="revisionDayOfWeekBox" alignment="CENTER_LEFT" spacing="5.0">
+               <children>
+                  <Label text="День недели" />
+                  <ComboBox fx:id="revisionDayOfWeekComboBox" />
+               </children>
+            </HBox>
+            <HBox fx:id="revisionMonthInQuarterBox" alignment="CENTER_LEFT" spacing="5.0">
+               <children>
+                  <Label text="Месяц квартала" />
+                  <ComboBox fx:id="revisionMonthInQuarterComboBox" />
+               </children>
+            </HBox>
+            <HBox fx:id="revisionDayOfMonthBox" alignment="CENTER_LEFT" spacing="5.0">
+               <children>
+                  <Label text="День месяца (1-28)" />
+                  <TextField fx:id="revisionDayOfMonthField" prefWidth="60.0" />
+               </children>
+            </HBox>
+         </children>
+      </HBox>
+      <ButtonBar GridPane.columnSpan="2" GridPane.rowIndex="13">
         <buttons>
           <Button fx:id="okButton" mnemonicParsing="false" text="Сохранить" />
             <Button fx:id="cancelButton" mnemonicParsing="false" text="Отмена" />

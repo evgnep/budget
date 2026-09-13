@@ -15,6 +15,7 @@ import javafx.util.StringConverter
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.FxmlService
 import su.nepom.budget.desktop.util.fx.StageAwareController
+import su.nepom.budget.event.AccountRevisionTasksWidget
 import su.nepom.budget.event.AccountsRestWidget
 import su.nepom.budget.event.CurrencyRatesWidget
 import su.nepom.budget.event.Widget
@@ -41,6 +42,11 @@ class WidgetEditHostController @Inject constructor(
             "Курс валют",
             "dashboard/currencyRatesWidgetEdit.fxml",
             { it is CurrencyRatesWidget },
+        ),
+        ACCOUNT_REVISION_TASKS(
+            "Задачи по проверке счетов",
+            "dashboard/accountRevisionTasksWidgetEdit.fxml",
+            { it is AccountRevisionTasksWidget },
         ),
     }
 

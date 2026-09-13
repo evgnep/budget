@@ -4,6 +4,7 @@ import dagger.BindsInstance
 import dagger.Component
 import jakarta.inject.Singleton
 import javafx.stage.Stage
+import su.nepom.budget.desktop.service.AccountRevisionAppService
 import su.nepom.budget.desktop.service.CurrenciesExchangeRatesAppService
 import su.nepom.budget.desktop.service.DashboardService
 import su.nepom.budget.desktop.service.DbService
@@ -40,6 +41,8 @@ interface BudgetComponent {
     fun eventStoreService(): EventStoreService
 
     fun currenciesExchangeRatesAppService(): CurrenciesExchangeRatesAppService
+
+    fun accountRevisionAppService(): AccountRevisionAppService
 
     fun settingsService(): SettingsService
 

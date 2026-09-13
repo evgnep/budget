@@ -21,6 +21,7 @@ import javafx.scene.control.cell.TextFieldTableCell
 import javafx.scene.layout.HBox
 import javafx.scene.layout.VBox
 import javafx.util.StringConverter
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 import su.nepom.budget.desktop.model.AccountObservable
@@ -36,6 +37,8 @@ import su.nepom.budget.event.AccountBudget
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.DailyAllowance
 import su.nepom.budget.event.Reserve
+import su.nepom.budget.event.RevisionPeriod
+import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyId
 import su.nepom.budget.model.RawMoney
@@ -173,6 +176,36 @@ class AccountDetailController @Inject constructor(
     @FXML
     private lateinit var removeReserveButton: Button
 
+    @FXML
+    private lateinit var ownerTextField: TextField
+
+    @FXML
+    private lateinit var revisionSectionLabel: Label
+
+    @FXML
+    private lateinit var revisionEditorBox: HBox
+
+    @FXML
+    private lateinit var revisionPeriodComboBox: ComboBox<RevisionPeriod?>
+
+    @FXML
+    private lateinit var revisionDayOfWeekBox: HBox
+
+    @FXML
+    private lateinit var revisionDayOfWeekComboBox: ComboBox<DayOfWeek>
+
+    @FXML
+    private lateinit var revisionMonthInQuarterBox: HBox
+
+    @FXML
+    private lateinit var revisionMonthInQuarterComboBox: ComboBox<Int>
+
+    @FXML
+    private lateinit var revisionDayOfMonthBox: HBox
+
+    @FXML
+    private lateinit var revisionDayOfMonthField: TextField
+
     private class PeriodRow(amount: String, from: LocalDate?, to: LocalDate?) {
         val amount = SimpleObjectProperty(this, "amount", amount)
         val from = SimpleObjectProperty(this, "from", from)
@@ -189,6 +222,10 @@ class AccountDetailController @Inject constructor(
     private val reserveRows = FXCollections.observableArrayList<PeriodRow>()
     private var populatingBudget = false
     private var rebuildingBudget = false
+
+    private val revisionScheduleProperty = SimpleObjectProperty(this, "revisionSchedule", RevisionSchedule.EMPTY)
+    private var populatingRevisionSchedule = false
+    private var rebuildingRevisionSchedule = false
 
     lateinit var formDriver: FormDriver<*, AccountObservable>
         private set
@@ -219,6 +256,7 @@ class AccountDetailController @Inject constructor(
 
         setupTagsEditor()
         setupBudgetEditor()
+        setupRevisionEditor()
         setupPairCurrencyEditor()
         windowStateService.bindTableColumns(NAME, allowancesTable)
         windowStateService.bindTableColumns(NAME, reservesTable)
@@ -319,12 +357,26 @@ class AccountDetailController @Inject constructor(
                 { it?.content?.tags ?: emptySet() },
                 { tags = it })
             .field(
+                "owner",
+                ownerTextField,
+                ownerTextField.textProperty(),
+                { it?.content?.owner ?: "" },
+                { owner = it.trim().ifBlank { null } })
+            .field(
                 "budget",
                 budgetEditorBox,
                 budgetProperty,
                 { it?.content?.budget ?: AccountBudget.EMPTY },
                 { budget = it }) {
                 withMethod { ctx -> validateBudget().forEach { ctx.error(it) } }.immediate()
+            }
+            .field(
+                "revisionSchedule",
+                revisionEditorBox,
+                revisionScheduleProperty,
+                { it?.content?.revisionSchedule ?: RevisionSchedule.EMPTY },
+                { revisionSchedule = it }) {
+                withMethod { ctx -> validateRevisionSchedule().forEach { ctx.error(it) } }.immediate()
             }
             .build()
     }
@@ -393,6 +445,127 @@ class AccountDetailController @Inject constructor(
         }
         kindComboBox.valueProperty().addListener { _, _, kind -> updateBudgetSectionVisibility(kind) }
         updateBudgetSectionVisibility(kindComboBox.value)
+    }
+
+    // --- revision (balance check) schedule editor, MONEY accounts only, see docs/account-check.md ---
+
+    private val revisionPeriodConverter = object : StringConverter<RevisionPeriod?>() {
+        override fun toString(period: RevisionPeriod?) = revisionPeriodText(period)
+        override fun fromString(string: String?): RevisionPeriod? = null
+    }
+
+    private val dayOfWeekConverter = object : StringConverter<DayOfWeek>() {
+        override fun toString(day: DayOfWeek?) = day?.let { dayOfWeekText(it) } ?: ""
+        override fun fromString(string: String?): DayOfWeek? = null
+    }
+
+    private fun setupRevisionEditor() {
+        revisionPeriodComboBox.items = FXCollections.observableArrayList(null, *RevisionPeriod.entries.toTypedArray())
+        revisionPeriodComboBox.converter = revisionPeriodConverter
+        revisionDayOfWeekComboBox.items = FXCollections.observableArrayList(*DayOfWeek.entries.toTypedArray())
+        revisionDayOfWeekComboBox.converter = dayOfWeekConverter
+        revisionMonthInQuarterComboBox.items = FXCollections.observableArrayList(1, 2, 3)
+
+        listOf(
+            revisionPeriodComboBox.valueProperty(),
+            revisionDayOfWeekComboBox.valueProperty(),
+            revisionMonthInQuarterComboBox.valueProperty(),
+        ).forEach { it.addListener { _, _, _ -> rebuildRevisionSchedule() } }
+        revisionDayOfMonthField.textProperty().addListener { _, _, _ -> rebuildRevisionSchedule() }
+        revisionPeriodComboBox.valueProperty().addListener { _, _, period -> updateRevisionSubfieldsVisibility(period) }
+        updateRevisionSubfieldsVisibility(revisionPeriodComboBox.value)
+
+        // repopulate widgets only on external sets (form load), not on our own rebuildRevisionSchedule
+        revisionScheduleProperty.addListener { _, _, value ->
+            if (!populatingRevisionSchedule && !rebuildingRevisionSchedule) populateRevisionWidgets(value ?: RevisionSchedule.EMPTY)
+        }
+        kindComboBox.valueProperty().addListener { _, _, kind -> updateRevisionSectionVisibility(kind) }
+        updateRevisionSectionVisibility(kindComboBox.value)
+    }
+
+    private fun updateRevisionSubfieldsVisibility(period: RevisionPeriod?) {
+        fun show(box: HBox, visible: Boolean) {
+            box.isVisible = visible
+            box.isManaged = visible
+        }
+        show(revisionDayOfWeekBox, period == RevisionPeriod.WEEK)
+        show(revisionMonthInQuarterBox, period == RevisionPeriod.QUARTER)
+        show(revisionDayOfMonthBox, period == RevisionPeriod.MONTH || period == RevisionPeriod.QUARTER)
+    }
+
+    private fun updateRevisionSectionVisibility(kind: AccountKind?) {
+        val show = kind == AccountKind.MONEY
+        listOf(revisionSectionLabel, revisionEditorBox).forEach {
+            it.isVisible = show
+            it.isManaged = show
+        }
+    }
+
+    private fun rebuildRevisionSchedule() {
+        if (populatingRevisionSchedule) return
+        rebuildingRevisionSchedule = true
+        try {
+            revisionScheduleProperty.set(revisionScheduleFromWidgets())
+        } finally {
+            rebuildingRevisionSchedule = false
+        }
+    }
+
+    private fun revisionScheduleFromWidgets(): RevisionSchedule =
+        RevisionSchedule(
+            period = revisionPeriodComboBox.value,
+            dayOfWeek = revisionDayOfWeekComboBox.value,
+            dayOfMonth = revisionDayOfMonthField.text?.trim()?.toIntOrNull(),
+            monthInQuarter = revisionMonthInQuarterComboBox.value,
+        )
+
+    private fun populateRevisionWidgets(schedule: RevisionSchedule) {
+        populatingRevisionSchedule = true
+        try {
+            revisionPeriodComboBox.value = schedule.period
+            revisionDayOfWeekComboBox.value = schedule.dayOfWeek
+            revisionMonthInQuarterComboBox.value = schedule.monthInQuarter
+            revisionDayOfMonthField.text = schedule.dayOfMonth?.toString() ?: ""
+            updateRevisionSubfieldsVisibility(schedule.period)
+        } finally {
+            populatingRevisionSchedule = false
+        }
+    }
+
+    private fun validateRevisionSchedule(): List<String> {
+        val period = revisionPeriodComboBox.value ?: return emptyList()
+        val problems = mutableListOf<String>()
+        if (period == RevisionPeriod.WEEK && revisionDayOfWeekComboBox.value == null) {
+            problems.add("Укажите день недели для ревизии")
+        }
+        if (period == RevisionPeriod.QUARTER && revisionMonthInQuarterComboBox.value == null) {
+            problems.add("Укажите месяц квартала для ревизии")
+        }
+        if (period == RevisionPeriod.MONTH || period == RevisionPeriod.QUARTER) {
+            val dayText = revisionDayOfMonthField.text?.trim().orEmpty()
+            if (dayText.toIntOrNull()?.let { it in 1..28 } != true) {
+                problems.add("День месяца для ревизии должен быть числом 1-28")
+            }
+        }
+        return problems
+    }
+
+    private fun revisionPeriodText(period: RevisionPeriod?): String = when (period) {
+        null -> "Не задано"
+        RevisionPeriod.DAY -> "Ежедневно"
+        RevisionPeriod.WEEK -> "Еженедельно"
+        RevisionPeriod.MONTH -> "Ежемесячно"
+        RevisionPeriod.QUARTER -> "Ежеквартально"
+    }
+
+    private fun dayOfWeekText(day: DayOfWeek): String = when (day) {
+        DayOfWeek.MONDAY -> "Понедельник"
+        DayOfWeek.TUESDAY -> "Вторник"
+        DayOfWeek.WEDNESDAY -> "Среда"
+        DayOfWeek.THURSDAY -> "Четверг"
+        DayOfWeek.FRIDAY -> "Пятница"
+        DayOfWeek.SATURDAY -> "Суббота"
+        DayOfWeek.SUNDAY -> "Воскресенье"
     }
 
     // --- pair currency editor (currency exchange accounts pairing, see budget.md) ---
