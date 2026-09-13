@@ -47,6 +47,8 @@ class CurrenciesExchangeRatesService(
     val session = db.createSession("currenciesExchangeRates", autoCommit = true)
     this.dao = session.simpleObjectDao(ObjectKind.CURRENCY_EXCHANGE_RATE)
     job = scope.launch {
+      //  to give chance to sync events from other machines
+      delay(1.minutes)
       while (true) {
         ensureTodayRatesSaved()
         delay(1.days)

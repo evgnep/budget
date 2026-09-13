@@ -6,6 +6,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -21,6 +22,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CurrenciesExchangeRatesServiceTest {
@@ -87,10 +89,16 @@ class CurrenciesExchangeRatesServiceTest {
         val service = newService()
 
         service.start(this)
-        runCurrent()
+        waitStart()
 
         assertThat(saved[idFor(today)]).isNotNull()
         service.stop()
+    }
+
+    private fun TestScope.waitStart() {
+        runCurrent()
+        advanceTimeBy(61.seconds)
+        runCurrent()
     }
 
     @Test
@@ -99,7 +107,7 @@ class CurrenciesExchangeRatesServiceTest {
         val service = newService()
 
         service.start(this)
-        runCurrent()
+        waitStart()
 
         coVerify(exactly = 0) { provider.get(any(), any()) }
         service.stop()
@@ -115,7 +123,7 @@ class CurrenciesExchangeRatesServiceTest {
         val service = newService()
 
         service.start(this)
-        runCurrent()
+        waitStart()
         assertThat(attempt).isEqualTo(1)
         assertThat(saved).isEmpty()
 
@@ -137,7 +145,7 @@ class CurrenciesExchangeRatesServiceTest {
         val service = newService()
 
         service.start(this)
-        runCurrent()
+        waitStart()
         assertThat(attempt).isEqualTo(1)
         assertThat(saved).isEmpty()
 
@@ -156,7 +164,7 @@ class CurrenciesExchangeRatesServiceTest {
         val service = newService()
 
         service.start(this)
-        runCurrent()
+        waitStart()
 
         assertThat(saved[idFor(yesterday)]!!.isHidden).isTrue()
         assertThat(saved[idFor(today)]!!.isHidden).isFalse()
@@ -172,7 +180,7 @@ class CurrenciesExchangeRatesServiceTest {
         val service = newService()
 
         service.start(this)
-        runCurrent()
+        waitStart()
 
         assertThat(service.ratesFor(today)?.date).isEqualTo(today)
         assertThat(service.ratesFor(yesterday)?.date).isEqualTo(yesterday)
@@ -186,7 +194,7 @@ class CurrenciesExchangeRatesServiceTest {
         val service = newService()
 
         service.start(this)
-        runCurrent()
+        waitStart()
         service.stop()
 
         verify { session.close() }
