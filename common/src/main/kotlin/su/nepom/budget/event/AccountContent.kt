@@ -60,5 +60,5 @@ fun makeAccountCode(name: String, kind: AccountKind) = AccountCode("$name ${kind
 object AccountContentV1Serializer :
   JsonTransformingSerializer<AccountContentV1>(AccountContentV1.generatedSerializer()) {
   override fun transformDeserialize(element: JsonElement): JsonElement =
-    JsonObject(element.jsonObject.filterKeys { it != "showOnMain" })
+    JsonObject(element.jsonObject.filterKeys { it != "showOnMain" && it != "type" })
 }
