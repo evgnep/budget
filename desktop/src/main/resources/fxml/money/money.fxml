@@ -12,17 +12,7 @@
       <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
    </padding>
    <children>
-      <HBox alignment="CENTER_LEFT" spacing="5.0">
-         <children>
-            <Label text="Год" />
-            <ComboBox fx:id="fromYearCombo" prefWidth="90.0" />
-            <Label text="по" />
-            <ComboBox fx:id="toYearCombo" prefWidth="90.0" />
-            <CheckBox fx:id="byYearsCheckBox" mnemonicParsing="false" text="По годам" />
-            <Label text="Исключить теги" />
-            <CheckComboBox fx:id="excludeTagsCheckComboBox" prefWidth="160.0" />
-         </children>
-      </HBox>
+      <FlowPane fx:id="filtersFlowPane" hgap="10.0" vgap="6.0" />
       <StackPane VBox.vgrow="ALWAYS">
          <children>
             <SplitPane fx:id="chartSplitter" dividerPositions="0.55" orientation="VERTICAL">

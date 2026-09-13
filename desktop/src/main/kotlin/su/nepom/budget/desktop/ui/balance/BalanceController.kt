@@ -8,22 +8,17 @@ import javafx.collections.transformation.FilteredList
 import javafx.css.PseudoClass
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
-import javafx.scene.control.Button
-import javafx.scene.control.CheckBox
-import javafx.scene.control.ComboBox
 import javafx.scene.control.ContextMenu
-import javafx.scene.control.DatePicker
 import javafx.scene.control.MenuItem
-import javafx.scene.control.TextField
 import javafx.scene.control.TreeItem
 import javafx.scene.control.TreeTableCell
 import javafx.scene.control.TreeTableColumn
 import javafx.scene.control.TreeTableRow
 import javafx.scene.control.TreeTableView
 import javafx.scene.input.MouseButton
+import javafx.scene.layout.FlowPane
 import javafx.stage.Stage
 import javafx.util.Duration
-import javafx.util.StringConverter
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
 import kotlinx.datetime.plus
@@ -38,6 +33,13 @@ import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.SubaccountService
 import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.ui.filter.BooleanFilterWidget
+import su.nepom.budget.desktop.ui.filter.CurrencyFilterWidget
+import su.nepom.budget.desktop.ui.filter.DateRangeFilterWidget
+import su.nepom.budget.desktop.ui.filter.DateRangePreset
+import su.nepom.budget.desktop.ui.filter.FiltersPaneController
+import su.nepom.budget.desktop.ui.filter.TagFilterWidget
+import su.nepom.budget.desktop.ui.filter.TextFilterWidget
 import su.nepom.budget.event.AccountRevisionStateContent
 import su.nepom.budget.utils.ReservedAmount
 import su.nepom.budget.utils.calculateDailyBalance
@@ -65,9 +67,7 @@ import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.RawTurnover
 import java.net.URL
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 import java.util.ResourceBundle
 
 @Suppress("unused")
@@ -79,17 +79,6 @@ class BalanceController @Inject constructor(
     private val windowManager: WindowManager,
     private val windowStateService: WindowStateService,
 ) : Controller, Initializable, StageAwareController, Disposable {
-
-    private enum class DateRangePreset(val label: String) {
-        ALL("За все время"),
-        TODAY("Сегодня"),
-        LAST_7_DAYS("За 7 дней"),
-        THIS_WEEK("За неделю"),
-        THIS_MONTH("За месяц"),
-        CUSTOM("По выбору");
-
-        override fun toString() = label
-    }
 
     private class BalanceRow(
         val accounts: Set<AccountId>,
@@ -121,19 +110,15 @@ class BalanceController @Inject constructor(
 
     private val refreshPause = PauseTransition(Duration.millis(200.0)).apply { setOnFinished { reload() } }
 
-    // period
-    @FXML private lateinit var dateRangeComboBox: ComboBox<DateRangePreset>
-    @FXML private lateinit var customDateBox: javafx.scene.layout.HBox
-    @FXML private lateinit var fromDatePicker: DatePicker
-    @FXML private lateinit var toDatePicker: DatePicker
+    private lateinit var filtersPaneController: FiltersPaneController
+    private lateinit var dateRangeFilterWidget: DateRangeFilterWidget
+    private lateinit var nameFilterWidget: TextFilterWidget
+    private lateinit var currencyFilterWidget: CurrencyFilterWidget
+    private lateinit var tagFilterWidget: TagFilterWidget
+    private lateinit var showHiddenFilterWidget: BooleanFilterWidget
+    private lateinit var showSubaccountsFilterWidget: BooleanFilterWidget
 
-    // filters
-    @FXML private lateinit var nameFilterTextField: TextField
-    @FXML private lateinit var currencyFilterComboBox: ComboBox<CurrencyObservable>
-    @FXML private lateinit var tagFilterComboBox: ComboBox<String>
-    @FXML private lateinit var showHiddenCheckbox: CheckBox
-    @FXML private lateinit var showSubaccountsCheckbox: CheckBox
-    @FXML private lateinit var resetFilterButton: Button
+    @FXML private lateinit var filtersFlowPane: FlowPane
 
     // list
     @FXML private lateinit var balancesTable: TreeTableView<BalanceRow>
@@ -150,13 +135,7 @@ class BalanceController @Inject constructor(
     @FXML private lateinit var previousRevisionColumn: TreeTableColumn<BalanceRow, String>
     @FXML private lateinit var nextRevisionColumn: TreeTableColumn<BalanceRow, String>
 
-    private val currencyConverter = object : StringConverter<CurrencyObservable>() {
-        override fun toString(currency: CurrencyObservable?) = currency?.content?.name ?: ""
-        override fun fromString(string: String?): CurrencyObservable? = null
-    }
-
     override fun initialize(location: URL?, resources: ResourceBundle?) {
-        setupPeriodPanel()
         setupFilterPanel()
         setupTable()
 
@@ -173,37 +152,31 @@ class BalanceController @Inject constructor(
     override fun dispose() {
         weakListeners.dispose()
         refreshPause.stop()
-    }
-
-    private fun setupPeriodPanel() {
-        dateRangeComboBox.items.setAll(*DateRangePreset.entries.toTypedArray())
-        dateRangeComboBox.selectionModel.select(DateRangePreset.CUSTOM)
-        updateCustomDateVisibility()
-        dateRangeComboBox.valueProperty().addListener { _, _, _ ->
-            updateCustomDateVisibility()
-            reload()
-        }
-        fromDatePicker.valueProperty().addListener { _, _, _ -> reload() }
-        toDatePicker.valueProperty().addListener { _, _, _ -> reload() }
+        filtersPaneController.dispose()
     }
 
     private fun setupFilterPanel() {
-        currencyFilterComboBox.items = visibleCurrencies
-        currencyFilterComboBox.converter = currencyConverter
-        tagFilterComboBox.items = accountService.tags
+        dateRangeFilterWidget = DateRangeFilterWidget(id = "dateRange")
+        nameFilterWidget = TextFilterWidget(id = "name", label = "Название")
+        currencyFilterWidget = CurrencyFilterWidget(id = "currency", items = visibleCurrencies)
+        tagFilterWidget = TagFilterWidget(id = "tag", items = accountService.tags)
+        showHiddenFilterWidget = BooleanFilterWidget(id = "showHidden", label = "Скрытые")
+        showSubaccountsFilterWidget = BooleanFilterWidget(id = "showSubaccounts", label = "Показывать субсчета")
 
-        nameFilterTextField.textProperty().addListener { _, _, _ -> refreshPause.playFromStart() }
-        currencyFilterComboBox.valueProperty().addListener { _, _, _ -> reload() }
-        tagFilterComboBox.valueProperty().addListener { _, _, _ -> reload() }
-        showHiddenCheckbox.selectedProperty().addListener { _, _, _ ->
-            visibleCurrencies.setPredicate { showHiddenCheckbox.isSelected || !it.content.hidden }
-            reload()
-        }
-        showSubaccountsCheckbox.selectedProperty().addListener { _, _, _ -> reload() }
-        resetFilterButton.setOnAction {
-            nameFilterTextField.clear()
-            currencyFilterComboBox.value = null
-            tagFilterComboBox.value = null
+        filtersPaneController = FiltersPaneController(
+            filtersFlowPane,
+            listOf(
+                dateRangeFilterWidget,
+                nameFilterWidget,
+                currencyFilterWidget,
+                tagFilterWidget,
+                showHiddenFilterWidget,
+                showSubaccountsFilterWidget,
+            ),
+        )
+        filtersPaneController.filtersProperty.addListener { _, _, _ -> reload() }
+        showHiddenFilterWidget.conditionProperty.addListener { _, _, condition ->
+            visibleCurrencies.setPredicate { condition.value || !it.content.hidden }
         }
     }
 
@@ -314,43 +287,22 @@ class BalanceController @Inject constructor(
 
     private fun openTransactionsFor(row: BalanceRow) {
         if (row.accounts.isEmpty()) return
-        val (from, to) = currentDateRange()
+        val (from, to) = dateRangeFilterWidget.currentRange()
         windowManager.openTransactions(
             TransactionController.InitialFilter(row.accounts, from, to)
         )
     }
 
-    private fun updateCustomDateVisibility() {
-        val custom = dateRangeComboBox.value == DateRangePreset.CUSTOM
-        customDateBox.isVisible = custom
-        customDateBox.isManaged = custom
-    }
-
-    private fun currentDateRange(): Pair<LocalDate?, LocalDate?> {
-        val today = LocalDate.now()
-        return when (dateRangeComboBox.value) {
-            DateRangePreset.ALL -> null to null
-            DateRangePreset.TODAY -> today to today
-            DateRangePreset.LAST_7_DAYS -> today.minusDays(6) to today
-            DateRangePreset.THIS_WEEK ->
-                today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) to
-                    today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
-            DateRangePreset.THIS_MONTH ->
-                today.withDayOfMonth(1) to today.withDayOfMonth(today.lengthOfMonth())
-            DateRangePreset.CUSTOM, null -> fromDatePicker.value to toDatePicker.value
-        }
-    }
-
     private fun visibleAccounts(): List<AccountObservable> {
-        val nameFilter = nameFilterTextField.text.trim().lowercase()
-        val currencyFilter = currencyFilterComboBox.value?.uuid
-        val tagFilter = tagFilterComboBox.value
-        val showHidden = showHiddenCheckbox.isSelected
+        val nameFilter = nameFilterWidget.conditionProperty.value.text.lowercase()
+        val currencyFilter = currencyFilterWidget.conditionProperty.value.currency
+        val tagFilter = tagFilterWidget.conditionProperty.value.tag
+        val showHidden = showHiddenFilterWidget.conditionProperty.value.value
         return accountService.accounts
             .filter { account ->
                 (showHidden || !account.content.hidden) &&
                     (nameFilter.isEmpty() || account.content.name.lowercase().contains(nameFilter)) &&
-                    (currencyFilter == null || account.content.currency.uuid == currencyFilter) &&
+                    (currencyFilter == null || account.content.currency == currencyFilter) &&
                     (tagFilter == null || tagFilter in account.content.tags)
             }
             .sortedBy { it.content.name.lowercase() }
@@ -365,7 +317,7 @@ class BalanceController @Inject constructor(
         if (accounts.isEmpty()) return
 
         val ids = accounts.mapTo(mutableSetOf()) { it.content.id }
-        val (fromDate, toDate) = currentDateRange()
+        val (fromDate, toDate) = dateRangeFilterWidget.currentRange()
         val range = turnoverRange(fromDate, toDate)
         val forDate = toDate?.toEndOfDayInstant()
 
@@ -426,7 +378,7 @@ class BalanceController @Inject constructor(
                 revisionChecked = revisionState?.checkedAt != null,
                 revisionScheduleActive = schedule.isActive,
             )
-            val children = if (showSubaccountsCheckbox.isSelected && forDate == null)
+            val children = if (showSubaccountsFilterWidget.conditionProperty.value.value && forDate == null)
                 subs.sortedBy { it.content.name.lowercase() }.map { subaccountRow(it, currency) }
             else emptyList()
             Triple(account, row, children)

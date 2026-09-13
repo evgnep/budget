@@ -15,69 +15,7 @@
    <children>
       <BorderPane>
          <center>
-            <FlowPane hgap="10.0" vgap="6.0">
-               <children>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Счета" />
-                        <Button fx:id="pickAccountsButton" mnemonicParsing="false" text="Выбрать..." />
-                        <Label fx:id="accountsSummaryLabel" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Период" />
-                        <ComboBox fx:id="dateRangeComboBox" />
-                        <Label fx:id="periodHintLabel" style="-fx-text-fill: #8b95a2; -fx-font-family: monospace;" />
-                     </children>
-                  </HBox>
-                  <HBox fx:id="customDateBox" alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="с" />
-                        <DatePicker fx:id="fromDatePicker" prefWidth="180.0" />
-                        <Label text="по" />
-                        <DatePicker fx:id="toDatePicker" prefWidth="180.0" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Валюта" />
-                        <ComboBox fx:id="currencyFilterComboBox" prefWidth="100.0" />
-                     </children>
-                  </HBox>
-                  <HBox fx:id="amountFilterBox" alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Сумма" />
-                        <ComboBox fx:id="amountModeComboBox" prefWidth="90.0" />
-                        <TextField fx:id="amountFromField" prefWidth="90.0" />
-                        <TextField fx:id="amountToField" prefWidth="90.0" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Описание" />
-                        <TextField fx:id="descriptionFilterField" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" spacing="0.0">
-                     <children>
-                        <ToggleButton fx:id="flagAllToggle" mnemonicParsing="false" style="-fx-background-radius: 3 0 0 3; -fx-border-radius: 3 0 0 3; -fx-border-width: 1 0 1 1;" styleClass="flag-toggle" text="Все">
-                           <tooltip><Tooltip text="Фильтр по флагу" /></tooltip>
-                        </ToggleButton>
-                        <ToggleButton fx:id="flagOnToggle" mnemonicParsing="false" style="-fx-background-radius: 0; -fx-border-radius: 0; -fx-border-width: 1 0 1 1;" styleClass="flag-toggle" text="⚑ С флагом">
-                           <tooltip><Tooltip text="Фильтр по флагу" /></tooltip>
-                        </ToggleButton>
-                        <ToggleButton fx:id="flagOffToggle" mnemonicParsing="false" style="-fx-background-radius: 0 3 3 0; -fx-border-radius: 0 3 3 0; -fx-border-width: 1;" styleClass="flag-toggle" text="Без флага">
-                           <tooltip><Tooltip text="Фильтр по флагу" /></tooltip>
-                        </ToggleButton>
-                     </children>
-                  </HBox>
-                  <ToggleButton fx:id="deletedToggle" mnemonicParsing="false" text="🗑 Удалённые">
-                     <tooltip><Tooltip text="Показать удалённые операции вместо активных" /></tooltip>
-                  </ToggleButton>
-                  <Hyperlink fx:id="resetFilterButton" text="Сбросить все" />
-               </children>
-            </FlowPane>
+            <FlowPane fx:id="filtersFlowPane" hgap="10.0" vgap="6.0" />
          </center>
          <right>
             <HBox alignment="TOP_RIGHT" spacing="8.0" BorderPane.alignment="TOP_RIGHT">

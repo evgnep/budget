@@ -24,70 +24,7 @@
    <children>
       <BorderPane>
          <center>
-            <FlowPane hgap="10.0" vgap="6.0">
-               <children>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Место" />
-                        <TextField fx:id="placeFilterField" prefWidth="90.0" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Номер" />
-                        <TextField fx:id="noFromField" prefWidth="70.0" />
-                        <Label text="-" />
-                        <TextField fx:id="noToField" prefWidth="70.0" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Период" />
-                        <ComboBox fx:id="dateRangeComboBox" />
-                        <Label fx:id="periodHintLabel" style="-fx-text-fill: #8b95a2; -fx-font-family: monospace;" />
-                     </children>
-                  </HBox>
-                  <HBox fx:id="customDateBox" alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="с" />
-                        <DatePicker fx:id="fromDatePicker" prefWidth="180.0" />
-                        <Label text="по" />
-                        <DatePicker fx:id="toDatePicker" prefWidth="180.0" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Автор" />
-                        <TextField fx:id="creatorFilterField" prefWidth="110.0" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Тип" />
-                        <ComboBox fx:id="typeFilterComboBox" prefWidth="120.0" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Вид объекта" />
-                        <ComboBox fx:id="kindFilterComboBox" prefWidth="130.0" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="Содержит" />
-                        <TextField fx:id="contentPartFilterField" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label text="UID объекта" />
-                        <TextField fx:id="uidFilterField" prefWidth="260.0" />
-                     </children>
-                  </HBox>
-                  <Hyperlink fx:id="resetFilterButton" text="Сбросить все" />
-               </children>
-            </FlowPane>
+            <FlowPane fx:id="filtersFlowPane" hgap="10.0" vgap="6.0" />
          </center>
       </BorderPane>
       <SplitPane fx:id="eventsSplitter" dividerPositions="0.55" VBox.vgrow="ALWAYS">

@@ -1,7 +1,6 @@
 package su.nepom.budget.desktop.ui.event
 
 import jakarta.inject.Inject
-import javafx.animation.PauseTransition
 import javafx.application.Platform
 import javafx.beans.property.SimpleStringProperty
 import javafx.collections.FXCollections
@@ -9,19 +8,14 @@ import javafx.collections.ListChangeListener
 import javafx.fxml.FXML
 import javafx.scene.Node
 import javafx.scene.control.Button
-import javafx.scene.control.ComboBox
-import javafx.scene.control.DatePicker
-import javafx.scene.control.Hyperlink
 import javafx.scene.control.Label
 import javafx.scene.control.SplitPane
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
 import javafx.scene.control.TextField
-import javafx.scene.layout.HBox
+import javafx.scene.layout.FlowPane
 import javafx.stage.Stage
 import javafx.util.Callback
-import javafx.util.Duration
-import javafx.util.StringConverter
 import kotlinx.datetime.Instant
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.dao.EventDao
@@ -30,6 +24,11 @@ import su.nepom.budget.desktop.service.WindowStateService
 import su.nepom.budget.desktop.ui.account.AccountDetailController
 import su.nepom.budget.desktop.ui.conflict.JsonDetailController
 import su.nepom.budget.desktop.ui.currency.CurrencyDetailController
+import su.nepom.budget.desktop.ui.filter.DateRangeFilterWidget
+import su.nepom.budget.desktop.ui.filter.FiltersPaneController
+import su.nepom.budget.desktop.ui.filter.IntRangeFilterWidget
+import su.nepom.budget.desktop.ui.filter.SelectFilterWidget
+import su.nepom.budget.desktop.ui.filter.TextFilterWidget
 import su.nepom.budget.desktop.ui.transaction.TransactionDetailController
 import su.nepom.budget.desktop.util.formatDateTime
 import su.nepom.budget.desktop.util.fx.Controller
@@ -38,7 +37,6 @@ import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.desktop.util.fx.WeakListeners
 import su.nepom.budget.desktop.util.fx.enableCopySelectionToClipboard
 import su.nepom.budget.desktop.util.fx.runAndShowError
-import su.nepom.budget.desktop.util.fx.setupFlexibleDateFormat
 import su.nepom.budget.desktop.util.toEndOfDayInstant
 import su.nepom.budget.desktop.util.toStartOfDayInstant
 import su.nepom.budget.event.AccountContent
@@ -49,10 +47,6 @@ import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.Place
 import su.nepom.budget.model.Uuid
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
 import kotlin.math.ceil
 
 @Suppress("unused")
@@ -66,17 +60,6 @@ class EventsController @Inject constructor(
         const val NAME = "events"
     }
 
-    private enum class DateRangePreset(val label: String) {
-        ALL("За все время"),
-        TODAY("Сегодня"),
-        LAST_7_DAYS("За 7 дней"),
-        THIS_WEEK("За неделю"),
-        THIS_MONTH("За месяц"),
-        CUSTOM("По выбору");
-
-        override fun toString() = label
-    }
-
     private val weakListeners = WeakListeners()
     private val rows = FXCollections.observableArrayList<ActualEvent>()
 
@@ -88,9 +71,15 @@ class EventsController @Inject constructor(
     // header instead of a filter combo box, same as in Операции
     private var sortByDateAsc = false
 
-    private val textFilterPause = PauseTransition(Duration.millis(300.0)).apply {
-        setOnFinished { reload(resetPage = true) }
-    }
+    private lateinit var filtersPaneController: FiltersPaneController
+    private lateinit var placeFilterWidget: TextFilterWidget
+    private lateinit var noRangeFilterWidget: IntRangeFilterWidget
+    private lateinit var dateRangeFilterWidget: DateRangeFilterWidget
+    private lateinit var creatorFilterWidget: TextFilterWidget
+    private lateinit var typeFilterWidget: SelectFilterWidget<EventType>
+    private lateinit var kindFilterWidget: SelectFilterWidget<ObjectKind>
+    private lateinit var contentPartFilterWidget: TextFilterWidget
+    private lateinit var uidFilterWidget: TextFilterWidget
 
     @FXML private lateinit var placeholderLabel: Label
     @FXML private lateinit var currencyDetail: Node
@@ -102,21 +91,7 @@ class EventsController @Inject constructor(
     @FXML private lateinit var jsonDetail: Node
     @FXML private lateinit var jsonDetailController: JsonDetailController
 
-    // filter panel
-    @FXML private lateinit var placeFilterField: TextField
-    @FXML private lateinit var noFromField: TextField
-    @FXML private lateinit var noToField: TextField
-    @FXML private lateinit var dateRangeComboBox: ComboBox<DateRangePreset>
-    @FXML private lateinit var periodHintLabel: Label
-    @FXML private lateinit var customDateBox: HBox
-    @FXML private lateinit var fromDatePicker: DatePicker
-    @FXML private lateinit var toDatePicker: DatePicker
-    @FXML private lateinit var creatorFilterField: TextField
-    @FXML private lateinit var typeFilterComboBox: ComboBox<EventType?>
-    @FXML private lateinit var kindFilterComboBox: ComboBox<ObjectKind?>
-    @FXML private lateinit var contentPartFilterField: TextField
-    @FXML private lateinit var uidFilterField: TextField
-    @FXML private lateinit var resetFilterButton: Hyperlink
+    @FXML private lateinit var filtersFlowPane: FlowPane
 
     // pager
     @FXML private lateinit var rangeLabel: Label
@@ -157,47 +132,34 @@ class EventsController @Inject constructor(
 
     override fun dispose() {
         weakListeners.dispose()
-        textFilterPause.stop()
+        filtersPaneController.dispose()
     }
 
     private fun setupFilterPanel() {
-        dateRangeComboBox.items.setAll(*DateRangePreset.entries.toTypedArray())
-        dateRangeComboBox.selectionModel.select(DateRangePreset.ALL)
-        updateCustomDateVisibility()
+        placeFilterWidget = TextFilterWidget(id = "place", label = "Место")
+        noRangeFilterWidget = IntRangeFilterWidget(id = "no", label = "Номер")
+        dateRangeFilterWidget = DateRangeFilterWidget(id = "dateRange")
+        creatorFilterWidget = TextFilterWidget(id = "creator", label = "Автор")
+        typeFilterWidget = SelectFilterWidget(id = "type", label = "Тип", items = EventType.entries, toLabel = ::eventTypeLabel)
+        kindFilterWidget = SelectFilterWidget(id = "kind", label = "Вид объекта", items = ObjectKind.entries, toLabel = { it.label }, width = 130.0)
+        contentPartFilterWidget = TextFilterWidget(id = "contentPart", label = "Содержит")
+        uidFilterWidget = TextFilterWidget(id = "uid", label = "UID объекта")
 
-        dateRangeComboBox.valueProperty().addListener { _, _, _ ->
-            updateCustomDateVisibility()
-            reload(resetPage = true)
-        }
-        fromDatePicker.setupFlexibleDateFormat()
-        toDatePicker.setupFlexibleDateFormat()
-        fromDatePicker.valueProperty().addListener { _, _, _ -> reload(resetPage = true) }
-        toDatePicker.valueProperty().addListener { _, _, _ -> reload(resetPage = true) }
-
-        placeFilterField.textProperty().addListener { _, _, _ -> textFilterPause.playFromStart() }
-        noFromField.textProperty().addListener { _, _, _ -> textFilterPause.playFromStart() }
-        noToField.textProperty().addListener { _, _, _ -> textFilterPause.playFromStart() }
-        creatorFilterField.textProperty().addListener { _, _, _ -> textFilterPause.playFromStart() }
-        contentPartFilterField.textProperty().addListener { _, _, _ -> textFilterPause.playFromStart() }
-        uidFilterField.textProperty().addListener { _, _, _ -> textFilterPause.playFromStart() }
-
-        typeFilterComboBox.items.setAll(listOf<EventType?>(null) + EventType.entries)
-        typeFilterComboBox.converter = object : StringConverter<EventType?>() {
-            override fun toString(type: EventType?) = type?.let { eventTypeLabel(it) } ?: "Все"
-            override fun fromString(string: String?): EventType? = null
-        }
-        typeFilterComboBox.selectionModel.select(null as EventType?)
-        typeFilterComboBox.valueProperty().addListener { _, _, _ -> reload(resetPage = true) }
-
-        kindFilterComboBox.items.setAll(listOf<ObjectKind?>(null) + ObjectKind.entries)
-        kindFilterComboBox.converter = object : StringConverter<ObjectKind?>() {
-            override fun toString(kind: ObjectKind?) = kind?.label ?: "Все"
-            override fun fromString(string: String?): ObjectKind? = null
-        }
-        kindFilterComboBox.selectionModel.select(null as ObjectKind?)
-        kindFilterComboBox.valueProperty().addListener { _, _, _ -> reload(resetPage = true) }
-
-        resetFilterButton.setOnAction { resetFilter() }
+        filtersPaneController = FiltersPaneController(
+            filtersFlowPane,
+            listOf(
+                placeFilterWidget,
+                noRangeFilterWidget,
+                dateRangeFilterWidget,
+                creatorFilterWidget,
+                typeFilterWidget,
+                kindFilterWidget,
+                contentPartFilterWidget,
+                uidFilterWidget,
+            ),
+            onReset = { resetSort() },
+        )
+        filtersPaneController.filtersProperty.addListener { _, _, _ -> reload(resetPage = true) }
 
         firstPageButton.setOnAction { goToPage(0) }
         prevPageButton.setOnAction { goToPage(pageIndex - 1) }
@@ -282,69 +244,31 @@ class EventsController @Inject constructor(
     // --- filter / paging ---
 
     private fun currentFilter(): EventDao.Filter = EventDao.Filter(
-        place = placeFilterField.text.trim().takeIf { it.isNotEmpty() }?.let { Place(it) },
+        place = placeFilterWidget.conditionProperty.value.text.takeIf { it.isNotEmpty() }?.let { Place(it) },
         no = currentNoRange(),
         created = currentCreatedRange(),
-        creator = creatorFilterField.text.trim().takeIf { it.isNotEmpty() },
-        type = typeFilterComboBox.value,
-        contentPart = contentPartFilterField.text.trim().takeIf { it.isNotEmpty() },
-        objectKind = kindFilterComboBox.value,
-        objectUuid = uidFilterField.text.trim().takeIf { it.isNotEmpty() }?.let { Uuid(it) },
+        creator = creatorFilterWidget.conditionProperty.value.text.takeIf { it.isNotEmpty() },
+        type = typeFilterWidget.conditionProperty.value.value,
+        contentPart = contentPartFilterWidget.conditionProperty.value.text.takeIf { it.isNotEmpty() },
+        objectKind = kindFilterWidget.conditionProperty.value.value,
+        objectUuid = uidFilterWidget.conditionProperty.value.text.takeIf { it.isNotEmpty() }?.let { Uuid(it) },
     )
 
     // ClosedRange<Int> needs both bounds - an unset side is widened to the full possible range
     // instead of leaving that side unfiltered
     private fun currentNoRange(): ClosedRange<Int>? {
-        val from = noFromField.text.trim().toIntOrNull()
-        val to = noToField.text.trim().toIntOrNull()
+        val (from, to) = noRangeFilterWidget.conditionProperty.value.let { it.from to it.to }
         if (from == null && to == null) return null
         return (from ?: 0)..(to ?: Int.MAX_VALUE)
     }
 
     // same reasoning as currentNoRange, for the created-date range
     private fun currentCreatedRange(): ClosedRange<Instant>? {
-        val (from, to) = currentDateRange()
+        val (from, to) = dateRangeFilterWidget.conditionProperty.value.let { it.from to it.to }
         if (from == null && to == null) return null
         val start = from?.toStartOfDayInstant() ?: Instant.DISTANT_PAST
         val end = to?.toEndOfDayInstant() ?: Instant.DISTANT_FUTURE
         return start..end
-    }
-
-    private fun currentDateRange(): Pair<LocalDate?, LocalDate?> {
-        val today = LocalDate.now()
-        return when (dateRangeComboBox.value) {
-            DateRangePreset.ALL -> null to null
-            DateRangePreset.TODAY -> today to today
-            DateRangePreset.LAST_7_DAYS -> today.minusDays(6) to today
-            DateRangePreset.THIS_WEEK ->
-                today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) to
-                    today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
-            DateRangePreset.THIS_MONTH ->
-                today.withDayOfMonth(1) to today.withDayOfMonth(today.lengthOfMonth())
-            DateRangePreset.CUSTOM, null -> fromDatePicker.value to toDatePicker.value
-        }
-    }
-
-    private fun updateCustomDateVisibility() {
-        val custom = dateRangeComboBox.value == DateRangePreset.CUSTOM
-        customDateBox.isVisible = custom
-        customDateBox.isManaged = custom
-        updatePeriodHint()
-    }
-
-    private fun updatePeriodHint() {
-        val preset = dateRangeComboBox.value
-        if (preset == null || preset == DateRangePreset.ALL || preset == DateRangePreset.CUSTOM) {
-            periodHintLabel.text = ""
-            return
-        }
-        val (from, to) = currentDateRange()
-        val fmt = DateTimeFormatter.ofPattern("dd.MM.yyyy")
-        periodHintLabel.text = when {
-            from == null || to == null -> ""
-            from == to -> from.format(fmt)
-            else -> "${from.format(fmt)} — ${to.format(fmt)}"
-        }
     }
 
     private fun reload(resetPage: Boolean) {
@@ -364,21 +288,7 @@ class EventsController @Inject constructor(
         if (resetPage) pageIndex = 0
         if (pageIndex >= pageCount) pageIndex = pageCount - 1
         loadPage(filter)
-        resetFilterButton.isDisable = !isFilterDirty()
     }
-
-    private fun isFilterDirty(): Boolean =
-        dateRangeComboBox.value != DateRangePreset.ALL ||
-            fromDatePicker.value != null ||
-            toDatePicker.value != null ||
-            placeFilterField.text.isNotBlank() ||
-            noFromField.text.isNotBlank() ||
-            noToField.text.isNotBlank() ||
-            creatorFilterField.text.isNotBlank() ||
-            typeFilterComboBox.value != null ||
-            kindFilterComboBox.value != null ||
-            contentPartFilterField.text.isNotBlank() ||
-            uidFilterField.text.isNotBlank()
 
     private fun goToPage(index: Int) {
         if (index < 0 || index >= pageCount || index == pageIndex) return
@@ -417,20 +327,10 @@ class EventsController @Inject constructor(
         lastPageButton.isDisable = pageIndex >= pageCount - 1
     }
 
-    private fun resetFilter() {
-        dateRangeComboBox.selectionModel.select(DateRangePreset.ALL)
-        fromDatePicker.value = null
-        toDatePicker.value = null
-        placeFilterField.clear()
-        noFromField.clear()
-        noToField.clear()
-        creatorFilterField.clear()
-        typeFilterComboBox.selectionModel.select(null as EventType?)
-        kindFilterComboBox.selectionModel.select(null as ObjectKind?)
-        contentPartFilterField.clear()
-        uidFilterField.clear()
+    // invoked by FiltersPaneController.reset() - sort order isn't itself a FilterWidget, so it
+    // needs its own reset hook
+    private fun resetSort() {
         sortByDateAsc = false
         dateColumn.sortType = TableColumn.SortType.DESCENDING
-        reload(resetPage = true)
     }
 }

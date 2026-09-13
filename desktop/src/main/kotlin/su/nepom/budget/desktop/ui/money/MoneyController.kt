@@ -5,21 +5,18 @@ import jakarta.inject.Inject
 import javafx.application.Platform
 import javafx.beans.property.SimpleStringProperty
 import javafx.collections.FXCollections
-import javafx.collections.ListChangeListener
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.chart.LineChart
 import javafx.scene.chart.XYChart
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonType
-import javafx.scene.control.CheckBox
-import javafx.scene.control.ComboBox
 import javafx.scene.control.SelectionMode
 import javafx.scene.control.SplitPane
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
+import javafx.scene.layout.FlowPane
 import javafx.stage.Stage
-import org.controlsfx.control.CheckComboBox
 import org.controlsfx.control.MaskerPane
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
@@ -27,6 +24,10 @@ import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.ui.filter.BooleanFilterWidget
+import su.nepom.budget.desktop.ui.filter.FiltersPaneController
+import su.nepom.budget.desktop.ui.filter.TagsFilterWidget
+import su.nepom.budget.desktop.ui.filter.YearRangeFilterWidget
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.Disposable
 import su.nepom.budget.desktop.util.fx.StageAwareController
@@ -96,31 +97,29 @@ class MoneyController @Inject constructor(
     private var bgSession: Session? = null
     private val computationId = AtomicLong(0)
 
-    @FXML private lateinit var fromYearCombo: ComboBox<Int>
-    @FXML private lateinit var toYearCombo: ComboBox<Int>
-    @FXML private lateinit var byYearsCheckBox: CheckBox
-    @FXML private lateinit var excludeTagsCheckComboBox: CheckComboBox<String>
+    @FXML private lateinit var filtersFlowPane: FlowPane
     @FXML private lateinit var chartSplitter: SplitPane
     @FXML private lateinit var table: TableView<MoneyRow>
     @FXML private lateinit var chart: LineChart<String, Number>
     @FXML private lateinit var maskerPane: MaskerPane
 
+    private lateinit var filtersPaneController: FiltersPaneController
+    private lateinit var yearRangeFilterWidget: YearRangeFilterWidget
+    private lateinit var byYearsFilterWidget: BooleanFilterWidget
+    private lateinit var excludeTagsFilterWidget: TagsFilterWidget
+
     override fun initialize(location: URL?, resources: ResourceBundle?) {
-        val currentYear = LocalDate.now().year
-        val years = (currentYear downTo currentYear - 20).toList()
-        fromYearCombo.items.setAll(years)
-        toYearCombo.items.setAll(years)
+        yearRangeFilterWidget = YearRangeFilterWidget(id = "years")
+        byYearsFilterWidget = BooleanFilterWidget(id = "byYears", label = "По годам")
+        // accountService.tags outlives this controller (it's a singleton-scoped list); TagsFilterWidget
+        // binds its CheckComboBox directly to it, so no manual listener/resync is needed here
+        excludeTagsFilterWidget = TagsFilterWidget(id = "excludeTags", label = "Исключить теги", items = accountService.tags)
 
-        fromYearCombo.valueProperty().addListener { _, _, _ -> reload() }
-        toYearCombo.valueProperty().addListener { _, _, _ -> reload() }
-        byYearsCheckBox.selectedProperty().addListener { _, _, _ -> reload() }
-
-        excludeTagsCheckComboBox.items.setAll(accountService.tags)
-        // accountService.tags outlives this controller (it's a singleton-scoped list) - a plain
-        // listener here would keep this whole window reachable forever after it closes, so route
-        // it through weakListeners like the DB subscription below
-        accountService.tags.addListener(weakListeners(ListChangeListener { excludeTagsCheckComboBox.items.setAll(accountService.tags) }))
-        excludeTagsCheckComboBox.checkModel.checkedItems.addListener(ListChangeListener { reload() })
+        filtersPaneController = FiltersPaneController(
+            filtersFlowPane,
+            listOf(yearRangeFilterWidget, byYearsFilterWidget, excludeTagsFilterWidget),
+        )
+        filtersPaneController.filtersProperty.addListener { _, _, _ -> reload() }
 
         table.items = rowsList
         table.selectionModel.selectionMode = SelectionMode.MULTIPLE
@@ -135,6 +134,7 @@ class MoneyController @Inject constructor(
 
     override fun dispose() {
         weakListeners.dispose()
+        filtersPaneController.dispose()
         computationId.incrementAndGet()
         calcExecutor.execute { bgSession?.close() }
         calcExecutor.shutdown()
@@ -174,11 +174,12 @@ class MoneyController @Inject constructor(
         }
 
         val today = LocalDate.now()
-        val fromYear = fromYearCombo.value ?: today.year
-        val toYear = toYearCombo.value ?: today.year
-        val byYears = byYearsCheckBox.isSelected
+        val years = yearRangeFilterWidget.conditionProperty.value
+        val fromYear = years.from ?: today.year
+        val toYear = years.to ?: today.year
+        val byYears = byYearsFilterWidget.conditionProperty.value.value
         val dates = periodDates(fromYear, toYear, byYears)
-        val excludedTags = excludeTagsCheckComboBox.checkModel.checkedItems.toSet()
+        val excludedTags = excludeTagsFilterWidget.conditionProperty.value.tags
 
         if (dates.isEmpty()) {
             table.columns.clear()

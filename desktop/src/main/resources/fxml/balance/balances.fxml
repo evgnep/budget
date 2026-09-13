@@ -13,33 +13,7 @@
       <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
    </padding>
    <children>
-      <HBox alignment="CENTER_LEFT" spacing="5.0">
-         <children>
-            <Label text="Период" />
-            <ComboBox fx:id="dateRangeComboBox" prefWidth="150.0" />
-            <HBox fx:id="customDateBox" alignment="CENTER_LEFT" spacing="5.0">
-               <children>
-                  <Label text="с" />
-                  <DatePicker fx:id="fromDatePicker" prefWidth="130.0" />
-                  <Label text="по" />
-                  <DatePicker fx:id="toDatePicker" prefWidth="130.0" />
-               </children>
-            </HBox>
-         </children>
-      </HBox>
-      <HBox alignment="CENTER_LEFT" spacing="5.0">
-         <children>
-            <Label text="Название" />
-            <TextField fx:id="nameFilterTextField" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
-            <Label text="Валюта" />
-            <ComboBox fx:id="currencyFilterComboBox" prefWidth="120.0" />
-            <Label text="Тег" />
-            <ComboBox fx:id="tagFilterComboBox" prefWidth="120.0" />
-            <CheckBox fx:id="showHiddenCheckbox" mnemonicParsing="false" text="Скрытые" />
-            <CheckBox fx:id="showSubaccountsCheckbox" mnemonicParsing="false" text="Показывать субсчета" />
-            <Button fx:id="resetFilterButton" mnemonicParsing="false" text="Сбросить" />
-         </children>
-      </HBox>
+      <FlowPane fx:id="filtersFlowPane" hgap="10.0" vgap="6.0" />
       <TreeTableView fx:id="balancesTable" showRoot="false" VBox.vgrow="ALWAYS">
         <columns>
           <TreeTableColumn fx:id="nameColumn" editable="false" prefWidth="240.0" text="Название" />

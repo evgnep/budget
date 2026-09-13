@@ -11,9 +11,6 @@ import javafx.event.ActionEvent
 import javafx.fxml.FXML
 import javafx.geometry.Pos
 import javafx.scene.control.Button
-import javafx.scene.control.ComboBox
-import javafx.scene.control.DatePicker
-import javafx.scene.control.Hyperlink
 import javafx.scene.control.Label
 import javafx.scene.control.SelectionMode
 import javafx.scene.control.SplitPane
@@ -21,19 +18,16 @@ import javafx.scene.control.TableCell
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
 import javafx.scene.control.TextField
-import javafx.scene.control.ToggleButton
-import javafx.scene.control.ToggleGroup
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
+import javafx.scene.layout.FlowPane
 import javafx.scene.layout.HBox
 import javafx.scene.paint.Color
 import javafx.stage.Stage
 import javafx.util.Callback
 import javafx.util.Duration
-import javafx.util.StringConverter
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.dao.TransactionDao
-import su.nepom.budget.desktop.model.CurrencyObservable
 import su.nepom.budget.desktop.model.TransactionObservable
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
@@ -42,6 +36,13 @@ import su.nepom.budget.desktop.service.WindowStateService
 import su.nepom.budget.desktop.ui.balance.AccountRestsController
 import su.nepom.budget.desktop.ui.common.CsvExportController
 import su.nepom.budget.desktop.ui.common.CsvExportSpec
+import su.nepom.budget.desktop.ui.filter.AccountsFilterWidget
+import su.nepom.budget.desktop.ui.filter.AmountFilterWidget
+import su.nepom.budget.desktop.ui.filter.BooleanFilterWidget
+import su.nepom.budget.desktop.ui.filter.CurrencyFilterWidget
+import su.nepom.budget.desktop.ui.filter.DateRangeFilterWidget
+import su.nepom.budget.desktop.ui.filter.FiltersPaneController
+import su.nepom.budget.desktop.ui.filter.TextFilterWidget
 import su.nepom.budget.desktop.util.formatDateTime
 import su.nepom.budget.desktop.util.formatTime
 import su.nepom.budget.desktop.util.fx.Controller
@@ -54,7 +55,6 @@ import su.nepom.budget.desktop.util.fx.enableCopySelectionToClipboard
 import su.nepom.budget.desktop.util.fx.exportColumns
 import su.nepom.budget.desktop.util.fx.runAndShowError
 import su.nepom.budget.desktop.util.fx.setClipboardValue
-import su.nepom.budget.desktop.util.fx.setupFlexibleDateFormat
 import su.nepom.budget.desktop.util.toEndOfDayInstant
 import su.nepom.budget.desktop.util.toLocalDate
 import su.nepom.budget.desktop.util.toStartOfDayInstant
@@ -67,12 +67,9 @@ import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.Uuid
 import su.nepom.budget.utils.format
 import su.nepom.budget.utils.toBigDecimal
-import su.nepom.budget.utils.toRawMoneyOrNull
 import java.text.DecimalFormatSymbols
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
 import java.util.*
 import kotlin.math.ceil
 
@@ -112,36 +109,12 @@ class TransactionController @Inject constructor(
 
     private fun TxRow.dataOrNull(): TransactionContextItemAndTransaction? = (this as? TxRow.Data)?.row
 
-    // maps to TransactionDao.AmountFilter: ANY -> no filter, GTE/LTE -> only one bound set,
-    // BETWEEN -> both. Only enabled once the compared amounts' precision is unambiguous - see
-    // currentAmountDigits()
-    private enum class AmountFilterMode(val label: String) {
-        ANY("любая"),
-        GTE("не менее"),
-        LTE("не более"),
-        BETWEEN("от...до");
-
-        override fun toString() = label
-    }
-
-    private enum class DateRangePreset(val label: String) {
-        ALL("За все время"),
-        TODAY("Сегодня"),
-        LAST_7_DAYS("За 7 дней"),
-        THIS_WEEK("За неделю"),
-        THIS_MONTH("За месяц"),
-        CUSTOM("По выбору");
-
-        override fun toString() = label
-    }
-
     private lateinit var stage: Stage
 
     private var initialFilter: InitialFilter? = null
 
     private val weakListeners = WeakListeners()
     private val rows = FXCollections.observableArrayList<TxRow>()
-    private val selectedAccounts = mutableListOf<AccountId>()
 
     private var pageIndex = 0
     private var pageCount = 1
@@ -156,42 +129,27 @@ class TransactionController @Inject constructor(
     private val refreshPause = PauseTransition(Duration.millis(200.0)).apply {
         setOnFinished { reload(resetPage = false) }
     }
-    private val descriptionPause = PauseTransition(Duration.millis(300.0)).apply {
-        setOnFinished { userReload(resetPage = true) }
-    }
-    private val amountFilterPause = PauseTransition(Duration.millis(300.0)).apply {
-        setOnFinished { userReload(resetPage = true) }
-    }
 
     private lateinit var masterDetailFormDriver: MasterDetailFormDriver<TxRow, TransactionObservable>
     // amountColumn..flagColumn combined width/x-offset, kept live as columns resize - see setupListTable()
     private lateinit var groupHeaderSpanWidth: DoubleBinding
     private lateinit var groupHeaderSpanX: DoubleBinding
 
+    private lateinit var filtersPaneController: FiltersPaneController
+    private lateinit var dateRangeFilterWidget: DateRangeFilterWidget
+    private lateinit var accountsFilterWidget: AccountsFilterWidget
+    private lateinit var currencyFilterWidget: CurrencyFilterWidget
+    private lateinit var amountFilterWidget: AmountFilterWidget
+    private lateinit var descriptionFilterWidget: TextFilterWidget
+    private lateinit var deletedFilterWidget: BooleanFilterWidget
+    private lateinit var flagFilterWidget: FlagFilterWidget
+
     @FXML private lateinit var transactionDetailController: TransactionDetailController
     @FXML private lateinit var accountRestsController: AccountRestsController
     @FXML private lateinit var masterDetailSplitter: SplitPane
     @FXML private lateinit var detailRestsSplitter: SplitPane
 
-    // filter panel
-    @FXML private lateinit var dateRangeComboBox: ComboBox<DateRangePreset>
-    @FXML private lateinit var periodHintLabel: Label
-    @FXML private lateinit var customDateBox: HBox
-    @FXML private lateinit var fromDatePicker: DatePicker
-    @FXML private lateinit var toDatePicker: DatePicker
-    @FXML private lateinit var pickAccountsButton: Button
-    @FXML private lateinit var accountsSummaryLabel: Label
-    @FXML private lateinit var currencyFilterComboBox: ComboBox<CurrencyObservable>
-    @FXML private lateinit var amountFilterBox: HBox
-    @FXML private lateinit var amountModeComboBox: ComboBox<AmountFilterMode>
-    @FXML private lateinit var amountFromField: TextField
-    @FXML private lateinit var amountToField: TextField
-    @FXML private lateinit var deletedToggle: ToggleButton
-    @FXML private lateinit var descriptionFilterField: TextField
-    @FXML private lateinit var flagAllToggle: ToggleButton
-    @FXML private lateinit var flagOnToggle: ToggleButton
-    @FXML private lateinit var flagOffToggle: ToggleButton
-    @FXML private lateinit var resetFilterButton: Hyperlink
+    @FXML private lateinit var filtersFlowPane: FlowPane
     @FXML private lateinit var newButton: Button
     @FXML private lateinit var csvExportController: CsvExportController
 
@@ -251,8 +209,7 @@ class TransactionController @Inject constructor(
     override fun dispose() {
         weakListeners.dispose()
         refreshPause.stop()
-        descriptionPause.stop()
-        amountFilterPause.stop()
+        filtersPaneController.dispose()
         csvExportController.dispose()
         accountRestsController.dispose()
     }
@@ -273,7 +230,7 @@ class TransactionController @Inject constructor(
             onDetailChanged = { detail -> transactionDetailController.onMasterSelectionChanged(detail) },
         )
         newButton.addEventHandler(ActionEvent.ACTION) {
-            val single = selectedAccounts.singleOrNull()?.let { accountService.accounts[it.uuid] }
+            val single = accountsFilterWidget.selected.singleOrNull()?.let { accountService.accounts[it.uuid] }
             transactionDetailController.onNewStarted(single)
         }
     }
@@ -306,8 +263,8 @@ class TransactionController @Inject constructor(
     }
 
     private fun csvExportFileName(): String {
-        val accountName = selectedAccounts.firstOrNull()?.let { accountService.accounts[it.uuid]?.content?.name }
-        val (from, to) = currentDateRange()
+        val accountName = accountsFilterWidget.selected.firstOrNull()?.let { accountService.accounts[it.uuid]?.content?.name }
+        val (from, to) = dateRangeFilterWidget.currentRange()
         val fmt = DateTimeFormatter.ofPattern("dd.MM.yyyy")
         val rangePart = when {
             from == null && to == null -> ""
@@ -319,52 +276,44 @@ class TransactionController @Inject constructor(
     }
 
     private fun setupFilterPanel() {
-        val flagGroup = ToggleGroup()
-        flagAllToggle.toggleGroup = flagGroup
-        flagOnToggle.toggleGroup = flagGroup
-        flagOffToggle.toggleGroup = flagGroup
-        flagAllToggle.isSelected = true
-        // a segmented tri-state control must not allow deselecting down to "nothing chosen" -
-        // clicking the already-selected segment is a no-op instead of leaving the group empty
-        flagGroup.selectedToggleProperty().addListener { _, old, new -> if (new == null) flagGroup.selectToggle(old) }
-        dateRangeComboBox.items.setAll(*DateRangePreset.entries.toTypedArray())
-        dateRangeComboBox.selectionModel.select(DateRangePreset.ALL)
-        updateCustomDateVisibility()
+        dateRangeFilterWidget = DateRangeFilterWidget(id = "dateRange")
+        accountsFilterWidget = AccountsFilterWidget(
+            id = "accounts",
+            accountPicker = accountPicker,
+            accountService = accountService,
+            owner = stage,
+            guard = { transactionDetailController.formDriver.requestLeaveEdit() },
+        )
+        currencyFilterWidget = CurrencyFilterWidget(id = "currency", items = currencyService.currencies)
+        amountFilterWidget = AmountFilterWidget(id = "amount")
+        descriptionFilterWidget = TextFilterWidget(id = "description", label = "Описание")
+        deletedFilterWidget = BooleanFilterWidget(
+            id = "deleted",
+            label = "🗑 Удалённые",
+            useToggleButton = true,
+            tooltip = "Показать удалённые операции вместо активных",
+        )
+        flagFilterWidget = FlagFilterWidget(id = "flag")
 
-        dateRangeComboBox.valueProperty().addListener { _, _, _ ->
-            updateCustomDateVisibility()
-            userReload(resetPage = true)
-        }
-        fromDatePicker.setupFlexibleDateFormat()
-        toDatePicker.setupFlexibleDateFormat()
-        fromDatePicker.valueProperty().addListener { _, _, _ -> userReload(resetPage = true) }
-        toDatePicker.valueProperty().addListener { _, _, _ -> userReload(resetPage = true) }
-        deletedToggle.selectedProperty().addListener { _, _, _ -> userReload(resetPage = true) }
-        flagGroup.selectedToggleProperty().addListener { _, _, _ -> userReload(resetPage = true) }
-        descriptionFilterField.textProperty().addListener { _, _, _ -> descriptionPause.playFromStart() }
+        filtersPaneController = FiltersPaneController(
+            filtersFlowPane,
+            listOf(
+                accountsFilterWidget,
+                dateRangeFilterWidget,
+                currencyFilterWidget,
+                amountFilterWidget,
+                descriptionFilterWidget,
+                deletedFilterWidget,
+                flagFilterWidget,
+            ),
+            guard = { transactionDetailController.formDriver.requestLeaveEdit() },
+            onReset = { resetSort() },
+        )
+        filtersPaneController.filtersProperty.addListener { _, _, _ -> userReload(resetPage = true) }
 
-        currencyFilterComboBox.items = currencyService.currencies
-        currencyFilterComboBox.converter = object : StringConverter<CurrencyObservable>() {
-            override fun toString(currency: CurrencyObservable?) = currency?.content?.name ?: ""
-            override fun fromString(string: String?): CurrencyObservable? = null
-        }
-        currencyFilterComboBox.valueProperty().addListener { _, _, _ ->
-            updateAmountFilterAvailability()
-            userReload(resetPage = true)
-        }
-        amountModeComboBox.items.setAll(*AmountFilterMode.entries.toTypedArray())
-        amountModeComboBox.selectionModel.select(AmountFilterMode.ANY)
-        amountModeComboBox.valueProperty().addListener { _, _, _ ->
-            updateAmountModeVisibility()
-            userReload(resetPage = true)
-        }
-        amountFromField.textProperty().addListener { _, _, _ -> amountFilterPause.playFromStart() }
-        amountToField.textProperty().addListener { _, _, _ -> amountFilterPause.playFromStart() }
         updateAmountFilterAvailability()
-
-        pickAccountsButton.setOnAction { pickFilterAccounts() }
-        resetFilterButton.setOnAction { resetFilter() }
-        updateAccountsSummary()
+        accountsFilterWidget.conditionProperty.addListener { _, _, _ -> updateAmountFilterAvailability(); updateAccountRests() }
+        currencyFilterWidget.conditionProperty.addListener { _, _, _ -> updateAmountFilterAvailability() }
 
         firstPageButton.setOnAction { goToPage(0) }
         prevPageButton.setOnAction { goToPage(pageIndex - 1) }
@@ -738,110 +687,31 @@ class TransactionController @Inject constructor(
     // --- filter / paging ---
 
     private fun currentFilter(): TransactionDao.Filter {
-        val (fromDate, toDate) = currentDateRange()
+        val (fromDate, toDate) = dateRangeFilterWidget.conditionProperty.value.let { it.from to it.to }
+        val amount = amountFilterWidget.conditionProperty.value
         return TransactionDao.Filter(
             from = fromDate?.toStartOfDayInstant(),
             to = toDate?.toEndOfDayInstant(),
-            accounts = selectedAccounts.toSet(),
-            amount = currentAmountFilter(),
-            deleted = deletedToggle.isSelected,
-            descriptionLike = descriptionFilterField.text.trim().takeIf { it.isNotEmpty() }?.let { "%$it%" },
-            flag = currentFlagFilter(),
-            currency = currencyFilterComboBox.value?.content?.id,
+            accounts = accountsFilterWidget.selected,
+            amount = if (amount.min == null && amount.max == null) null
+            else TransactionDao.AmountFilter(amount.min, amount.max),
+            deleted = deletedFilterWidget.conditionProperty.value.value,
+            descriptionLike = descriptionFilterWidget.conditionProperty.value.text.takeIf { it.isNotEmpty() }?.let { "%$it%" },
+            flag = flagFilterWidget.conditionProperty.value.flag,
+            currency = currencyFilterWidget.conditionProperty.value.currency,
         )
     }
 
     // comparing raw amounts only makes sense once the digits-after-point of every compared
     // currency is known to match - either a single currency is picked directly, or every
-    // selected account happens to share the same currency precision (see plan notes on the
-    // amount filter)
-    private fun currentAmountDigits(): Int? =
-        currencyFilterComboBox.value?.content?.digitsAfterPoint
-            ?: selectedAccounts.mapNotNull { accountService.accounts[it.uuid]?.content?.currency }
+    // selected account happens to share the same currency precision
+    private fun updateAmountFilterAvailability() {
+        val digits = currencyFilterWidget.selected?.content?.digitsAfterPoint
+            ?: accountsFilterWidget.selected.mapNotNull { accountService.accounts[it.uuid]?.content?.currency }
                 .mapNotNull { currencyService.currencies[it.uuid]?.content?.digitsAfterPoint }
                 .toSet()
                 .singleOrNull()
-
-    private fun currentAmountFilter(): TransactionDao.AmountFilter? {
-        val digits = currentAmountDigits() ?: return null
-        fun parse(field: TextField): RawMoney? = field.text.trim().takeIf { it.isNotEmpty() }?.toRawMoneyOrNull(digits)
-        return when (amountModeComboBox.value) {
-            AmountFilterMode.GTE -> parse(amountFromField)?.let { TransactionDao.AmountFilter(min = it) }
-            AmountFilterMode.LTE -> parse(amountToField)?.let { TransactionDao.AmountFilter(max = it) }
-            AmountFilterMode.BETWEEN -> {
-                val min = parse(amountFromField)
-                val max = parse(amountToField)
-                if (min == null && max == null) null else TransactionDao.AmountFilter(min, max)
-            }
-            AmountFilterMode.ANY, null -> null
-        }
-    }
-
-    // hides the whole "Сумма" row when the precision is ambiguous (see currentAmountDigits) -
-    // resets it to "любая" first so a stale filter can't keep applying while hidden
-    private fun updateAmountFilterAvailability() {
-        val available = currentAmountDigits() != null
-        amountFilterBox.isVisible = available
-        amountFilterBox.isManaged = available
-        if (!available) {
-            amountModeComboBox.selectionModel.select(AmountFilterMode.ANY)
-            amountFromField.clear()
-            amountToField.clear()
-        }
-        updateAmountModeVisibility()
-    }
-
-    private fun updateAmountModeVisibility() {
-        val mode = amountModeComboBox.value ?: AmountFilterMode.ANY
-        amountFromField.isVisible = mode == AmountFilterMode.GTE || mode == AmountFilterMode.BETWEEN
-        amountFromField.isManaged = amountFromField.isVisible
-        amountToField.isVisible = mode == AmountFilterMode.LTE || mode == AmountFilterMode.BETWEEN
-        amountToField.isManaged = amountToField.isVisible
-    }
-
-    private fun currentFlagFilter(): Boolean? = when {
-        flagOnToggle.isSelected -> true
-        flagOffToggle.isSelected -> false
-        else -> null
-    }
-
-    private fun currentDateRange(): Pair<LocalDate?, LocalDate?> {
-        val today = LocalDate.now()
-        return when (dateRangeComboBox.value) {
-            DateRangePreset.ALL -> null to null
-            DateRangePreset.TODAY -> today to today
-            DateRangePreset.LAST_7_DAYS -> today.minusDays(6) to today
-            DateRangePreset.THIS_WEEK ->
-                today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) to
-                    today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
-            DateRangePreset.THIS_MONTH ->
-                today.withDayOfMonth(1) to today.withDayOfMonth(today.lengthOfMonth())
-            DateRangePreset.CUSTOM, null -> fromDatePicker.value to toDatePicker.value
-        }
-    }
-
-    private fun updateCustomDateVisibility() {
-        val custom = dateRangeComboBox.value == DateRangePreset.CUSTOM
-        customDateBox.isVisible = custom
-        customDateBox.isManaged = custom
-        updatePeriodHint()
-    }
-
-    // shows the resolved date range next to the preset combo (e.g. "29.08.2026 — 04.09.2026"),
-    // except for ALL (no range) and CUSTOM (the range is already visible as date pickers)
-    private fun updatePeriodHint() {
-        val preset = dateRangeComboBox.value
-        if (preset == null || preset == DateRangePreset.ALL || preset == DateRangePreset.CUSTOM) {
-            periodHintLabel.text = ""
-            return
-        }
-        val (from, to) = currentDateRange()
-        val fmt = DateTimeFormatter.ofPattern("dd.MM.yyyy")
-        periodHintLabel.text = when {
-            from == null || to == null -> ""
-            from == to -> from.format(fmt)
-            else -> "${from.format(fmt)} — ${to.format(fmt)}"
-        }
+        amountFilterWidget.setDigits(digits)
     }
 
     // a filter / paging change started by the user: first let the detail form resolve any pending
@@ -873,19 +743,7 @@ class TransactionController @Inject constructor(
         }
         if (pageIndex >= pageCount) pageIndex = pageCount - 1
         loadPage(filter, preferUuid)
-        resetFilterButton.isDisable = !isFilterDirty()
     }
-
-    private fun isFilterDirty(): Boolean =
-        dateRangeComboBox.value != DateRangePreset.ALL ||
-            fromDatePicker.value != null ||
-            toDatePicker.value != null ||
-            selectedAccounts.isNotEmpty() ||
-            currencyFilterComboBox.value != null ||
-            amountModeComboBox.value != AmountFilterMode.ANY ||
-            deletedToggle.isSelected ||
-            !flagAllToggle.isSelected ||
-            descriptionFilterField.text.isNotBlank()
 
     private fun goToPage(index: Int) {
         if (index < 0 || index >= pageCount || index == pageIndex) return
@@ -946,60 +804,23 @@ class TransactionController @Inject constructor(
 
     private fun applyInitialFilter() {
         val filter = initialFilter ?: return
-        dateRangeComboBox.selectionModel.select(DateRangePreset.CUSTOM)
-        updateCustomDateVisibility()
-        fromDatePicker.value = filter.from
-        toDatePicker.value = filter.to
-        selectedAccounts.clear()
-        selectedAccounts.addAll(filter.accounts)
-        updateAccountsSummary()
+        dateRangeFilterWidget.setCustomRange(filter.from, filter.to)
+        accountsFilterWidget.setSelected(filter.accounts)
         updateAmountFilterAvailability()
     }
 
-    private fun resetFilter() {
-        if (!transactionDetailController.formDriver.requestLeaveEdit()) return
-        dateRangeComboBox.selectionModel.select(DateRangePreset.ALL)
-        fromDatePicker.value = null
-        toDatePicker.value = null
-        selectedAccounts.clear()
-        updateAccountsSummary()
-        currencyFilterComboBox.value = null
-        deletedToggle.isSelected = false
-        flagAllToggle.isSelected = true
+    // invoked by FiltersPaneController.reset() (see the "Сбросить все" wiring in setupFilterPanel) -
+    // sort order isn't itself a FilterWidget, so it needs its own reset hook
+    private fun resetSort() {
         sortField = TransactionDao.SortField.TRANSACTION_DATE
         sortAsc = false
         dateColumn.sortType = TableColumn.SortType.DESCENDING
         transactionsTable.sortOrder.setAll(dateColumn)
-        descriptionFilterField.clear()
-        updateAmountFilterAvailability()
-        reload(resetPage = true)
-    }
-
-    private fun pickFilterAccounts() {
-        if (!transactionDetailController.formDriver.requestLeaveEdit()) return
-        val picked = accountPicker.pick(stage, selectedAccounts.toSet(), multi = true) ?: return
-        selectedAccounts.clear()
-        selectedAccounts.addAll(picked)
-        updateAccountsSummary()
-        updateAmountFilterAvailability()
-        reload(resetPage = true)
-    }
-
-    private fun updateAccountsSummary() {
-        updateAccountRests()
-        if (selectedAccounts.isEmpty()) {
-            accountsSummaryLabel.text = "Все счета"
-            return
-        }
-        val names = selectedAccounts.mapNotNull { accountService.accounts[it.uuid]?.content?.name }
-        val shown = names.take(5).joinToString(", ")
-        val tail = if (names.size > 5) ", ..." else ""
-        accountsSummaryLabel.text = "Счетов: ${selectedAccounts.size}: $shown$tail"
     }
 
     private fun updateAccountRests() {
         accountRestsController.setAccounts(
-            selectedAccounts,
+            accountsFilterWidget.selected.toList(),
             (transactionsTable.selectionModel.selectedItem as? TxRow.Data)?.row?.content)
     }
 
@@ -1050,7 +871,7 @@ class TransactionController @Inject constructor(
             .map { accountService.accounts[it]?.content?.name ?: "?" }
             .sorted()
         return buildString {
-            if (selectedAccounts.size != 1) {
+            if (accountsFilterWidget.selected.size != 1) {
                 append(accountService.accounts[thisAccount]?.content?.name ?: "?")
                 append(" → ")
             }
