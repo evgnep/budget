@@ -49,18 +49,7 @@
                         <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
                      </columnResizePolicy>
                   </TableView>
-                  <HBox alignment="CENTER_LEFT" spacing="5.0">
-                     <children>
-                        <Label fx:id="rangeLabel" style="-fx-text-fill: #7c8593; -fx-font-family: monospace;" />
-                        <Region HBox.hgrow="ALWAYS" />
-                        <Button fx:id="firstPageButton" mnemonicParsing="false" text="«" />
-                        <Button fx:id="prevPageButton" mnemonicParsing="false" text="‹" />
-                        <TextField fx:id="pageField" alignment="CENTER_RIGHT" prefWidth="50.0" />
-                        <Label fx:id="pageCountLabel" style="-fx-font-family: monospace;" />
-                        <Button fx:id="nextPageButton" mnemonicParsing="false" text="›" />
-                        <Button fx:id="lastPageButton" mnemonicParsing="false" text="»" />
-                     </children>
-                  </HBox>
+                  <fx:include fx:id="pager" source="../common/pager.fxml" />
                </children>
             </VBox>
             <SplitPane fx:id="detailRestsSplitter" dividerPositions="0.65" orientation="VERTICAL">

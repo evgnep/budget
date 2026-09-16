@@ -7,12 +7,10 @@ import javafx.collections.FXCollections
 import javafx.collections.ListChangeListener
 import javafx.fxml.FXML
 import javafx.scene.Node
-import javafx.scene.control.Button
 import javafx.scene.control.Label
 import javafx.scene.control.SplitPane
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
-import javafx.scene.control.TextField
 import javafx.scene.layout.FlowPane
 import javafx.stage.Stage
 import javafx.util.Callback
@@ -22,6 +20,7 @@ import su.nepom.budget.db.dao.EventDao
 import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.WindowStateService
 import su.nepom.budget.desktop.ui.account.AccountDetailController
+import su.nepom.budget.desktop.ui.common.PagerController
 import su.nepom.budget.desktop.ui.conflict.JsonDetailController
 import su.nepom.budget.desktop.ui.currency.CurrencyDetailController
 import su.nepom.budget.desktop.ui.filter.DateRangeFilterWidget
@@ -56,17 +55,12 @@ class EventsController @Inject constructor(
 ) : Controller, StageAwareController, Disposable {
 
     private companion object {
-        const val PAGE_SIZE = 100
         const val NAME = "events"
     }
 
     private val weakListeners = WeakListeners()
     private val rows = FXCollections.observableArrayList<ActualEvent>()
 
-    private var pageIndex = 0
-    private var pageCount = 1
-    private var totalCount = 0
-    private var pageItemCount = 0
     // default matches the removed "Сначала новые" sort option; toggled by clicking dateColumn's
     // header instead of a filter combo box, same as in Операции
     private var sortByDateAsc = false
@@ -93,14 +87,7 @@ class EventsController @Inject constructor(
 
     @FXML private lateinit var filtersFlowPane: FlowPane
 
-    // pager
-    @FXML private lateinit var rangeLabel: Label
-    @FXML private lateinit var firstPageButton: Button
-    @FXML private lateinit var prevPageButton: Button
-    @FXML private lateinit var nextPageButton: Button
-    @FXML private lateinit var lastPageButton: Button
-    @FXML private lateinit var pageField: TextField
-    @FXML private lateinit var pageCountLabel: Label
+    @FXML private lateinit var pagerController: PagerController
 
     // list
     @FXML private lateinit var eventsSplitter: SplitPane
@@ -161,18 +148,10 @@ class EventsController @Inject constructor(
         )
         filtersPaneController.filtersProperty.addListener { _, _, _ -> reload(resetPage = true) }
 
-        firstPageButton.setOnAction { goToPage(0) }
-        prevPageButton.setOnAction { goToPage(pageIndex - 1) }
-        nextPageButton.setOnAction { goToPage(pageIndex + 1) }
-        lastPageButton.setOnAction { goToPage(pageCount - 1) }
-        pageField.setOnAction { jumpToTypedPage() }
-        pageField.focusedProperty().addListener { _, _, focused -> if (!focused) jumpToTypedPage() }
-    }
-
-    private fun jumpToTypedPage() {
-        val typed = pageField.text.trim().toIntOrNull()
-        if (typed != null) goToPage(typed.coerceIn(1, pageCount) - 1)
-        pageField.text = (pageIndex + 1).toString()
+        pagerController.onGoToPage = {
+            loadPage(currentFilter())
+            true
+        }
     }
 
     // clicking the "Дата" header toggles sort direction, same two-state (no "unsorted") behavior
@@ -275,25 +254,12 @@ class EventsController @Inject constructor(
         val session = dbService.session
         if (session == null) {
             rows.clear()
-            totalCount = 0
-            pageCount = 1
-            pageIndex = 0
-            pageItemCount = 0
-            updatePager()
+            pagerController.reset()
             return
         }
         val filter = currentFilter()
-        totalCount = runAndShowError { session.eventDao.countByFilter(filter) }.getOrDefault(0)
-        pageCount = maxOf(1, ceil(totalCount / PAGE_SIZE.toDouble()).toInt())
-        if (resetPage) pageIndex = 0
-        if (pageIndex >= pageCount) pageIndex = pageCount - 1
+        pagerController.setCount(runAndShowError { session.eventDao.countByFilter(filter) }.getOrDefault(0), resetPage)
         loadPage(filter)
-    }
-
-    private fun goToPage(index: Int) {
-        if (index < 0 || index >= pageCount || index == pageIndex) return
-        pageIndex = index
-        loadPage(currentFilter())
     }
 
     private fun loadPage(filter: EventDao.Filter) {
@@ -301,30 +267,17 @@ class EventsController @Inject constructor(
         val prevSelected = eventsTable.selectionModel.selectedItem
         val query = EventDao.Query(
             filter = filter,
-            offset = pageIndex * PAGE_SIZE,
-            limit = PAGE_SIZE,
+            offset = pagerController.offset,
+            limit = pagerController.pageSize,
             sortByDateAsc = sortByDateAsc,
         )
         val loaded = runAndShowError { session.eventDao.getByQuery(query) }.getOrDefault(emptyList())
-        pageItemCount = loaded.size
+        pagerController.pageItemCount = loaded.size
         rows.setAll(loaded)
         if (prevSelected != null) {
             rows.firstOrNull { it.coords == prevSelected.coords }?.let(eventsTable.selectionModel::select)
         }
         if (eventsTable.selectionModel.selectedItem == null) showDetail(null)
-        updatePager()
-    }
-
-    private fun updatePager() {
-        pageField.text = (pageIndex + 1).toString()
-        pageCountLabel.text = "/ $pageCount"
-        val from = if (totalCount == 0) 0 else pageIndex * PAGE_SIZE + 1
-        val to = minOf(totalCount, pageIndex * PAGE_SIZE + pageItemCount)
-        rangeLabel.text = "$from–$to из $totalCount"
-        firstPageButton.isDisable = pageIndex <= 0
-        prevPageButton.isDisable = pageIndex <= 0
-        nextPageButton.isDisable = pageIndex >= pageCount - 1
-        lastPageButton.isDisable = pageIndex >= pageCount - 1
     }
 
     // invoked by FiltersPaneController.reset() - sort order isn't itself a FilterWidget, so it

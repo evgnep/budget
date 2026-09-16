@@ -17,7 +17,6 @@ import javafx.scene.control.SplitPane
 import javafx.scene.control.TableCell
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
-import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.layout.FlowPane
@@ -36,6 +35,7 @@ import su.nepom.budget.desktop.service.WindowStateService
 import su.nepom.budget.desktop.ui.balance.AccountRestsController
 import su.nepom.budget.desktop.ui.common.CsvExportController
 import su.nepom.budget.desktop.ui.common.CsvExportSpec
+import su.nepom.budget.desktop.ui.common.PagerController
 import su.nepom.budget.desktop.ui.filter.AccountsFilterWidget
 import su.nepom.budget.desktop.ui.filter.AmountFilterWidget
 import su.nepom.budget.desktop.ui.filter.BooleanFilterWidget
@@ -84,7 +84,6 @@ class TransactionController @Inject constructor(
 
     companion object {
         const val NAME = "transactions"
-        private const val PAGE_SIZE = 100
         private val DELETED_ROW_PSEUDO_CLASS: javafx.css.PseudoClass = javafx.css.PseudoClass.getPseudoClass("deleted-row")
         private val GROUP_HEADER_ROW_PSEUDO_CLASS: javafx.css.PseudoClass = javafx.css.PseudoClass.getPseudoClass("group-header-row")
         private val GROUP_HEADER_WEEKDAY_FORMAT: DateTimeFormatter =
@@ -116,10 +115,6 @@ class TransactionController @Inject constructor(
     private val weakListeners = WeakListeners()
     private val rows = FXCollections.observableArrayList<TxRow>()
 
-    private var pageIndex = 0
-    private var pageCount = 1
-    private var totalCount = 0
-    private var pageItemCount = 0
     // default matches the removed "Сначала новые" sort option; toggled by clicking dateColumn's
     // or modifiedColumn's header instead of a filter combo box now - only one of the two is ever
     // the active sort field, see setupSort()
@@ -153,14 +148,7 @@ class TransactionController @Inject constructor(
     @FXML private lateinit var newButton: Button
     @FXML private lateinit var csvExportController: CsvExportController
 
-    // pager
-    @FXML private lateinit var rangeLabel: Label
-    @FXML private lateinit var firstPageButton: Button
-    @FXML private lateinit var prevPageButton: Button
-    @FXML private lateinit var nextPageButton: Button
-    @FXML private lateinit var lastPageButton: Button
-    @FXML private lateinit var pageField: TextField
-    @FXML private lateinit var pageCountLabel: Label
+    @FXML private lateinit var pagerController: PagerController
 
     // list
     @FXML private lateinit var transactionsTable: TableView<TxRow>
@@ -315,18 +303,7 @@ class TransactionController @Inject constructor(
         accountsFilterWidget.conditionProperty.addListener { _, _, _ -> updateAmountFilterAvailability(); updateAccountRests() }
         currencyFilterWidget.conditionProperty.addListener { _, _, _ -> updateAmountFilterAvailability() }
 
-        firstPageButton.setOnAction { goToPage(0) }
-        prevPageButton.setOnAction { goToPage(pageIndex - 1) }
-        nextPageButton.setOnAction { goToPage(pageIndex + 1) }
-        lastPageButton.setOnAction { goToPage(pageCount - 1) }
-        pageField.setOnAction { jumpToTypedPage() }
-        pageField.focusedProperty().addListener { _, _, focused -> if (!focused) jumpToTypedPage() }
-    }
-
-    private fun jumpToTypedPage() {
-        val typed = pageField.text.trim().toIntOrNull()
-        if (typed != null) goToPage(typed.coerceIn(1, pageCount) - 1)
-        pageField.text = (pageIndex + 1).toString()
+        pagerController.onGoToPage = { goToPage() }
     }
 
     private fun columnFor(field: TransactionDao.SortField): TableColumn<TxRow, String> = when (field) {
@@ -727,29 +704,20 @@ class TransactionController @Inject constructor(
         val session = dbService.session
         if (session == null) {
             rows.clear()
-            totalCount = 0
-            pageCount = 1
-            pageIndex = 0
-            pageItemCount = 0
+            pagerController.reset()
             accountRestsController.clearAccounts()
-            updatePager()
             return
         }
         val filter = currentFilter()
-        totalCount = runAndShowError { session.transactionDao.countItemsByFilter(filter) }.getOrDefault(0)
-        pageCount = maxOf(1, ceil(totalCount / PAGE_SIZE.toDouble()).toInt())
-        if (resetPage) {
-            pageIndex = 0
-        }
-        if (pageIndex >= pageCount) pageIndex = pageCount - 1
+        val totalCount = runAndShowError { session.transactionDao.countItemsByFilter(filter) }.getOrDefault(0)
+        pagerController.setCount(totalCount, resetPage)
         loadPage(filter, preferUuid)
     }
 
-    private fun goToPage(index: Int) {
-        if (index < 0 || index >= pageCount || index == pageIndex) return
-        if (!transactionDetailController.formDriver.requestLeaveEdit()) return
-        pageIndex = index
+    private fun goToPage(): Boolean {
+        if (!transactionDetailController.formDriver.requestLeaveEdit()) return false
         loadPage(currentFilter())
+        return true
     }
 
     private fun loadPage(filter: TransactionDao.Filter, preferUuid: Uuid? = null) {
@@ -762,12 +730,12 @@ class TransactionController @Inject constructor(
         val prevNo = if (preferUuid == null) prevSelected?.itemNoInTransaction else null
         val query = TransactionDao.Query(
             filter = filter,
-            offset = pageIndex * PAGE_SIZE,
-            limit = PAGE_SIZE,
+            offset = pagerController.offset,
+            limit = pagerController.pageSize,
             sortBy = TransactionDao.Sort(sortField, sortAsc),
         )
         val loaded = runAndShowError { session.transactionDao.getItemsByQuery(query) }.getOrDefault(emptyList())
-        pageItemCount = loaded.size
+        pagerController.pageItemCount = loaded.size
         rows.setAll(buildDisplayRows(loaded))
         // loaded.distinctBy { it.content.id }.forEach { accountRestsController.addAccountsFromTransaction(it.content) }
         if (prevTransactionUuid != null) {
@@ -777,19 +745,6 @@ class TransactionController @Inject constructor(
         }
         // saved transaction may be outside the current page/filter - keep showing its event info
         if (transactionsTable.selectionModel.selectedItem == null) transactionDetailController.showEventInfoForCurrentItem()
-        updatePager()
-    }
-
-    private fun updatePager() {
-        pageField.text = (pageIndex + 1).toString()
-        pageCountLabel.text = "/ $pageCount"
-        val from = if (totalCount == 0) 0 else pageIndex * PAGE_SIZE + 1
-        val to = minOf(totalCount, pageIndex * PAGE_SIZE + pageItemCount)
-        rangeLabel.text = "$from–$to из $totalCount"
-        firstPageButton.isDisable = pageIndex <= 0
-        prevPageButton.isDisable = pageIndex <= 0
-        nextPageButton.isDisable = pageIndex >= pageCount - 1
-        lastPageButton.isDisable = pageIndex >= pageCount - 1
     }
 
     private fun scheduleRefresh() {

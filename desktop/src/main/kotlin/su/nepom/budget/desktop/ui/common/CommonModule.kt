@@ -12,4 +12,9 @@ interface CommonModule {
     @IntoMap
     @ClassKey(CsvExportController::class)
     fun csvExportController(v: CsvExportController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(PagerController::class)
+    fun pagerController(v: PagerController): Controller
 }
