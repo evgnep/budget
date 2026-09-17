@@ -1,5 +1,6 @@
-package su.nepom.budget.desktop.ui.transaction
+package su.nepom.budget.desktop.ui.transaction.detail
 
+import su.nepom.budget.desktop.ui.transaction.AccountPicker
 import jakarta.inject.Inject
 import javafx.fxml.FXML
 import javafx.scene.Node
@@ -224,13 +225,7 @@ class CurrencyTransferFormController @Inject constructor(
   }
 
   override fun applyReadOnly() {
-    listOf(from, to).forEach {
-      it.pickButton.isVisible = false
-      it.pickButton.isManaged = false
-      it.removeButton.isVisible = false
-      it.removeButton.isManaged = false
-      it.comboBox.isDisable = true
-    }
+    listOf(from, to).forEach { it.applyReadOnly() }
     listOf(amount1Field, amount2Field).forEach {
       it.isEditable = false
       it.isFocusTraversable = false

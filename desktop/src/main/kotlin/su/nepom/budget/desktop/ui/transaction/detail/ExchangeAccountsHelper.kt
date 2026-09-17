@@ -1,4 +1,4 @@
-package su.nepom.budget.desktop.ui.transaction
+package su.nepom.budget.desktop.ui.transaction.detail
 
 import jakarta.inject.Inject
 import su.nepom.budget.db.dao.AccountDao

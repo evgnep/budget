@@ -15,7 +15,7 @@ import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.WindowStateService
 import su.nepom.budget.desktop.ui.account.AccountDetailController
 import su.nepom.budget.desktop.ui.currency.CurrencyDetailController
-import su.nepom.budget.desktop.ui.transaction.TransactionDetailController
+import su.nepom.budget.desktop.ui.transaction.detail.TransactionDetailController
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.desktop.util.fx.runAndShowError

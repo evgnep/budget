@@ -28,7 +28,7 @@ import su.nepom.budget.desktop.ui.filter.FiltersPaneController
 import su.nepom.budget.desktop.ui.filter.IntRangeFilterWidget
 import su.nepom.budget.desktop.ui.filter.SelectFilterWidget
 import su.nepom.budget.desktop.ui.filter.TextFilterWidget
-import su.nepom.budget.desktop.ui.transaction.TransactionDetailController
+import su.nepom.budget.desktop.ui.transaction.detail.TransactionDetailController
 import su.nepom.budget.desktop.util.formatDateTime
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.Disposable

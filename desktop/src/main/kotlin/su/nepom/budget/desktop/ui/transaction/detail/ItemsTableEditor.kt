@@ -1,5 +1,6 @@
-package su.nepom.budget.desktop.ui.transaction
+package su.nepom.budget.desktop.ui.transaction.detail
 
+import su.nepom.budget.desktop.ui.transaction.AccountPicker
 import jakarta.inject.Inject
 import javafx.application.Platform
 import javafx.beans.property.SimpleBooleanProperty

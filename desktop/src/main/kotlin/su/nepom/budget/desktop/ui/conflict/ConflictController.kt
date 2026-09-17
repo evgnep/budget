@@ -14,7 +14,7 @@ import javafx.stage.Stage
 import su.nepom.budget.desktop.service.WindowStateService
 import su.nepom.budget.desktop.ui.account.AccountDetailController
 import su.nepom.budget.desktop.ui.currency.CurrencyDetailController
-import su.nepom.budget.desktop.ui.transaction.TransactionDetailController
+import su.nepom.budget.desktop.ui.transaction.detail.TransactionDetailController
 import su.nepom.budget.desktop.util.formatDateTime
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.FxmlService

@@ -1,4 +1,4 @@
-package su.nepom.budget.desktop.ui.transaction
+package su.nepom.budget.desktop.ui.transaction.detail
 
 import javafx.scene.Node
 import su.nepom.budget.desktop.model.AccountObservable

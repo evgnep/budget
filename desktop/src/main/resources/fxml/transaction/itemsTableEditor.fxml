@@ -5,7 +5,7 @@
 
 <!-- the raw item table for the "Проводки" tab, fx:include-d from transactionDetail.fxml inside
      entriesPane, between entriesDateGrid and entriesFooterGrid. See ItemsTableEditor. -->
-<VBox xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.transaction.ItemsTableEditor" spacing="5.0" VBox.vgrow="ALWAYS">
+<VBox xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.transaction.detail.ItemsTableEditor" spacing="5.0" VBox.vgrow="ALWAYS">
    <children>
       <Label text="Строки (двойной клик по счёту - выбор)" />
       <TableView fx:id="itemsTable" VBox.vgrow="ALWAYS">

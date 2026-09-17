@@ -1,5 +1,6 @@
-package su.nepom.budget.desktop.ui.transaction
+package su.nepom.budget.desktop.ui.transaction.detail
 
+import su.nepom.budget.desktop.ui.transaction.AccountPicker
 import jakarta.inject.Inject
 import javafx.fxml.FXML
 import javafx.scene.Node
@@ -140,13 +141,7 @@ class SimpleAmountFormController @Inject constructor(
   override fun lastFieldBeforeDescription(): Node = amountField
 
   override fun applyReadOnly() {
-    listOf(money, budget).forEach {
-      it.pickButton.isVisible = false
-      it.pickButton.isManaged = false
-      it.removeButton.isVisible = false
-      it.removeButton.isManaged = false
-      it.comboBox.isDisable = true
-    }
+    listOf(money, budget).forEach { it.applyReadOnly() }
     amountField.isEditable = false
     amountField.isFocusTraversable = false
   }

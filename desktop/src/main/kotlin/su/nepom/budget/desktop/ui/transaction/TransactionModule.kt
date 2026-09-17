@@ -4,6 +4,12 @@ import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
+import su.nepom.budget.desktop.ui.transaction.detail.CurrencyTransferFormController
+import su.nepom.budget.desktop.ui.transaction.detail.ExchangeFormController
+import su.nepom.budget.desktop.ui.transaction.detail.ItemsTableEditor
+import su.nepom.budget.desktop.ui.transaction.detail.SimpleAmountFormController
+import su.nepom.budget.desktop.ui.transaction.detail.TransactionDetailController
+import su.nepom.budget.desktop.ui.transaction.detail.TransferFormController
 import su.nepom.budget.desktop.util.fx.Controller
 
 @Module

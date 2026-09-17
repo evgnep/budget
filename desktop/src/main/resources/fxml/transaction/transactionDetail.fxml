@@ -10,7 +10,7 @@
      TransactionDetailController to match whatever field currently has focus - AtlantaFX's own
      :focused styling for SearchableComboBox/CheckBox does not repaint immediately on Tab, only
      later once the control is interacted with, so this draws an independent ring instead. -->
-<StackPane fx:id="root" styleClass="transaction-detail-root" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.transaction.TransactionDetailController">
+<StackPane fx:id="root" styleClass="transaction-detail-root" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.transaction.detail.TransactionDetailController">
    <stylesheets>
       <URL value="@transactionDetail.css" />
    </stylesheets>

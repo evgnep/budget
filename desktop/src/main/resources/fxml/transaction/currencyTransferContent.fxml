@@ -7,7 +7,7 @@
 
 <!-- "Перевод валюты" - see CurrencyTransferFormController. fx:include-d from
      transactionDetail.fxml into operationContentPane. -->
-<GridPane fx:id="currencyTransferPane" hgap="5.0" vgap="5.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.transaction.CurrencyTransferFormController">
+<GridPane fx:id="currencyTransferPane" hgap="5.0" vgap="5.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.transaction.detail.CurrencyTransferFormController">
    <columnConstraints>
       <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
       <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />

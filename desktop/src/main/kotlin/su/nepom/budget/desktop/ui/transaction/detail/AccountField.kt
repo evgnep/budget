@@ -1,5 +1,6 @@
-package su.nepom.budget.desktop.ui.transaction
+package su.nepom.budget.desktop.ui.transaction.detail
 
+import su.nepom.budget.desktop.ui.transaction.AccountPicker
 import javafx.application.Platform
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.control.Button
@@ -123,4 +124,29 @@ class AccountField(
 
   val value: AccountObservable? get() = account.get()
   fun set(a: AccountObservable?) = account.set(a)
+
+  // history / read-only view: hide the picker/clear buttons, disable the combo
+  fun applyReadOnly() {
+    pickButton.isVisible = false
+    pickButton.isManaged = false
+    removeButton.isVisible = false
+    removeButton.isManaged = false
+    comboBox.isDisable = true
+  }
+
+  // lock the field against editing while some other control drives its value (e.g. "Использовать
+  // счета обмена" auto-filling the exchange accounts) - unlike applyReadOnly, this keeps the
+  // buttons visible/enabled-looking except forced off, so it can be reversed with unlock()
+  fun setLocked(locked: Boolean) {
+    comboBox.isDisable = locked
+    pickButton.isDisable = locked
+    // removeButton's disableProperty is bound to account.isNull (see init above) - setting
+    // isDisable directly on a bound property throws, so unbind/rebind instead
+    if (locked) {
+      removeButton.disableProperty().unbind()
+      removeButton.isDisable = true
+    } else {
+      removeButton.disableProperty().bind(account.isNull)
+    }
+  }
 }

@@ -43,6 +43,7 @@ import su.nepom.budget.desktop.ui.filter.CurrencyFilterWidget
 import su.nepom.budget.desktop.ui.filter.DateRangeFilterWidget
 import su.nepom.budget.desktop.ui.filter.FiltersPaneController
 import su.nepom.budget.desktop.ui.filter.TextFilterWidget
+import su.nepom.budget.desktop.ui.transaction.detail.TransactionDetailController
 import su.nepom.budget.desktop.util.formatDateTime
 import su.nepom.budget.desktop.util.formatTime
 import su.nepom.budget.desktop.util.fx.Controller

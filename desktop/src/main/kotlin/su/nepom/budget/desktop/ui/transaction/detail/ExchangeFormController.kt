@@ -1,5 +1,6 @@
-package su.nepom.budget.desktop.ui.transaction
+package su.nepom.budget.desktop.ui.transaction.detail
 
+import su.nepom.budget.desktop.ui.transaction.AccountPicker
 import jakarta.inject.Inject
 import javafx.fxml.FXML
 import javafx.scene.Node
@@ -112,18 +113,7 @@ class ExchangeFormController @Inject constructor(
     // "Использовать счета обмена" - auto-fill the budget accounts from the currency pair instead
     // of manual selection, and lock them read-only while the checkbox is on
     useExchangeAccountsCheckbox.selectedProperty().addListener { _, _, selected ->
-      listOf(budget1, budget2).forEach {
-        it.comboBox.isDisable = selected
-        it.pickButton.isDisable = selected
-        // removeButton's disableProperty is bound to account.isNull (see AccountField.init) -
-        // setting isDisable directly on a bound property throws, so unbind/rebind instead
-        if (selected) {
-          it.removeButton.disableProperty().unbind()
-          it.removeButton.isDisable = true
-        } else {
-          it.removeButton.disableProperty().bind(it.account.isNull)
-        }
-      }
+      listOf(budget1, budget2).forEach { it.setLocked(selected) }
       if (selected) updateExchangeAccountsFromPair()
       refreshLabels()
     }
@@ -233,13 +223,7 @@ class ExchangeFormController @Inject constructor(
   override fun lastFieldBeforeDescription(): Node = amount2Field
 
   override fun applyReadOnly() {
-    listOf(money1, budget1, money2, budget2).forEach {
-      it.pickButton.isVisible = false
-      it.pickButton.isManaged = false
-      it.removeButton.isVisible = false
-      it.removeButton.isManaged = false
-      it.comboBox.isDisable = true
-    }
+    listOf(money1, budget1, money2, budget2).forEach { it.applyReadOnly() }
     listOf(amount1Field, amount2Field).forEach {
       it.isEditable = false
       it.isFocusTraversable = false
