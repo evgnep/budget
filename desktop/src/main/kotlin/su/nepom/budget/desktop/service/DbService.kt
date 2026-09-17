@@ -9,13 +9,18 @@ import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
 import su.nepom.budget.db.sqlite.createSqliteDatabase
 import java.nio.file.Path
+import kotlin.io.path.isReadable
 import kotlin.io.path.isRegularFile
 
 private val logger = KotlinLogging.logger { }
 
 @Singleton
 class DbService @Inject constructor() {
-    val dbPath = Path.of("./budget.sqlite").toAbsolutePath().normalize()
+    private val parentFolderDbPath = Path.of("../budget.sqlite").toAbsolutePath().normalize()
+
+    val dbPath: Path =
+        if (parentFolderDbPath.isReadable()) parentFolderDbPath
+        else Path.of("./budget.sqlite").toAbsolutePath().normalize()
 
     var db: Db? = null
         private set
