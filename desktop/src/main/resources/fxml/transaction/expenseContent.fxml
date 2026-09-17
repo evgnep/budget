@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.controlsfx.control.SearchableComboBox?>
+
+<!-- "Расход" - see SimpleAmountFormController (also used, with the same field names, by
+     incomeContent.fxml, told apart via configure(income = true/false)). fx:include-d from
+     transactionDetail.fxml into operationContentPane. -->
+<GridPane fx:id="expensePane" hgap="5.0" vgap="5.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.transaction.SimpleAmountFormController">
+   <columnConstraints>
+      <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
+      <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />
+   </columnConstraints>
+   <rowConstraints>
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
+   </rowConstraints>
+   <children>
+      <Label text="Деньги" />
+      <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1">
+         <children>
+            <SearchableComboBox fx:id="moneyCombo" prefWidth="330.0" visibleRowCount="20" />
+            <Button fx:id="moneyButton" mnemonicParsing="false" text="..." />
+            <Button fx:id="moneyClearButton" mnemonicParsing="false" text="✕" />
+         </children>
+      </HBox>
+      <Label text="Бюджет" GridPane.rowIndex="1" />
+      <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+         <children>
+            <SearchableComboBox fx:id="budgetCombo" prefWidth="330.0" visibleRowCount="20" />
+            <Button fx:id="budgetButton" mnemonicParsing="false" text="..." />
+            <Button fx:id="budgetClearButton" mnemonicParsing="false" text="✕" />
+         </children>
+      </HBox>
+      <Label text="Сумма" GridPane.rowIndex="2" />
+      <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="2">
+         <children>
+            <TextField fx:id="amountField" prefWidth="150.0" />
+            <Label fx:id="currencyLabel" />
+         </children>
+      </HBox>
+   </children>
+</GridPane>

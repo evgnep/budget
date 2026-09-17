@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.controlsfx.control.SearchableComboBox?>
+
+<!-- "Перевод валюты" - see CurrencyTransferFormController. fx:include-d from
+     transactionDetail.fxml into operationContentPane. -->
+<GridPane fx:id="currencyTransferPane" hgap="5.0" vgap="5.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.transaction.CurrencyTransferFormController">
+   <columnConstraints>
+      <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
+      <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />
+   </columnConstraints>
+   <rowConstraints>
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
+   </rowConstraints>
+   <children>
+      <Label text="Со счёта" />
+      <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1">
+         <children>
+            <SearchableComboBox fx:id="fromCombo" prefWidth="330.0" visibleRowCount="20" />
+            <Button fx:id="fromButton" mnemonicParsing="false" text="..." />
+            <Button fx:id="fromClearButton" mnemonicParsing="false" text="✕" />
+         </children>
+      </HBox>
+      <Label text="Сумма 1" GridPane.rowIndex="1" />
+      <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+         <children>
+            <TextField fx:id="amount1Field" prefWidth="150.0" />
+            <Label fx:id="currency1Label" />
+         </children>
+      </HBox>
+      <Button fx:id="swapAccountsButton" mnemonicParsing="false" styleClass="swap-accounts-button" text="⇄ Поменять счета местами" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+      <Label text="На счёт" GridPane.rowIndex="3" />
+      <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="3">
+         <children>
+            <SearchableComboBox fx:id="toCombo" prefWidth="330.0" visibleRowCount="20" />
+            <Button fx:id="toButton" mnemonicParsing="false" text="..." />
+            <Button fx:id="toClearButton" mnemonicParsing="false" text="✕" />
+         </children>
+      </HBox>
+      <Label text="Сумма 2" GridPane.rowIndex="4" />
+      <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="4">
+         <children>
+            <TextField fx:id="amount2Field" prefWidth="150.0" />
+            <Label fx:id="currency2Label" />
+         </children>
+      </HBox>
+      <Label fx:id="rateLabel" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+   </children>
+</GridPane>

@@ -22,4 +22,29 @@ interface TransactionModule {
     @IntoMap
     @ClassKey(AccountPickerController::class)
     fun accountPickerController(v: AccountPickerController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(ItemsTableEditor::class)
+    fun itemsTableEditor(v: ItemsTableEditor): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(SimpleAmountFormController::class)
+    fun simpleAmountFormController(v: SimpleAmountFormController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(TransferFormController::class)
+    fun transferFormController(v: TransferFormController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(ExchangeFormController::class)
+    fun exchangeFormController(v: ExchangeFormController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(CurrencyTransferFormController::class)
+    fun currencyTransferFormController(v: CurrencyTransferFormController): Controller
 }

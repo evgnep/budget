@@ -5,7 +5,6 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.Rectangle?>
-<?import org.controlsfx.control.SearchableComboBox?>
 
 <!-- StackPane so focusRingOverlay can be drawn free-floating on top of the form, positioned by
      TransactionDetailController to match whatever field currently has focus - AtlantaFX's own
@@ -51,367 +50,61 @@
                   <ToggleButton fx:id="typeCurrencyTransferButton" mnemonicParsing="false" styleClass="right-pill" text="Перевод валюты" />
                </children>
             </HBox>
-            <StackPane fx:id="operationContentPane" VBox.vgrow="ALWAYS">
+            <!-- one physical dateEditPicker for every tab (including "Проводки") - no relocation
+                 between panels, see OperationFormCoordinator class doc -->
+            <GridPane fx:id="dateGrid" hgap="5.0" vgap="5.0">
+               <VBox.margin>
+                  <Insets top="10.0" />
+               </VBox.margin>
+               <columnConstraints>
+                  <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
+                  <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />
+               </columnConstraints>
+               <rowConstraints>
+                  <RowConstraints vgrow="NEVER" />
+               </rowConstraints>
                <children>
-                  <GridPane fx:id="incomePane" hgap="5.0" vgap="5.0">
-                     <padding>
-                        <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-                     </padding>
-                     <columnConstraints>
-                        <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
-                        <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />
-                     </columnConstraints>
-                     <rowConstraints>
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                     </rowConstraints>
-                     <children>
-                        <!-- row 0: dateEditPicker is relocated here in Kotlin when this tab is active -->
-                        <Label text="Дата" />
-                        <Label text="Деньги" GridPane.rowIndex="1" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                           <children>
-                              <SearchableComboBox fx:id="incomeMoneyCombo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="incomeMoneyButton" mnemonicParsing="false" text="..." />
-                              <Button fx:id="incomeMoneyClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Label text="Бюджет" GridPane.rowIndex="2" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="2">
-                           <children>
-                              <SearchableComboBox fx:id="incomeBudgetCombo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="incomeBudgetButton" mnemonicParsing="false" text="..." />
-                              <Button fx:id="incomeBudgetClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Label text="Сумма" GridPane.rowIndex="3" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="3">
-                           <children>
-                              <TextField fx:id="incomeAmountField" prefWidth="150.0" />
-                              <Label fx:id="incomeCurrencyLabel" />
-                           </children>
-                        </HBox>
-                        <!-- row 4: descriptionEditField is relocated here in Kotlin when this tab is active -->
-                        <Label text="Описание" GridPane.rowIndex="4" />
-                        <!-- row 5: flagCheckbox is relocated here (value column) in Kotlin -->
-                     </children>
-                  </GridPane>
-                  <GridPane fx:id="expensePane" hgap="5.0" vgap="5.0">
-                     <padding>
-                        <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-                     </padding>
-                     <columnConstraints>
-                        <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
-                        <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />
-                     </columnConstraints>
-                     <rowConstraints>
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                     </rowConstraints>
-                     <children>
-                        <!-- dateEditPicker/descriptionEditField/flagCheckbox live here in the FXML
-                             (EXPENSE is the initial tab) - TransactionDetailController relocates them
-                             into whichever pane becomes active, since a Node has a single parent -->
-                        <Label text="Дата" />
-                        <DatePicker fx:id="dateEditPicker" prefWidth="180.0" GridPane.columnIndex="1" />
-                        <Label text="Деньги" GridPane.rowIndex="1" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                           <children>
-                              <SearchableComboBox fx:id="expenseMoneyCombo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="expenseMoneyButton" mnemonicParsing="false" text="..." />
-                              <Button fx:id="expenseMoneyClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Label text="Бюджет" GridPane.rowIndex="2" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="2">
-                           <children>
-                              <SearchableComboBox fx:id="expenseBudgetCombo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="expenseBudgetButton" mnemonicParsing="false" text="..." />
-                              <Button fx:id="expenseBudgetClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Label text="Сумма" GridPane.rowIndex="3" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="3">
-                           <children>
-                              <TextField fx:id="expenseAmountField" prefWidth="150.0" />
-                              <Label fx:id="expenseCurrencyLabel" />
-                           </children>
-                        </HBox>
-                        <Label text="Описание" GridPane.rowIndex="4" />
-                        <TextArea fx:id="descriptionEditField" prefRowCount="4" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="4" />
-                        <CheckBox fx:id="flagCheckbox" mnemonicParsing="false" text="Отметить флагом" GridPane.columnIndex="1" GridPane.rowIndex="5" />
-                     </children>
-                  </GridPane>
-                  <GridPane fx:id="transferPane" hgap="5.0" vgap="5.0">
-                     <padding>
-                        <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-                     </padding>
-                     <columnConstraints>
-                        <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
-                        <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />
-                     </columnConstraints>
-                     <rowConstraints>
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                     </rowConstraints>
-                     <children>
-                        <!-- row 0: dateEditPicker is relocated here in Kotlin when this tab is active -->
-                        <Label text="Дата" />
-                        <Label text="Со счёта" GridPane.rowIndex="1" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                           <children>
-                              <SearchableComboBox fx:id="transferFromCombo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="transferFromButton" mnemonicParsing="false" text="..." />
-                              <Button fx:id="transferFromClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Button fx:id="swapAccountsButton" mnemonicParsing="false" styleClass="swap-accounts-button" text="⇄ Поменять счета местами" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-                        <Label text="На счёт" GridPane.rowIndex="3" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="3">
-                           <children>
-                              <SearchableComboBox fx:id="transferToCombo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="transferToButton" mnemonicParsing="false" text="..." />
-                              <Button fx:id="transferToClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Label text="Сумма" GridPane.rowIndex="4" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="4">
-                           <children>
-                              <TextField fx:id="transferAmountField" prefWidth="150.0" />
-                              <Label fx:id="transferCurrencyLabel" />
-                           </children>
-                        </HBox>
-                        <!-- row 5: descriptionEditField is relocated here in Kotlin when this tab is active -->
-                        <Label text="Описание" GridPane.rowIndex="5" />
-                        <!-- row 6: flagCheckbox is relocated here (value column) in Kotlin -->
-                     </children>
-                  </GridPane>
-                  <GridPane fx:id="exchangePane" hgap="5.0" vgap="5.0">
-                     <padding>
-                        <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-                     </padding>
-                     <columnConstraints>
-                        <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
-                        <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />
-                     </columnConstraints>
-                     <rowConstraints>
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                     </rowConstraints>
-                     <children>
-                        <!-- row 0: dateEditPicker is relocated here in Kotlin when this tab is active -->
-                        <Label text="Дата" />
-                        <CheckBox fx:id="useExchangeAccountsCheckbox" mnemonicParsing="false" text="Использовать счета обмена" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                        <!-- the rule starts mid-label: Separator.HBox.hgrow=ALWAYS fills from right
-                             after the label text, both centered on the same row -->
-                        <HBox alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" spacing="8.0" GridPane.columnSpan="2" GridPane.halignment="LEFT" GridPane.hgrow="ALWAYS" GridPane.rowIndex="2">
-                           <children>
-                              <Label styleClass="exchange-section-label, exchange-section-label-out" text="Отдаём" />
-                              <Separator HBox.hgrow="ALWAYS" />
-                           </children>
-                        </HBox>
-                        <Label text="Деньги" GridPane.rowIndex="3" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="3">
-                           <children>
-                              <SearchableComboBox fx:id="exchangeMoney1Combo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="exchangeMoney1Button" mnemonicParsing="false" text="..." />
-                              <Button fx:id="exchangeMoney1ClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Label text="Бюджет" GridPane.rowIndex="4" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="4">
-                           <children>
-                              <SearchableComboBox fx:id="exchangeBudget1Combo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="exchangeBudget1Button" mnemonicParsing="false" text="..." />
-                              <Button fx:id="exchangeBudget1ClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Label text="Сумма" GridPane.rowIndex="5" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="5">
-                           <children>
-                              <TextField fx:id="exchangeAmount1Field" prefWidth="150.0" />
-                              <Label fx:id="exchangeCurrency1Label" />
-                           </children>
-                        </HBox>
-                        <HBox alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" spacing="8.0" GridPane.columnSpan="2" GridPane.halignment="LEFT" GridPane.hgrow="ALWAYS" GridPane.rowIndex="6">
-                           <children>
-                              <Label styleClass="exchange-section-label, exchange-section-label-in" text="Получаем" />
-                              <Separator HBox.hgrow="ALWAYS" />
-                           </children>
-                        </HBox>
-                        <Label text="Деньги" GridPane.rowIndex="7" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="7">
-                           <children>
-                              <SearchableComboBox fx:id="exchangeMoney2Combo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="exchangeMoney2Button" mnemonicParsing="false" text="..." />
-                              <Button fx:id="exchangeMoney2ClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Label text="Бюджет" GridPane.rowIndex="8" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="8">
-                           <children>
-                              <SearchableComboBox fx:id="exchangeBudget2Combo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="exchangeBudget2Button" mnemonicParsing="false" text="..." />
-                              <Button fx:id="exchangeBudget2ClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Label text="Сумма" GridPane.rowIndex="9" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="9">
-                           <children>
-                              <TextField fx:id="exchangeAmount2Field" prefWidth="150.0" />
-                              <Label fx:id="exchangeCurrency2Label" />
-                           </children>
-                        </HBox>
-                        <Label fx:id="exchangeRateLabel" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="10" />
-                        <!-- row 11: descriptionEditField is relocated here in Kotlin when this tab is active -->
-                        <Label text="Описание" GridPane.rowIndex="11" />
-                        <!-- row 12: flagCheckbox is relocated here (value column) in Kotlin -->
-                     </children>
-                  </GridPane>
-                  <GridPane fx:id="currencyTransferPane" hgap="5.0" vgap="5.0">
-                     <padding>
-                        <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-                     </padding>
-                     <columnConstraints>
-                        <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
-                        <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />
-                     </columnConstraints>
-                     <rowConstraints>
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                        <RowConstraints vgrow="NEVER" />
-                     </rowConstraints>
-                     <children>
-                        <!-- row 0: dateEditPicker is relocated here in Kotlin when this tab is active -->
-                        <Label text="Дата" />
-                        <Label text="Со счёта" GridPane.rowIndex="1" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                           <children>
-                              <SearchableComboBox fx:id="currencyTransferFromCombo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="currencyTransferFromButton" mnemonicParsing="false" text="..." />
-                              <Button fx:id="currencyTransferFromClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Label text="Сумма 1" GridPane.rowIndex="2" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="2">
-                           <children>
-                              <TextField fx:id="currencyTransferAmount1Field" prefWidth="150.0" />
-                              <Label fx:id="currencyTransferCurrency1Label" />
-                           </children>
-                        </HBox>
-                        <Button fx:id="swapCurrencyTransferAccountsButton" mnemonicParsing="false" styleClass="swap-accounts-button" text="⇄ Поменять счета местами" GridPane.columnIndex="1" GridPane.rowIndex="3" />
-                        <Label text="На счёт" GridPane.rowIndex="4" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="4">
-                           <children>
-                              <SearchableComboBox fx:id="currencyTransferToCombo" prefWidth="330.0" visibleRowCount="20" />
-                              <Button fx:id="currencyTransferToButton" mnemonicParsing="false" text="..." />
-                              <Button fx:id="currencyTransferToClearButton" mnemonicParsing="false" text="✕" />
-                           </children>
-                        </HBox>
-                        <Label text="Сумма 2" GridPane.rowIndex="5" />
-                        <HBox alignment="CENTER_LEFT" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="5">
-                           <children>
-                              <TextField fx:id="currencyTransferAmount2Field" prefWidth="150.0" />
-                              <Label fx:id="currencyTransferCurrency2Label" />
-                           </children>
-                        </HBox>
-                        <Label fx:id="currencyTransferRateLabel" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="6" />
-                        <!-- row 7: descriptionEditField is relocated here in Kotlin when this tab is active -->
-                        <Label text="Описание" GridPane.rowIndex="7" />
-                        <!-- row 8: flagCheckbox is relocated here (value column) in Kotlin -->
-                     </children>
-                  </GridPane>
+                  <Label text="Дата" />
+                  <DatePicker fx:id="dateEditPicker" prefWidth="180.0" GridPane.columnIndex="1" />
+               </children>
+            </GridPane>
+            <!-- VBox.vgrow is toggled in code (OperationFormCoordinator) - ALWAYS only for
+                 "Проводки" (its table should fill the window), NEVER for the five structured
+                 forms (footerGrid below must sit right under their last field, not at the
+                 bottom of a stretched pane) -->
+            <StackPane fx:id="operationContentPane">
+               <children>
+                  <!-- five structured operation-type forms - see <type>Content.fxml / OperationTypeForm -->
+                  <fx:include fx:id="incomeContent" source="incomeContent.fxml" />
+                  <fx:include fx:id="expenseContent" source="expenseContent.fxml" />
+                  <fx:include fx:id="transferContent" source="transferContent.fxml" />
+                  <fx:include fx:id="exchangeContent" source="exchangeContent.fxml" />
+                  <fx:include fx:id="currencyTransferContent" source="currencyTransferContent.fxml" />
                   <VBox fx:id="entriesPane" spacing="5.0">
-                     <padding>
-                        <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
-                     </padding>
                      <children>
-                        <!-- dateEditPicker is relocated into this single-row grid in Kotlin when
-                             "Проводки" is active -->
-                        <GridPane fx:id="entriesDateGrid" hgap="5.0" vgap="5.0">
-                           <columnConstraints>
-                              <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
-                              <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />
-                           </columnConstraints>
-                           <rowConstraints>
-                              <RowConstraints vgrow="NEVER" />
-                           </rowConstraints>
-                           <children>
-                              <Label text="Дата" />
-                           </children>
-                        </GridPane>
-                        <Label text="Строки (двойной клик по счёту - выбор)" />
-                        <TableView fx:id="itemsTable" VBox.vgrow="ALWAYS">
-                          <columns>
-                            <TableColumn fx:id="itemAccountColumn" prefWidth="160.0" text="Счёт" />
-                            <TableColumn fx:id="itemCurrencyColumn" editable="false" prefWidth="70.0" text="Валюта" />
-                            <TableColumn fx:id="itemKindColumn" editable="false" prefWidth="70.0" text="Тип" />
-                            <TableColumn fx:id="itemAmountColumn" prefWidth="110.0" text="Сумма" />
-                            <TableColumn fx:id="itemDescriptionColumn" prefWidth="200.0" text="Описание" />
-                            <TableColumn fx:id="itemFlagColumn" prefWidth="60.0" text="Флаг" />
-                            <TableColumn fx:id="itemReservedUntilColumn" prefWidth="110.0" text="Резерв до" />
-                          </columns>
-                           <columnResizePolicy>
-                              <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
-                           </columnResizePolicy>
-                        </TableView>
-                        <HBox spacing="5.0">
-                           <children>
-                              <Button fx:id="addItemButton" mnemonicParsing="false" text="Добавить строку" />
-                              <Button fx:id="removeItemButton" mnemonicParsing="false" text="Удалить строку" />
-                           </children>
-                        </HBox>
-                        <!-- descriptionEditField/flagCheckbox are relocated into this grid in Kotlin
-                             when "Проводки" is active -->
-                        <GridPane fx:id="entriesFooterGrid" hgap="5.0" vgap="5.0">
-                           <columnConstraints>
-                              <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
-                              <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />
-                           </columnConstraints>
-                           <rowConstraints>
-                              <RowConstraints vgrow="NEVER" />
-                              <RowConstraints vgrow="NEVER" />
-                           </rowConstraints>
-                           <children>
-                              <Label text="Описание" />
-                           </children>
-                        </GridPane>
+                        <!-- the item table itself - see itemsTableEditor.fxml / ItemsTableEditor -->
+                        <fx:include fx:id="itemsEditor" source="itemsTableEditor.fxml" />
                         <Label fx:id="balanceLabel" wrapText="true" />
                      </children>
                   </VBox>
                </children>
             </StackPane>
+            <!-- one physical descriptionEditField/flagCheckbox for every tab - see dateGrid above -->
+            <GridPane fx:id="footerGrid" hgap="5.0" vgap="5.0">
+               <columnConstraints>
+                  <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="80.0" />
+                  <ColumnConstraints hgrow="SOMETIMES" minWidth="150.0" />
+               </columnConstraints>
+               <rowConstraints>
+                  <RowConstraints vgrow="NEVER" />
+                  <RowConstraints vgrow="NEVER" />
+               </rowConstraints>
+               <children>
+                  <Label text="Описание" />
+                  <TextArea fx:id="descriptionEditField" prefRowCount="4" wrapText="true" GridPane.columnIndex="1" />
+                  <CheckBox fx:id="flagCheckbox" mnemonicParsing="false" text="Отметить флагом" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+               </children>
+            </GridPane>
          </children>
       </VBox>
       <Label fx:id="metaToggleLabel" style="-fx-cursor: hand; -fx-font-size: 11px; -fx-text-fill: #6b7480;" text="▸ Служебные данные" />
