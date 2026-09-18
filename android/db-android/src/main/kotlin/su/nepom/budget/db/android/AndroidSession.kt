@@ -146,14 +146,16 @@ internal class AndroidSession(
         if (singleThreadDispatcher.isInitialized()) singleThreadDispatcher.value.close()
     }
 
-    fun saveEvent(entity: ActualVersionContent, eventType: EventType) {
+    // returns the created event so callers can denormalize its created/creator elsewhere (e.g. a
+    // transaction's own "modified at/by" columns) without a separate event-table query
+    fun saveEvent(entity: ActualVersionContent, eventType: EventType): Event<ActualVersionContent>? {
         beforeAnyOperation()
         when (entity) {
             is CurrencyContent -> db.currencyCache.setInTransaction(entity.id, entity)
             is AccountContent -> db.accountCache.setInTransaction(entity.id, entity)
             else -> {}
         }
-        if (!createEvents) return
+        if (!createEvents) return null
         val basedOn = eventDao.getLastEventCoords()
             .filterNot { it.key == Global.currentPlace }
             .map { it.key no it.value }
@@ -166,6 +168,7 @@ internal class AndroidSession(
             entity,
         )
         eventDao.save(event)
+        return event
     }
 
     override fun toString(): String = "Session[$name]"

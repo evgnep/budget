@@ -15,6 +15,7 @@ internal data class CurrencyRow(
     @ColumnInfo(name = "digits_after_point") val digitsAfterPoint: Int,
     @ColumnInfo(name = "official_code") val officialCode: String,
     val hidden: Boolean,
+    val symbol: String = "",
 )
 
 @Entity(tableName = "account")
@@ -28,9 +29,12 @@ internal data class AccountRow(
     @ColumnInfo(name = "order_no") val orderNo: Int,
     val hidden: Boolean,
     val budget: String,
-    @ColumnInfo(name = "show_on_main") val showOnMain: Boolean,
     @ColumnInfo(name = "group_path") val groupPath: String,
     @ColumnInfo(name = "rest_mark") val restMark: String,
+    @ColumnInfo(name = "credit_limit") val creditLimit: Long = 0,
+    @ColumnInfo(name = "pair_currency") val pairCurrency: String? = null,
+    @ColumnInfo(name = "revision_schedule") val revisionSchedule: String = "{}",
+    val owner: String? = null,
 )
 
 @Entity(tableName = "account_rest")
@@ -47,6 +51,8 @@ internal data class TransactionRow(
     val description: String,
     val flag: Boolean,
     val deleted: Boolean,
+    @ColumnInfo(name = "modified_at") val modifiedAt: Long = 0,
+    @ColumnInfo(name = "modified_by") val modifiedBy: String = "",
 )
 
 @Entity(

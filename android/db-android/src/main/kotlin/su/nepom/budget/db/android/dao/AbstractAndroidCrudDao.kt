@@ -7,7 +7,7 @@ import su.nepom.budget.event.EventType
 import su.nepom.budget.model.Uuid
 
 internal abstract class AbstractAndroidCrudDao<C : ActualVersionContent>(
-    protected val session: AndroidSession,
+    override val session: AndroidSession,
 ) : CrudDao<C> {
 
     protected abstract fun readAll(): List<C>

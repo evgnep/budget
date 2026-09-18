@@ -54,7 +54,7 @@ class AndroidDbConformanceTest : AndroidDbTestBase() {
         assertThat(session.transactionDao.accountRest(setOf()))
             .containsEntry(AccountId(cash.id.uuid), RawMoney(10_00))
             .containsEntry(AccountId(food.id.uuid), RawMoney(10_00))
-        assertThat(session.transactionDao.getByQuery(TransactionDao.Query()).map { it.id })
+        assertThat(session.transactionDao.getByQuery(TransactionDao.Query()).map { it.transaction.id })
             .containsExactly(tx.id)
         assertThat(session.transactionDao.countByFilter(TransactionDao.Filter())).isEqualTo(1)
 

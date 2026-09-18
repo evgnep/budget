@@ -14,9 +14,11 @@ import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.ActualEvent
 import su.nepom.budget.event.ActualVersionContent
 import su.nepom.budget.event.CurrencyContent
+import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.event.StorableContent
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
+import su.nepom.budget.event.TransactionRecord
 import su.nepom.budget.event.makeAccountCode
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
@@ -43,6 +45,7 @@ internal fun CurrencyRow.toContent() = CurrencyContent(
     digitsAfterPoint,
     officialCode,
     hidden,
+    symbol,
 )
 
 internal fun CurrencyContent.toRow() = CurrencyRow(
@@ -51,6 +54,7 @@ internal fun CurrencyContent.toRow() = CurrencyRow(
     digitsAfterPoint = digitsAfterPoint,
     officialCode = officialCode,
     hidden = hidden,
+    symbol = symbol,
 )
 
 // --- account ---
@@ -65,9 +69,12 @@ internal fun AccountRow.toContent() = AccountContent(
     orderNo,
     hidden,
     json.decodeFromString<AccountBudget>(budget),
-    showOnMain,
     json.decodeFromString<List<String>>(groupPath),
     RestMark.valueOf(restMark),
+    RawMoney(creditLimit),
+    pairCurrency?.let { CurrencyId(Uuid(it)) },
+    json.decodeFromString<RevisionSchedule>(revisionSchedule),
+    owner,
 )
 
 internal fun AccountContent.toRow() = AccountRow(
@@ -80,9 +87,12 @@ internal fun AccountContent.toRow() = AccountRow(
     orderNo = orderNo,
     hidden = hidden,
     budget = json.encodeToString(budget),
-    showOnMain = showOnMain,
     groupPath = json.encodeToString(groupPath),
     restMark = restMark.name,
+    creditLimit = creditLimit.value,
+    pairCurrency = pairCurrency?.uuidCode(),
+    revisionSchedule = json.encodeToString(revisionSchedule),
+    owner = owner,
 )
 
 internal fun Set<String>.tagsToDb(): String = joinToString(separator = " ") {
@@ -97,12 +107,14 @@ internal fun String.tagsFromDb(): Set<String> = split(">").mapNotNullTo(mutableS
 
 // --- transaction ---
 
-internal fun TransactionContent.toRow() = TransactionRow(
+internal fun TransactionContent.toRow(modifiedAt: Instant, modifiedBy: String) = TransactionRow(
     uuid = uuidCode(),
     date = date.toMillis(),
     description = description,
     flag = flag,
     deleted = deleted,
+    modifiedAt = modifiedAt.toMillis(),
+    modifiedBy = modifiedBy,
 )
 
 internal fun TransactionContent.toItemRows(): List<TransactionItemRow> {
@@ -129,6 +141,12 @@ internal fun TransactionRow.toContent(items: List<TransactionItemRow>) = Transac
     items.sortedBy { it.no }.map { it.toItem() },
     flag,
     deleted,
+)
+
+internal fun TransactionRow.toRecord(items: List<TransactionItemRow>) = TransactionRecord(
+    toContent(items),
+    modifiedAt.toInstant(),
+    modifiedBy,
 )
 
 internal fun TransactionItemRow.toItem() = TransactionContentItem(

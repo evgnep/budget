@@ -3,6 +3,7 @@ package su.nepom.budget.db.android
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
+import su.nepom.budget.db.dao.TransactionDao
 import su.nepom.budget.db.dao.TransactionDao.Filter
 import su.nepom.budget.db.dao.TransactionDao.Query
 import su.nepom.budget.event.AccountContent
@@ -42,7 +43,7 @@ class AndroidTransactionFilterTest : AndroidDbTestBase() {
     }
 
     private fun check(query: Query, expectedCount: Int, vararg expectedSeconds: Int) {
-        val actual = dao.getByQuery(query).map { (it.date - TIME_MOMENT).inWholeSeconds.toInt() }
+        val actual = dao.getByQuery(query).map { (it.transaction.date - TIME_MOMENT).inWholeSeconds.toInt() }
         assertThat(actual).containsExactly(*expectedSeconds.toTypedArray())
         assertThat(dao.countByFilter(query.filter)).isEqualTo(expectedCount)
     }
@@ -63,7 +64,7 @@ class AndroidTransactionFilterTest : AndroidDbTestBase() {
 
     @Test fun flagged() = check(Query(Filter(flag = true)), 1, 14)
 
-    @Test fun sortAsc() = check(Query(sortByDateAsc = true), 4, 10, 11, 12, 14)
+    @Test fun sortAsc() = check(Query(sortBy = TransactionDao.Sort(asc = true)), 4, 10, 11, 12, 14)
 
     @Test fun page1() = check(Query(limit = 2), 4, 14, 12)
 

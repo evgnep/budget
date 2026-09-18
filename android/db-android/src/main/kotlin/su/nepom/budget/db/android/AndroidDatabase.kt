@@ -14,6 +14,7 @@ import su.nepom.budget.db.android.impl.SimpleObjectCache
 import su.nepom.budget.db.android.impl.TableCopy
 import su.nepom.budget.db.android.mapping.toContent
 import su.nepom.budget.db.android.room.BudgetRoomDb
+import su.nepom.budget.db.android.room.MIGRATIONS
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.model.AccountId
@@ -41,6 +42,7 @@ fun createAndroidDatabase(
     return activeDatabases.compute(path) { _, existing ->
         if (existing != null) throw IllegalStateException("Database already open for path $path")
         val room = Room.databaseBuilder(app, BudgetRoomDb::class.java, name)
+            .addMigrations(*MIGRATIONS)
             .apply { if (allowMainThreadQueries) allowMainThreadQueries() }
             .build()
         AndroidDatabase(path, room)

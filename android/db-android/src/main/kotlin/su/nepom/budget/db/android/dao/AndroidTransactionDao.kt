@@ -17,6 +17,9 @@ import su.nepom.budget.db.model.AccountRest
 import su.nepom.budget.event.Event
 import su.nepom.budget.event.EventType
 import su.nepom.budget.event.TransactionContent
+import su.nepom.budget.event.TransactionContentItem
+import su.nepom.budget.event.TransactionContextItemAndTransaction
+import su.nepom.budget.event.TransactionRecord
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyId
@@ -28,14 +31,14 @@ import su.nepom.budget.model.plus
 import su.nepom.budget.model.uuidCode
 import su.nepom.budget.utils.SecondsClock
 
-internal class AndroidTransactionDao(private val session: AndroidSession) : TransactionDao {
+internal class AndroidTransactionDao(override val session: AndroidSession) : TransactionDao {
     private val room get() = session.room
 
-    override fun getById(id: Uuid): TransactionContent? = session.doReadOp { readById(id) }
+    override fun getRecordById(id: Uuid): TransactionRecord? = session.doReadOp { readRecordById(id) }
 
-    private fun readById(id: Uuid): TransactionContent? {
+    private fun readRecordById(id: Uuid): TransactionRecord? {
         val joined = room.rows(
-            "SELECT t.uuid, t.date, t.description, t.flag, t.deleted, " +
+            "SELECT t.uuid, t.date, t.description, t.flag, t.deleted, t.modified_at, t.modified_by, " +
                 "i.account_uuid, i.money, i.description, i.flag, i.reserved_until, i.no " +
                 "FROM transaction_item i JOIN `transaction` t ON i.transaction_uuid = t.uuid " +
                 "WHERE t.uuid = ?",
@@ -51,34 +54,36 @@ internal class AndroidTransactionDao(private val session: AndroidSession) : Tran
 
     override fun save(entity: TransactionContent): TransactionContent = session.doWriteOp {
         validate(entity)
-        val old = readById(entity.id.uuid)
-        session.saveEvent(entity, if (old == null) EventType.NEW else EventType.UPDATE)
+        val old = readRecordById(entity.id.uuid)?.transaction
+        val event = session.saveEvent(entity, if (old == null) EventType.NEW else EventType.UPDATE)
+        val (created, creator) = event?.let { it.created to it.creator } ?: (SecondsClock.now() to Global.currentUser)
         if (old != null) {
             room.transactions().deleteItemsByTransaction(entity.uuidCode())
             room.transactions().deleteById(entity.uuidCode())
         }
-        room.transactions().insert(entity.toRow())
+        room.transactions().insert(entity.toRow(created, creator))
         room.transactions().insertItems(entity.toItemRows())
         updateAccountRests(old, entity)
         entity
     }
 
-    override fun getByQuery(query: TransactionDao.Query): List<TransactionContent> = session.doReadOp {
-        val order = if (query.sortByDateAsc) "ASC" else "DESC"
+    override fun getByQuery(query: TransactionDao.Query): List<TransactionRecord> = session.doReadOp {
+        val order = orderDirection(query.sortBy)
+        val column = sortColumn(query.sortBy)
         val (where, args) = buildWhere(query.filter)
         val uuids = room.rows(
             "SELECT DISTINCT t.uuid FROM transaction_item i JOIN `transaction` t ON i.transaction_uuid = t.uuid " +
-                "$where ORDER BY t.date $order LIMIT ? OFFSET ?",
+                "$where ORDER BY $column $order LIMIT ? OFFSET ?",
             (args.toList() + listOf(query.limit, query.offset)).toTypedArray(),
         ) { it.getString(0) }
         if (uuids.isEmpty()) return@doReadOp emptyList()
 
         val placeholders = inClause(uuids.size)
         val joined = room.rows(
-            "SELECT t.uuid, t.date, t.description, t.flag, t.deleted, " +
+            "SELECT t.uuid, t.date, t.description, t.flag, t.deleted, t.modified_at, t.modified_by, " +
                 "i.account_uuid, i.money, i.description, i.flag, i.reserved_until, i.no " +
                 "FROM transaction_item i JOIN `transaction` t ON i.transaction_uuid = t.uuid " +
-                "WHERE t.uuid IN ($placeholders) ORDER BY t.date $order",
+                "WHERE t.uuid IN ($placeholders) ORDER BY $column $order",
             uuids.toTypedArray<Any?>(),
         ) { it.toJoinedRow() }
         assembleTransactions(joined)
@@ -89,6 +94,61 @@ internal class AndroidTransactionDao(private val session: AndroidSession) : Tran
         room.rows(
             "SELECT count(DISTINCT t.uuid) FROM transaction_item i " +
                 "JOIN `transaction` t ON i.transaction_uuid = t.uuid $where",
+            args,
+        ) { it.getInt(0) }.first()
+    }
+
+    override fun getItemsByQuery(query: TransactionDao.Query): List<TransactionContextItemAndTransaction> =
+        session.doReadOp {
+            val order = orderDirection(query.sortBy)
+            val column = sortColumn(query.sortBy)
+            val (where, args) = buildWhere(query.filter)
+            data class ItemInfo(val item: TransactionContentItem, val no: Int, val transactionUuid: String)
+
+            val itemsWithInfo = room.rows(
+                "SELECT i.transaction_uuid, i.account_uuid, i.money, i.description, i.flag, i.reserved_until, i.no " +
+                    "FROM transaction_item i JOIN `transaction` t ON i.transaction_uuid = t.uuid " +
+                    "$where ORDER BY $column $order, t.uuid ASC, i.no ASC LIMIT ? OFFSET ?",
+                (args.toList() + listOf(query.limit, query.offset)).toTypedArray(),
+            ) { c ->
+                ItemInfo(
+                    TransactionContentItem(
+                        AccountId(Uuid(c.getString(1))),
+                        RawMoney(c.getLong(2)),
+                        c.getString(3),
+                        c.getInt(4) != 0,
+                        if (c.isNull(5)) null else LocalDate.parse(c.getString(5)),
+                    ),
+                    c.getInt(6),
+                    c.getString(0),
+                )
+            }
+            if (itemsWithInfo.isEmpty()) return@doReadOp emptyList()
+
+            val transactionUuids = itemsWithInfo.map { it.transactionUuid }.distinct()
+            val placeholders = inClause(transactionUuids.size)
+            val joined = room.rows(
+                "SELECT t.uuid, t.date, t.description, t.flag, t.deleted, t.modified_at, t.modified_by, " +
+                    "i.account_uuid, i.money, i.description, i.flag, i.reserved_until, i.no " +
+                    "FROM transaction_item i JOIN `transaction` t ON i.transaction_uuid = t.uuid " +
+                    "WHERE t.uuid IN ($placeholders)",
+                transactionUuids.toTypedArray<Any?>(),
+            ) { it.toJoinedRow() }
+            val recordsByUuid = assembleTransactions(joined).associateBy { it.transaction.id.id }
+
+            itemsWithInfo.mapIndexed { index, info ->
+                val record = requireNotNull(recordsByUuid[info.transactionUuid]) {
+                    "Transaction ${info.transactionUuid} not found"
+                }
+                val isFirstInGroup = index == 0 || itemsWithInfo[index - 1].transactionUuid != info.transactionUuid
+                TransactionContextItemAndTransaction(info.item, info.no, isFirstInGroup, record)
+            }
+        }
+
+    override fun countItemsByFilter(filter: TransactionDao.Filter): Int = session.doReadOp {
+        val (where, args) = buildWhere(filter)
+        room.rows(
+            "SELECT count(*) FROM transaction_item i JOIN `transaction` t ON i.transaction_uuid = t.uuid $where",
             args,
         ) { it.getInt(0) }.first()
     }
@@ -218,6 +278,13 @@ internal class AndroidTransactionDao(private val session: AndroidSession) : Tran
 
     // --- helpers ---
 
+    private fun sortColumn(sortBy: TransactionDao.Sort) = when (sortBy.field) {
+        TransactionDao.SortField.TRANSACTION_DATE -> "t.date"
+        TransactionDao.SortField.MODIFIED_AT -> "t.modified_at"
+    }
+
+    private fun orderDirection(sortBy: TransactionDao.Sort) = if (sortBy.asc) "ASC" else "DESC"
+
     private fun buildWhere(filter: TransactionDao.Filter): Pair<String, Array<Any?>> {
         val clauses = mutableListOf<String>()
         val args = mutableListOf<Any?>()
@@ -227,33 +294,45 @@ internal class AndroidTransactionDao(private val session: AndroidSession) : Tran
             clauses.add("i.account_uuid IN (${inClause(filter.accounts.size)})")
             args.addAll(filter.accounts.map { it.uuidCode() })
         }
+        filter.amount?.let { amount ->
+            amount.min?.let { clauses.add("i.money >= ?"); args.add(it.value) }
+            amount.max?.let { clauses.add("i.money <= ?"); args.add(it.value) }
+        }
         filter.deleted?.let { clauses.add("t.deleted = ?"); args.add(if (it) 1 else 0) }
         filter.descriptionLike?.let { clauses.add("t.description LIKE ?"); args.add(it) }
         filter.flag?.let { clauses.add("t.flag = ?"); args.add(if (it) 1 else 0) }
+        filter.currency?.let {
+            clauses.add("i.account_uuid IN (SELECT uuid FROM account WHERE currency_uuid = ?)")
+            args.add(it.uuidCode())
+        }
         val where = if (clauses.isEmpty()) "" else "WHERE " + clauses.joinToString(" AND ")
         return where to args.toTypedArray()
     }
 
-    private fun assembleTransactions(joined: List<JoinedRow>): List<TransactionContent> {
+    private fun assembleTransactions(joined: List<JoinedRow>): List<TransactionRecord> {
         val byUuid = LinkedHashMap<String, MutableList<JoinedRow>>()
         joined.forEach { byUuid.getOrPut(it.txUuid) { mutableListOf() }.add(it) }
         return byUuid.values.map { rowsForTx ->
             val head = rowsForTx.first()
-            TransactionContent(
-                Uuid(head.txUuid),
-                Instant.fromEpochMilliseconds(head.date),
-                head.txDescription,
-                rowsForTx.sortedBy { it.no }.map { r ->
-                    su.nepom.budget.event.TransactionContentItem(
-                        AccountId(Uuid(r.accountUuid)),
-                        RawMoney(r.money),
-                        r.itemDescription,
-                        r.itemFlag,
-                        r.reservedUntil?.let { LocalDate.parse(it) },
-                    )
-                },
-                head.txFlag,
-                head.txDeleted,
+            TransactionRecord(
+                TransactionContent(
+                    Uuid(head.txUuid),
+                    Instant.fromEpochMilliseconds(head.date),
+                    head.txDescription,
+                    rowsForTx.sortedBy { it.no }.map { r ->
+                        TransactionContentItem(
+                            AccountId(Uuid(r.accountUuid)),
+                            RawMoney(r.money),
+                            r.itemDescription,
+                            r.itemFlag,
+                            r.reservedUntil?.let { LocalDate.parse(it) },
+                        )
+                    },
+                    head.txFlag,
+                    head.txDeleted,
+                ),
+                Instant.fromEpochMilliseconds(head.modifiedAt),
+                head.modifiedBy,
             )
         }
     }
@@ -322,12 +401,14 @@ internal class AndroidTransactionDao(private val session: AndroidSession) : Tran
         txDescription = getString(2),
         txFlag = getInt(3) != 0,
         txDeleted = getInt(4) != 0,
-        accountUuid = getString(5),
-        money = getLong(6),
-        itemDescription = getString(7),
-        itemFlag = getInt(8) != 0,
-        reservedUntil = if (isNull(9)) null else getString(9),
-        no = getInt(10),
+        modifiedAt = getLong(5),
+        modifiedBy = getString(6),
+        accountUuid = getString(7),
+        money = getLong(8),
+        itemDescription = getString(9),
+        itemFlag = getInt(10) != 0,
+        reservedUntil = if (isNull(11)) null else getString(11),
+        no = getInt(12),
     )
 
     private class JoinedRow(
@@ -336,6 +417,8 @@ internal class AndroidTransactionDao(private val session: AndroidSession) : Tran
         val txDescription: String,
         val txFlag: Boolean,
         val txDeleted: Boolean,
+        val modifiedAt: Long,
+        val modifiedBy: String,
         val accountUuid: String,
         val money: Long,
         val itemDescription: String,

@@ -10,7 +10,7 @@ import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.Uuid
 
 internal class AndroidSimpleObjectDao<T : ActualVersionContent>(
-    private val session: AndroidSession,
+    override val session: AndroidSession,
     private val kind: ObjectKind,
 ) : SimpleObjectDao<T> {
     private val dao get() = session.room.simpleObjects()

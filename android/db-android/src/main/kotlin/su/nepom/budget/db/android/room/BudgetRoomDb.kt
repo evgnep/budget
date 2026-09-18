@@ -8,6 +8,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
 
 @Database(
     entities = [
@@ -32,6 +33,13 @@ internal abstract class BudgetRoomDb : RoomDatabase() {
     abstract fun properties(): PropertyRoomDao
     abstract fun simpleObjects(): SimpleObjectRoomDao
 }
+
+/**
+ * One entry per schema change: bump `version` above and add a `Migration(old, new)` here
+ * with the matching `ALTER TABLE` / etc. Without this, Room crashes on open for anyone who
+ * already has a DB file from a previous schema version (see AndroidDatabase.kt).
+ */
+internal val MIGRATIONS: Array<Migration> = arrayOf()
 
 @Dao
 internal interface CurrencyRoomDao {
@@ -61,6 +69,9 @@ internal interface AccountRoomDao {
 
     @Query("SELECT tags FROM account")
     fun allTags(): List<String>
+
+    @Query("SELECT * FROM account WHERE currency_uuid = :currencyUuid AND pair_currency = :pairCurrencyUuid")
+    fun byCurrencyAndPair(currencyUuid: String, pairCurrencyUuid: String): List<AccountRow>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun upsert(row: AccountRow)
