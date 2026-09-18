@@ -1,7 +1,7 @@
 [libraries]
 android-core-ktx = { module = "androidx.core:core-ktx", version = "1.13.1" }
 android-activity-compose = { module = "androidx.activity:activity-compose", version = "1.9.3" }
-android-compose-bom = { module = "androidx.compose:compose-bom", version = "2024.12.01" }
+android-compose-bom = { module = "androidx.compose:compose-bom", version = "2026.08.00" }
 android-compose-ui = { module = "androidx.compose.ui:ui" }
 android-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 android-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
@@ -72,7 +72,8 @@ android-library = { id = "com.android.library" }
 kotlin-android = { id = "org.jetbrains.kotlin.android" }
 kotlin-kapt = { id = "org.jetbrains.kotlin.kapt" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose" }
+ksp = { id = "com.google.devtools.ksp", version = "2.3.12" }
 moduleplugin = { id = "org.javamodularity.moduleplugin", version = "1.8.12" }
-javafxplugin = { id = "org.openjfx.javafxplugin", version = "0.0.13" }
+javafxplugin = { id = "org.openjfx.javafxplugin", version = "0.1.0" }
 jlink = { id = "org.beryx.jlink", version = "3.1.1" }
-runtime = { id = "org.beryx.runtime", version = "1.13.1" }
+runtime = { id = "org.beryx.runtime", version = "2.0.1" }

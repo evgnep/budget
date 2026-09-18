@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.kapt)
+    alias(libs.plugins.ksp)
     kotlin("plugin.serialization")
 }
 
@@ -33,10 +32,7 @@ android {
 dependencies {
     implementation(project(":common"))
     implementation(libs.room.runtime)
-    kapt(libs.room.compiler)
-    // Room 2.8.x compiler bundles kotlin-metadata-jvm 2.3.x, which rejects Kotlin 2.4.0 class
-    // metadata. Pull the matching version onto the annotation-processor classpath.
-    kapt("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
+    ksp(libs.room.compiler)
 
     implementation(libs.kotlin.coroutines)
     implementation(libs.kotlin.datetime)
