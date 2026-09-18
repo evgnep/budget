@@ -6,6 +6,9 @@ android-compose-ui = { module = "androidx.compose.ui:ui" }
 android-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 android-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 android-compose-material3 = { module = "androidx.compose.material3:material3" }
+android-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
+android-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.8.7" }
+android-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version = "2.8.7" }
 
 atlantafx-base = { module = "io.github.mkpaz:atlantafx-base", version = "2.0.1" }
 

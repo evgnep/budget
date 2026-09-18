@@ -6,19 +6,29 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import su.nepom.budget.db.android.createAndroidDatabase
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+
+private sealed interface Screen {
+    data object Main : Screen
+    data object Settings : Screen
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        lifecycleScope.launch(Dispatchers.IO) { createAndroidDatabase(this@MainActivity) }
         setContent {
             MaterialTheme {
-                Surface {}
+                Surface {
+                    var screen by remember { mutableStateOf<Screen>(Screen.Main) }
+                    when (screen) {
+                        Screen.Main -> MainScreen(onSettingsClick = { screen = Screen.Settings })
+                        Screen.Settings -> SettingsScreen(onBack = { screen = Screen.Main })
+                    }
+                }
             }
         }
     }
