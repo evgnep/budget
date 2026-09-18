@@ -45,9 +45,7 @@ dependencies {
     implementation(libs.android.compose.ui.tooling.preview)
     implementation(libs.android.compose.material3)
     implementation(libs.kotlin.coroutines)
-    implementation(libs.kotlin.datetime)
     implementation(project(":common"))
-    implementation(project(":events"))
     implementation(project(":android:db-android"))
     // slf4j binding for kotlin-logging at runtime (writes to logcat via System.err).
     runtimeOnly("org.slf4j:slf4j-simple:2.0.16")
