@@ -6,7 +6,6 @@ import android.provider.DocumentsContract
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,11 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,17 +33,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import su.nepom.budget.android.ui.util.collectAsMutableStateWithLifecycle
+import su.nepom.budget.android.model.SettingsState
+import su.nepom.budget.android.model.SettingsViewModel
+import su.nepom.budget.android.model.rememberSettingsState
+import su.nepom.budget.android.util.borderError
+import su.nepom.budget.android.util.colorError
+import su.nepom.budget.android.util.supportingTextError
 import su.nepom.budget.model.Place
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -63,43 +60,25 @@ private fun treeUriToPath(uri: Uri): Path? {
     return Paths.get(Environment.getExternalStorageDirectory().absolutePath, relativePath)
 }
 
-private class SettingsState(
-    val name: MutableState<String>,
-    val place: MutableState<Place>,
-    val eventsFolder: MutableState<Path>,
-    private val viewModel: SettingsViewModel,
-) {
-    fun save() {
-        viewModel.saveCreatorName(name.value)
-        viewModel.savePlace(place.value)
-        viewModel.saveEventsFolder(eventsFolder.value)
-    }
-}
-
-@Composable
-private fun rememberSettingsState(viewModel: SettingsViewModel = viewModel()) = SettingsState(
-    name = viewModel.creatorName.collectAsMutableStateWithLifecycle(),
-    place = viewModel.place.collectAsMutableStateWithLifecycle(),
-    eventsFolder = viewModel.eventsFolder.collectAsMutableStateWithLifecycle(),
-    viewModel = viewModel,
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Preview
-fun SettingsScreen(onBack: () -> Unit = {}) {
-    BackHandler(onBack = onBack)
+fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel()) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
     val settingsState = rememberSettingsState()
+    // Настройки нельзя отменить, если они были невалидны уже при открытии формы.
+    val canCancel = remember { settingsState.isValid() }
+    BackHandler(enabled = canCancel, onBack = onBack)
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Настройки") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                    if (canCancel) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                        }
                     }
                 },
             )
@@ -112,14 +91,17 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                         .padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    TextButton(onClick = onBack, modifier = Modifier.weight(1f)) {
-                        Text("Отмена")
+                    if (canCancel) {
+                        TextButton(onClick = onBack, modifier = Modifier.weight(1f)) {
+                            Text("Отмена")
+                        }
                     }
                     Button(
                         onClick = {
-                            settingsState.save()
+                            viewModel.save(settingsState)
                             onBack()
                         },
+                        enabled = settingsState.isValid(),
                         modifier = Modifier.weight(1f),
                     ) {
                         Text("Сохранить")
@@ -155,35 +137,8 @@ private fun GeneralTab(settingsState: SettingsState) {
         }
     }
 
+    val folderError = settingsState.eventsFolderError
     Column(modifier = Modifier.padding(16.dp)) {
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3CD))) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Warning, contentDescription = null, tint = Color(0xFF856404))
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(
-                        "Нет доступа к папке Syncthing",
-                        color = Color(0xFF856404),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                }
-                Spacer(modifier = Modifier.size(4.dp))
-                Text(
-                    "Приложению нужен доступ ко всем файлам устройства, чтобы читать и писать в папку, которую синхронизирует Syncthing.",
-                    color = Color(0xFF856404),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(modifier = Modifier.size(12.dp))
-                Button(
-                    onClick = {},
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC107)),
-                ) {
-                    Text("Предоставить доступ", color = Color(0xFF3A2E00))
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.size(24.dp))
         Text("СИНХРОНИЗАЦИЯ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.size(8.dp))
         Text("Папка с событиями (Syncthing)", style = MaterialTheme.typography.bodyMedium)
@@ -191,7 +146,10 @@ private fun GeneralTab(settingsState: SettingsState) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                .borderError(
+                    folderError,
+                    shape = RoundedCornerShape(8.dp),
+                )
                 .clickable { folderPickerLauncher.launch(null) }
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -207,32 +165,36 @@ private fun GeneralTab(settingsState: SettingsState) {
         }
         Spacer(modifier = Modifier.size(4.dp))
         Text(
-            "Укажите папку, которую уже настроили как общую в Syncthing на этом устройстве. Приложение только читает и пишет файлы туда - саму синхронизацию между устройствами делает Syncthing.",
+            folderError ?:
+                "Укажите папку, которую уже настроили как общую в Syncthing на этом устройстве. Приложение только читает и пишет файлы туда - саму синхронизацию между устройствами делает Syncthing.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = colorError(folderError, MaterialTheme.colorScheme.onSurfaceVariant),
         )
 
         Spacer(modifier = Modifier.size(24.dp))
         Text("ПРОФИЛЬ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.size(8.dp))
+        val nameError = settingsState.nameError
         OutlinedTextField(
             value = settingsState.name.value,
-            onValueChange = { settingsState.name.value = it },
+            onValueChange = { settingsState.name.value = it.trim() },
             label = { Text("Ваше имя") },
+            isError = nameError != null,
+            supportingText = supportingTextError(nameError),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.size(12.dp))
+        val placeError = settingsState.placeError
         OutlinedTextField(
             value = settingsState.place.value.code,
-            onValueChange = { settingsState.place.value = Place(it) },
+            onValueChange = { settingsState.place.value = Place(it.trim()) },
             label = { Text("Текущее место") },
+            isError = placeError != null,
+            supportingText = {
+                Text(placeError
+                    ?: "Латинские буквы и цифры - используется, чтобы отличать это устройство от других при синхронизации")
+            },
             modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(modifier = Modifier.size(4.dp))
-        Text(
-            "Латинские буквы и цифры - используется, чтобы отличать это устройство от других при синхронизации.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

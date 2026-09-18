@@ -1,69 +1,44 @@
 package su.nepom.budget.android.ui
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import su.nepom.budget.android.model.SettingsViewModel
+import su.nepom.budget.android.model.rememberSettingsState
 
-private data class BottomTab(val label: String, val icon: ImageVector)
+private sealed interface Screen {
+    data object Dashboards : Screen
+    data object Settings : Screen
+}
 
-private val bottomTabs = listOf(
-    BottomTab("Дашборд", Icons.Filled.Home),
-    BottomTab("Счета", Icons.AutoMirrored.Filled.List),
-    BottomTab("Операции", Icons.Filled.Menu),
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(onSettingsClick: () -> Unit) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+fun MainScreen() {
+    MaterialTheme {
+        Surface {
+            var screen by remember { mutableStateOf<Screen>(Screen.Dashboards) }
+            ActivateSettingsScreenIfInvalidSettings { screen = Screen.Settings }
+            when (screen) {
+                Screen.Dashboards -> DashboardsScreen(
+                    onSettingsClick = { screen = Screen.Settings })
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Бюджет") },
-                actions = {
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Обновить")
-                    }
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Настройки")
-                    }
-                },
-            )
-        },
-        bottomBar = {
-            NavigationBar {
-                bottomTabs.forEachIndexed { index, tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) },
-                    )
-                }
+                Screen.Settings -> SettingsScreen(onBack = { screen = Screen.Dashboards })
             }
-        },
-    ) { padding ->
-        Surface(modifier = Modifier.padding(padding)) {}
+        }
+    }
+}
+
+@Composable
+private fun ActivateSettingsScreenIfInvalidSettings(activate: () -> Unit) {
+    val ready by viewModel<SettingsViewModel>().ready.collectAsStateWithLifecycle()
+    val settingsState = rememberSettingsState()
+    LaunchedEffect(ready) {
+        if (ready && !settingsState.isValid()) activate()
     }
 }

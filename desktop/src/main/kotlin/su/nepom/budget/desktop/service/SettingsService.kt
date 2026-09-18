@@ -7,8 +7,7 @@ import su.nepom.budget.desktop.util.CheckError
 import su.nepom.budget.desktop.util.CheckOk
 import su.nepom.budget.desktop.util.db.CheckableDatabaseStringProperty
 import su.nepom.budget.model.Place
-
-private val placePattern = Regex("[A-Za-z0-9]{3,20}")
+import su.nepom.budget.model.userValidationError
 
 @Singleton
 class SettingsService @Inject constructor(
@@ -16,12 +15,11 @@ class SettingsService @Inject constructor(
 ) {
     val creator =
         CheckableDatabaseStringProperty("creator", dbService.sessionProperty, "Имя пользователя не задано") {
-            if (it.isBlank()) CheckError("Имя пользователя не может быть пустым") else CheckOk
+            userValidationError(it)?.let { e -> CheckError(e) } ?: CheckOk
         }
 
     val place = CheckableDatabaseStringProperty("place", dbService.sessionProperty, "Название места не задано") {
-        if (!placePattern.matches(it)) CheckError("Название места должно быть от 3 до 20 латинских символов и цифр")
-        else CheckOk
+        Place(it).validationError?.let { e -> CheckError(e) } ?: CheckOk
     }
 
     init {
