@@ -23,6 +23,8 @@ plugins {
 include(
     "access-ingester",
     "android:bank-notifications-reader",
+    "android:budget",
+    "android:db-android",
     "common",
     "db-sqlite",
     "desktop",
