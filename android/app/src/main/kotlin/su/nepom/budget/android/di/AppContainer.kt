@@ -1,4 +1,4 @@
-package su.nepom.budget.android
+package su.nepom.budget.android.di
 
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope

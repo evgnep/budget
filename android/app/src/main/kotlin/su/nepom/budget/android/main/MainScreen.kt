@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import su.nepom.budget.android.containerAsStateWithLifecycle
 import su.nepom.budget.android.dashboard.DashboardsScreen
+import su.nepom.budget.android.di.AppContainer
 import su.nepom.budget.android.settings.SettingsScreen
 
 private sealed interface Screen {
@@ -25,15 +26,10 @@ private sealed interface Screen {
 }
 
 @Composable
-fun MainScreen(
-  containerReady: Boolean = containerAsStateWithLifecycle != null,
-  settingsValid: Boolean =
-    containerAsStateWithLifecycle?.mainSettingsRepository?.settings?.isValid == true
-
-) {
+fun MainScreen(container: AppContainer? = containerAsStateWithLifecycle) {
   MaterialTheme {
     Surface {
-      if (!containerReady) {
+      if (container == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           CircularProgressIndicator(
             modifier = Modifier.size(160.dp),
@@ -42,12 +38,15 @@ fun MainScreen(
         }
       } else {
         var screen by remember { mutableStateOf<Screen>(Screen.Dashboards) }
-        if (!settingsValid) screen = Screen.Settings
+        if (!container.mainSettingsRepository.settings.isValid) screen = Screen.Settings
         when (screen) {
           Screen.Dashboards -> DashboardsScreen(
             onSettingsClick = { screen = Screen.Settings })
 
-          Screen.Settings -> SettingsScreen(onBack = { screen = Screen.Dashboards })
+          Screen.Settings -> SettingsScreen(
+            container = container,
+            onBack = { screen = Screen.Dashboards },
+          )
         }
       }
     }
@@ -57,8 +56,5 @@ fun MainScreen(
 @Preview
 @Composable
 private fun MainScreenPreview() {
-  MainScreen(
-    containerReady = true,
-    settingsValid = true
-  )
+  MainScreen(container = null)
 }

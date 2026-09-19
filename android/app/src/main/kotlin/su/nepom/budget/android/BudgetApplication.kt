@@ -1,12 +1,11 @@
 package su.nepom.budget.android
 
-import android.annotation.SuppressLint
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
+import su.nepom.budget.android.di.AppContainer
 
 class BudgetApplication : Application() {
 
@@ -18,21 +17,10 @@ class BudgetApplication : Application() {
   }
 }
 
-val AndroidViewModel.application: BudgetApplication get() = getApplication()
-
-val AndroidViewModel.container: AppContainer
-  get() = requireNotNull(application.container.value) {
-    "AppContainer is not ready, you should check it before using container in models"
-  }
-
-val application: BudgetApplication @Composable get() =
+private val application: BudgetApplication @Composable get() =
   (LocalContext.current as MainActivity).application as BudgetApplication
 
+// Root of the composition reads the container here and passes it down as a parameter;
+// nothing further down the tree should reach for it ambiently.
 val containerAsStateWithLifecycle: AppContainer?
   @Composable get() = application.container.collectAsStateWithLifecycle().value
-
-val container: AppContainer
-  @SuppressLint("StateFlowValueCalledInComposition") @Composable get() =
-    requireNotNull(application.container.value) {
-      "AppContainer is not ready, you should check it before using container in Composable"
-    }
