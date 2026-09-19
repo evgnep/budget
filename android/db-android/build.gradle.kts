@@ -1,51 +1,51 @@
 plugins {
-    alias(libs.plugins.android.library)
-    alias(libs.plugins.ksp)
-    kotlin("plugin.serialization")
+  alias(libs.plugins.android.library)
+  alias(libs.plugins.ksp)
+  kotlin("plugin.serialization")
 }
 
 android {
-    namespace = "su.nepom.budget.db.android"
-    compileSdk = 37
+  namespace = "su.nepom.budget.db.android"
+  compileSdk = 37
 
-    defaultConfig {
-        minSdk = 26
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
+  defaultConfig {
+    minSdk = 26
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+  }
 
-    kotlin {
-        jvmToolchain(libs.versions.jdk.get().toInt())
-    }
+  kotlin {
+    jvmToolchain(libs.versions.jdk.get().toInt())
+  }
 
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
-        }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
     }
+  }
 }
 
 dependencies {
-    implementation(project(":common"))
-    implementation(libs.room.runtime)
-    ksp(libs.room.compiler)
+  implementation(project(":common"))
+  implementation(libs.room.runtime)
+  ksp(libs.room.compiler)
 
-    implementation(libs.kotlin.coroutines)
-    implementation(libs.kotlin.datetime)
-    implementation(libs.kotlin.serialization.json)
-    implementation(libs.logging.kotlin)
-    // kotlin-logging-jvm does not pull slf4j-api itself; the desktop gets it via logback.
-    implementation("org.slf4j:slf4j-api:2.0.16")
+  implementation(libs.kotlin.coroutines)
+  implementation(libs.kotlin.datetime)
+  implementation(libs.kotlin.serialization.json)
+  implementation(libs.logging.kotlin)
+  // kotlin-logging-jvm does not pull slf4j-api itself; the desktop gets it via logback.
+  implementation("org.slf4j:slf4j-api:2.0.16")
 
-    testImplementation(libs.test.assertj)
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    testImplementation("androidx.test:core:1.6.1")
-    testImplementation(libs.kotlin.coroutines)
-    testImplementation("org.slf4j:slf4j-api:2.0.16")
-    testRuntimeOnly("org.slf4j:slf4j-nop:2.0.16")
+  testImplementation(libs.test.assertj)
+  testImplementation("junit:junit:4.13.2")
+  testImplementation("org.robolectric:robolectric:4.14.1")
+  testImplementation("androidx.test:core:1.6.1")
+  testImplementation(libs.kotlin.coroutines)
+  testImplementation("org.slf4j:slf4j-api:2.0.16")
+  testRuntimeOnly("org.slf4j:slf4j-nop:2.0.16")
 }

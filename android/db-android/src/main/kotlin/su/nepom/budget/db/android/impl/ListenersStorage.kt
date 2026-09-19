@@ -6,19 +6,19 @@ import su.nepom.budget.db.DbListener
 import java.util.concurrent.CopyOnWriteArrayList
 
 internal class ListenersStorage {
-    private val listenersHolder = CopyOnWriteArrayList<ListenerInfo>()
+  private val listenersHolder = CopyOnWriteArrayList<ListenerInfo>()
 
-    val listeners: List<ListenerInfo> get() = listenersHolder
+  val listeners: List<ListenerInfo> get() = listenersHolder
 
-    fun addSubscribe(kinds: Set<SubscribeKind>, listener: DbListener): Subscription {
-        val info = ListenerInfo(kinds, listener)
-        listenersHolder.add(info)
-        return object : Subscription {
-            override fun close() {
-                listenersHolder.removeIf { it === info }
-            }
-        }
+  fun addSubscribe(kinds: Set<SubscribeKind>, listener: DbListener): Subscription {
+    val info = ListenerInfo(kinds, listener)
+    listenersHolder.add(info)
+    return object : Subscription {
+      override fun close() {
+        listenersHolder.removeIf { it === info }
+      }
     }
+  }
 
-    data class ListenerInfo(val kinds: Set<SubscribeKind>, val listener: DbListener)
+  data class ListenerInfo(val kinds: Set<SubscribeKind>, val listener: DbListener)
 }

@@ -2,7 +2,6 @@ package su.nepom.budget.db.android.room
 
 import androidx.room.Dao
 import androidx.room.Database
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -11,27 +10,27 @@ import androidx.room.Update
 import androidx.room.migration.Migration
 
 @Database(
-    entities = [
-        CurrencyRow::class,
-        AccountRow::class,
-        AccountRestRow::class,
-        TransactionRow::class,
-        TransactionItemRow::class,
-        EventRow::class,
-        PropertyRow::class,
-        SimpleObjectRow::class,
-    ],
-    version = 1,
-    exportSchema = false,
+  entities = [
+    CurrencyRow::class,
+    AccountRow::class,
+    AccountRestRow::class,
+    TransactionRow::class,
+    TransactionItemRow::class,
+    EventRow::class,
+    PropertyRow::class,
+    SimpleObjectRow::class,
+  ],
+  version = 1,
+  exportSchema = false,
 )
 internal abstract class BudgetRoomDb : RoomDatabase() {
-    abstract fun currencies(): CurrencyRoomDao
-    abstract fun accounts(): AccountRoomDao
-    abstract fun accountRests(): AccountRestRoomDao
-    abstract fun transactions(): TransactionRoomDao
-    abstract fun events(): EventRoomDao
-    abstract fun properties(): PropertyRoomDao
-    abstract fun simpleObjects(): SimpleObjectRoomDao
+  abstract fun currencies(): CurrencyRoomDao
+  abstract fun accounts(): AccountRoomDao
+  abstract fun accountRests(): AccountRestRoomDao
+  abstract fun transactions(): TransactionRoomDao
+  abstract fun events(): EventRoomDao
+  abstract fun properties(): PropertyRoomDao
+  abstract fun simpleObjects(): SimpleObjectRoomDao
 }
 
 /**
@@ -43,128 +42,128 @@ internal val MIGRATIONS: Array<Migration> = arrayOf()
 
 @Dao
 internal interface CurrencyRoomDao {
-    @Query("SELECT * FROM currency")
-    fun getAll(): List<CurrencyRow>
+  @Query("SELECT * FROM currency")
+  fun getAll(): List<CurrencyRow>
 
-    @Query("SELECT * FROM currency WHERE uuid = :uuid")
-    fun getById(uuid: String): CurrencyRow?
+  @Query("SELECT * FROM currency WHERE uuid = :uuid")
+  fun getById(uuid: String): CurrencyRow?
 
-    @Query("SELECT count(*) FROM currency")
-    fun count(): Int
+  @Query("SELECT count(*) FROM currency")
+  fun count(): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun upsert(row: CurrencyRow)
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  fun upsert(row: CurrencyRow)
 }
 
 @Dao
 internal interface AccountRoomDao {
-    @Query("SELECT * FROM account")
-    fun getAll(): List<AccountRow>
+  @Query("SELECT * FROM account")
+  fun getAll(): List<AccountRow>
 
-    @Query("SELECT * FROM account WHERE uuid = :uuid")
-    fun getById(uuid: String): AccountRow?
+  @Query("SELECT * FROM account WHERE uuid = :uuid")
+  fun getById(uuid: String): AccountRow?
 
-    @Query("SELECT count(*) FROM account")
-    fun count(): Int
+  @Query("SELECT count(*) FROM account")
+  fun count(): Int
 
-    @Query("SELECT tags FROM account")
-    fun allTags(): List<String>
+  @Query("SELECT tags FROM account")
+  fun allTags(): List<String>
 
-    @Query("SELECT * FROM account WHERE currency_uuid = :currencyUuid AND pair_currency = :pairCurrencyUuid")
-    fun byCurrencyAndPair(currencyUuid: String, pairCurrencyUuid: String): List<AccountRow>
+  @Query("SELECT * FROM account WHERE currency_uuid = :currencyUuid AND pair_currency = :pairCurrencyUuid")
+  fun byCurrencyAndPair(currencyUuid: String, pairCurrencyUuid: String): List<AccountRow>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun upsert(row: AccountRow)
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  fun upsert(row: AccountRow)
 }
 
 @Dao
 internal interface AccountRestRoomDao {
-    @Query("SELECT * FROM account_rest")
-    fun getAll(): List<AccountRestRow>
+  @Query("SELECT * FROM account_rest")
+  fun getAll(): List<AccountRestRow>
 
-    @Query("SELECT * FROM account_rest WHERE uuid IN (:uuids)")
-    fun getByIds(uuids: Collection<String>): List<AccountRestRow>
+  @Query("SELECT * FROM account_rest WHERE uuid IN (:uuids)")
+  fun getByIds(uuids: Collection<String>): List<AccountRestRow>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun upsert(row: AccountRestRow)
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  fun upsert(row: AccountRestRow)
 
-    @Query("DELETE FROM account_rest")
-    fun clear()
+  @Query("DELETE FROM account_rest")
+  fun clear()
 }
 
 @Dao
 internal interface TransactionRoomDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(row: TransactionRow)
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  fun insert(row: TransactionRow)
 
-    @Query("DELETE FROM `transaction` WHERE uuid = :uuid")
-    fun deleteById(uuid: String)
+  @Query("DELETE FROM `transaction` WHERE uuid = :uuid")
+  fun deleteById(uuid: String)
 
-    @Query("SELECT count(*) FROM `transaction`")
-    fun count(): Int
+  @Query("SELECT count(*) FROM `transaction`")
+  fun count(): Int
 
-    @Insert
-    fun insertItems(rows: List<TransactionItemRow>)
+  @Insert
+  fun insertItems(rows: List<TransactionItemRow>)
 
-    @Query("DELETE FROM transaction_item WHERE transaction_uuid = :uuid")
-    fun deleteItemsByTransaction(uuid: String)
+  @Query("DELETE FROM transaction_item WHERE transaction_uuid = :uuid")
+  fun deleteItemsByTransaction(uuid: String)
 }
 
 @Dao
 internal interface EventRoomDao {
-    @Insert
-    fun insert(row: EventRow): Long
+  @Insert
+  fun insert(row: EventRow): Long
 
-    @Update
-    fun update(row: EventRow)
+  @Update
+  fun update(row: EventRow)
 
-    @Query("SELECT * FROM event ORDER BY id")
-    fun getAll(): List<EventRow>
+  @Query("SELECT * FROM event ORDER BY id")
+  fun getAll(): List<EventRow>
 
-    @Query("SELECT * FROM event WHERE source = :source AND no IS NULL ORDER BY id")
-    fun localWithoutNo(source: String): List<EventRow>
+  @Query("SELECT * FROM event WHERE source = :source AND no IS NULL ORDER BY id")
+  fun localWithoutNo(source: String): List<EventRow>
 
-    @Query("SELECT source, max(no) as maxNo FROM event WHERE no IS NOT NULL GROUP BY source")
-    fun lastCoords(): List<SourceMaxNo>
+  @Query("SELECT source, max(no) as maxNo FROM event WHERE no IS NOT NULL GROUP BY source")
+  fun lastCoords(): List<SourceMaxNo>
 
-    @Query("SELECT * FROM event WHERE object_uuid = :uuid AND object_kind = :kind ORDER BY id DESC LIMIT 1")
-    fun lastForObject(uuid: String, kind: String): EventRow?
+  @Query("SELECT * FROM event WHERE object_uuid = :uuid AND object_kind = :kind ORDER BY id DESC LIMIT 1")
+  fun lastForObject(uuid: String, kind: String): EventRow?
 
-    @Query("SELECT * FROM event WHERE object_uuid = :uuid AND object_kind = :kind ORDER BY id DESC")
-    fun forObject(uuid: String, kind: String): List<EventRow>
+  @Query("SELECT * FROM event WHERE object_uuid = :uuid AND object_kind = :kind ORDER BY id DESC")
+  fun forObject(uuid: String, kind: String): List<EventRow>
 
-    @Query("SELECT * FROM event WHERE source = :source AND no >= :from AND no <= :to ORDER BY id")
-    fun forSourceRange(source: String, from: Int, to: Int): List<EventRow>
+  @Query("SELECT * FROM event WHERE source = :source AND no >= :from AND no <= :to ORDER BY id")
+  fun forSourceRange(source: String, from: Int, to: Int): List<EventRow>
 }
 
 internal data class SourceMaxNo(val source: String, val maxNo: Int?)
 
 @Dao
 internal interface PropertyRoomDao {
-    @Query("SELECT value FROM property WHERE key = :key")
-    fun get(key: String): String?
+  @Query("SELECT value FROM property WHERE key = :key")
+  fun get(key: String): String?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun upsert(row: PropertyRow)
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  fun upsert(row: PropertyRow)
 
-    @Query("DELETE FROM property WHERE key = :key")
-    fun delete(key: String)
+  @Query("DELETE FROM property WHERE key = :key")
+  fun delete(key: String)
 }
 
 @Dao
 internal interface SimpleObjectRoomDao {
-    @Query("SELECT * FROM simple_object WHERE kind = :kind")
-    fun getAllOfKind(kind: String): List<SimpleObjectRow>
+  @Query("SELECT * FROM simple_object WHERE kind = :kind")
+  fun getAllOfKind(kind: String): List<SimpleObjectRow>
 
-    @Query("SELECT * FROM simple_object WHERE kind = :kind AND hidden = 0")
-    fun getVisibleOfKind(kind: String): List<SimpleObjectRow>
+  @Query("SELECT * FROM simple_object WHERE kind = :kind AND hidden = 0")
+  fun getVisibleOfKind(kind: String): List<SimpleObjectRow>
 
-    @Query("SELECT * FROM simple_object WHERE kind = :kind AND uuid = :uuid")
-    fun getById(kind: String, uuid: String): SimpleObjectRow?
+  @Query("SELECT * FROM simple_object WHERE kind = :kind AND uuid = :uuid")
+  fun getById(kind: String, uuid: String): SimpleObjectRow?
 
-    @Query("SELECT count(*) FROM simple_object WHERE kind = :kind")
-    fun countOfKind(kind: String): Int
+  @Query("SELECT count(*) FROM simple_object WHERE kind = :kind")
+  fun countOfKind(kind: String): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun upsert(row: SimpleObjectRow)
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  fun upsert(row: SimpleObjectRow)
 }

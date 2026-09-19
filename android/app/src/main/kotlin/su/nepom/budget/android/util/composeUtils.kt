@@ -15,27 +15,27 @@ import kotlin.coroutines.EmptyCoroutineContext
 // Editable local copy of a StateFlow value, resynced when the flow emits a new value.
 @Composable
 fun <T> StateFlow<T>.collectAsMutableStateWithLifecycle(): MutableState<T> {
-    val saved by collectAsStateWithLifecycle()
-    return remember(saved) { mutableStateOf(saved) }
+  val saved by collectAsStateWithLifecycle()
+  return remember(saved) { mutableStateOf(saved) }
 }
 
 private object UnitApplier : Applier<Unit> {
-    override val current: Unit = Unit
-    override fun down(node: Unit) {}
-    override fun up() {}
-    override fun insertTopDown(index: Int, instance: Unit) {}
-    override fun insertBottomUp(index: Int, instance: Unit) {}
-    override fun remove(index: Int, count: Int) {}
-    override fun move(from: Int, to: Int, count: Int) {}
-    override fun clear() {}
+  override val current: Unit = Unit
+  override fun down(node: Unit) {}
+  override fun up() {}
+  override fun insertTopDown(index: Int, instance: Unit) {}
+  override fun insertBottomUp(index: Int, instance: Unit) {}
+  override fun remove(index: Int, count: Int) {}
+  override fun move(from: Int, to: Int, count: Int) {}
+  override fun clear() {}
 }
 
-fun <T: Any> runComposable(content: @Composable () -> T): T {
-    lateinit var res: T
-    val recomposer = Recomposer(EmptyCoroutineContext)
-    val composition = Composition(UnitApplier, recomposer)
-    composition.setContent({
-        res = content()
-    })
-    return res
+fun <T : Any> runComposable(content: @Composable () -> T): T {
+  lateinit var res: T
+  val recomposer = Recomposer(EmptyCoroutineContext)
+  val composition = Composition(UnitApplier, recomposer)
+  composition.setContent({
+    res = content()
+  })
+  return res
 }

@@ -29,50 +29,50 @@ import kotlin.time.Duration.Companion.seconds
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 abstract class AndroidDbTestBase {
-    protected lateinit var db: Db
-    protected lateinit var session: Session
-    protected val received = mutableListOf<Event<*>>()
+  protected lateinit var db: Db
+  protected lateinit var session: Session
+  protected val received = mutableListOf<Event<*>>()
 
-    @Before
-    fun baseSetUp() {
-        Global.setCurrentUser("user")
-        Global.setCurrentPlace(Place("test"))
-        val ctx = ApplicationProvider.getApplicationContext<Context>()
-        val name = "test-${System.nanoTime()}.sqlite"
-        ctx.getDatabasePath(name).also { it.parentFile?.mkdirs(); it.delete() }
-        db = createAndroidDatabase(ctx, name, allowMainThreadQueries = true)
-        db.subscribe(Db.SubscribeKind.ALL) { received.addAll(it) }
-        session = db.createSession("test")
-    }
+  @Before
+  fun baseSetUp() {
+    Global.setCurrentUser("user")
+    Global.setCurrentPlace(Place("test"))
+    val ctx = ApplicationProvider.getApplicationContext<Context>()
+    val name = "test-${System.nanoTime()}.sqlite"
+    ctx.getDatabasePath(name).also { it.parentFile?.mkdirs(); it.delete() }
+    db = createAndroidDatabase(ctx, name, allowMainThreadQueries = true)
+    db.subscribe(Db.SubscribeKind.ALL) { received.addAll(it) }
+    session = db.createSession("test")
+  }
 
-    @After
-    fun baseTearDown() {
-        runCatching { session.close() }
-        runCatching { db.close() }
-    }
+  @After
+  fun baseTearDown() {
+    runCatching { session.close() }
+    runCatching { db.close() }
+  }
 
-    companion object {
-        val TIME_MOMENT: Instant = Instant.fromEpochSeconds(365L * 24 * 60 * 60 * 50)
+  companion object {
+    val TIME_MOMENT: Instant = Instant.fromEpochSeconds(365L * 24 * 60 * 60 * 50)
 
-        fun currency(code: String, name: String) =
-            CurrencyContent(CurrencyId(CurrencyCode(code)), name, 2, code, false)
+    fun currency(code: String, name: String) =
+      CurrencyContent(CurrencyId(CurrencyCode(code)), name, 2, code, false)
 
-        fun account(name: String, currency: CurrencyContent, kind: AccountKind = AccountKind.MONEY) =
-            AccountContent(AccountId(AccountCode(name)), name, "", currency.id, kind, setOf(), 4242)
+    fun account(name: String, currency: CurrencyContent, kind: AccountKind = AccountKind.MONEY) =
+      AccountContent(AccountId(AccountCode(name)), name, "", currency.id, kind, setOf(), 4242)
 
-        fun transaction(
-            vararg items: Pair<AccountContent, Int>,
-            description: String = "",
-            secondsDiff: Int = 0,
-            deleted: Boolean = false,
-            flag: Boolean = false,
-        ) = TransactionContent(
-            Uuid.generate(),
-            TIME_MOMENT + secondsDiff.seconds,
-            description,
-            items.map { (account, money) -> TransactionContentItem(account.id, RawMoney(money)) },
-            flag = flag,
-            deleted = deleted,
-        )
-    }
+    fun transaction(
+      vararg items: Pair<AccountContent, Int>,
+      description: String = "",
+      secondsDiff: Int = 0,
+      deleted: Boolean = false,
+      flag: Boolean = false,
+    ) = TransactionContent(
+      Uuid.generate(),
+      TIME_MOMENT + secondsDiff.seconds,
+      description,
+      items.map { (account, money) -> TransactionContentItem(account.id, RawMoney(money)) },
+      flag = flag,
+      deleted = deleted,
+    )
+  }
 }

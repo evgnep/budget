@@ -8,23 +8,23 @@ import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.model.Uuid
 
 internal class AndroidCurrencyDao(session: AndroidSession) :
-    AbstractAndroidCrudDao<CurrencyContent>(session), CurrencyDao {
+  AbstractAndroidCrudDao<CurrencyContent>(session), CurrencyDao {
 
-    private val dao get() = session.room.currencies()
+  private val dao get() = session.room.currencies()
 
-    override fun readAll(): List<CurrencyContent> = dao.getAll().map { it.toContent() }
+  override fun readAll(): List<CurrencyContent> = dao.getAll().map { it.toContent() }
 
-    override fun readById(id: Uuid): CurrencyContent? = dao.getById(id.id)?.toContent()
+  override fun readById(id: Uuid): CurrencyContent? = dao.getById(id.id)?.toContent()
 
-    override fun readCount(): Int = dao.count()
+  override fun readCount(): Int = dao.count()
 
-    override fun write(entity: CurrencyContent) = dao.upsert(entity.toRow())
+  override fun write(entity: CurrencyContent) = dao.upsert(entity.toRow())
 
-    override fun validateNew(new: CurrencyContent) {
-        require(new.digitsAfterPoint >= 0) { "Digits after point must be non-negative" }
-    }
+  override fun validateNew(new: CurrencyContent) {
+    require(new.digitsAfterPoint >= 0) { "Digits after point must be non-negative" }
+  }
 
-    override fun validateUpdate(old: CurrencyContent, new: CurrencyContent) {
-        require(new.digitsAfterPoint == old.digitsAfterPoint) { "You can't change digits after point" }
-    }
+  override fun validateUpdate(old: CurrencyContent, new: CurrencyContent) {
+    require(new.digitsAfterPoint == old.digitsAfterPoint) { "You can't change digits after point" }
+  }
 }

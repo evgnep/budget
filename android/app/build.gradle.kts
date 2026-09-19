@@ -1,55 +1,55 @@
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.compose)
+  alias(libs.plugins.android.application)
+  alias(libs.plugins.kotlin.compose)
 }
 
 android {
-    namespace = "su.nepom.budget.android"
-    compileSdk = 37
-    buildToolsVersion = "36.0.0"
+  namespace = "su.nepom.budget.android"
+  compileSdk = 37
+  buildToolsVersion = "36.0.0"
 
-    defaultConfig {
-        applicationId = "su.nepom.budget.android"
-        minSdk = 26
-        targetSdk = 37
-        versionCode = 1
-        versionName = rootProject.version.toString()
-    }
+  defaultConfig {
+    applicationId = "su.nepom.budget.android"
+    minSdk = 26
+    targetSdk = 37
+    versionCode = 1
+    versionName = rootProject.version.toString()
+  }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-        }
+  buildTypes {
+    release {
+      isMinifyEnabled = false
     }
+  }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+  }
 
-    kotlin {
-        jvmToolchain(libs.versions.jdk.get().toInt())
-    }
+  kotlin {
+    jvmToolchain(libs.versions.jdk.get().toInt())
+  }
 
-    buildFeatures {
-        compose = true
-    }
+  buildFeatures {
+    compose = true
+  }
 }
 
 dependencies {
-    implementation(libs.android.core.ktx)
-    implementation(libs.android.activity.compose)
-    implementation(platform(libs.android.compose.bom))
-    implementation(libs.android.compose.ui)
-    implementation(libs.android.compose.ui.tooling.preview)
-    implementation(libs.android.compose.material3)
-    implementation(libs.android.compose.material.icons.extended)
-    implementation(libs.android.lifecycle.viewmodel.compose)
-    implementation(libs.android.lifecycle.runtime.compose)
-    implementation(libs.kotlin.coroutines)
-    implementation(project(":common"))
-    implementation(project(":android:db-android"))
-    // slf4j binding for kotlin-logging at runtime (writes to logcat via System.err).
-    runtimeOnly("org.slf4j:slf4j-simple:2.0.16")
-    debugImplementation(libs.android.compose.ui.tooling)
+  implementation(libs.android.core.ktx)
+  implementation(libs.android.activity.compose)
+  implementation(platform(libs.android.compose.bom))
+  implementation(libs.android.compose.ui)
+  implementation(libs.android.compose.ui.tooling.preview)
+  implementation(libs.android.compose.material3)
+  implementation(libs.android.compose.material.icons.extended)
+  implementation(libs.android.lifecycle.viewmodel.compose)
+  implementation(libs.android.lifecycle.runtime.compose)
+  implementation(libs.kotlin.coroutines)
+  implementation(project(":common"))
+  implementation(project(":android:db-android"))
+  // slf4j binding for kotlin-logging at runtime (writes to logcat via System.err).
+  runtimeOnly("org.slf4j:slf4j-simple:2.0.16")
+  debugImplementation(libs.android.compose.ui.tooling)
 }
