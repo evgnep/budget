@@ -24,7 +24,6 @@ val appModule = module {
   )
 
   single { getKoin() }
-  //single { androidContext() }
   single { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
   // createdAtStart: the warm-up should begin as soon as Koin starts, not on first injection.
   singleOf(::AppReadiness) withOptions { createdAtStart() }

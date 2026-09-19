@@ -35,6 +35,12 @@ android {
     compose = true
     buildConfig = true
   }
+
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+    }
+  }
 }
 
 dependencies {
@@ -57,4 +63,14 @@ dependencies {
   // slf4j provider for kotlin-logging at runtime (writes to logcat via android.util.Log).
   runtimeOnly(libs.logging.logback.android)
   debugImplementation(libs.android.compose.ui.tooling)
+
+  testImplementation("junit:junit:4.13.2")
+  testImplementation(libs.test.robolectric)
+  testImplementation(libs.android.test.core)
+  testImplementation(libs.android.compose.ui.test.junit4)
+  testImplementation(libs.android.compose.ui.test.manifest)
+  testImplementation(libs.koin.test)
+  testImplementation(libs.kotlin.coroutines.test)
+  testImplementation("org.slf4j:slf4j-api:2.0.16")
+  testRuntimeOnly("org.slf4j:slf4j-nop:2.0.16")
 }

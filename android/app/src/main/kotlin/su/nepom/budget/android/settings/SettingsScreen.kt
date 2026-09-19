@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.koin.androidx.compose.koinViewModel
@@ -233,7 +234,8 @@ private fun GeneralTab(mainSettingsState: MutableState<MainSettingsDto>) {
           shape = RoundedCornerShape(8.dp),
         )
         .clickable { folderPickerLauncher.launch(null) }
-        .padding(12.dp),
+        .padding(12.dp)
+        .testTag("settings_events_folder"),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Icon(Icons.Filled.Folder, contentDescription = null)
@@ -267,7 +269,7 @@ private fun GeneralTab(mainSettingsState: MutableState<MainSettingsDto>) {
       label = { Text("Ваше имя") },
       isError = nameError != null,
       supportingText = supportingTextError(nameError),
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier.fillMaxWidth().testTag("settings_user"),
     )
     Spacer(modifier = Modifier.size(12.dp))
     val placeError = mainSettings.placeError
@@ -282,7 +284,7 @@ private fun GeneralTab(mainSettingsState: MutableState<MainSettingsDto>) {
             ?: "Латинские буквы и цифры - используется, чтобы отличать это устройство от других при синхронизации"
         )
       },
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier.fillMaxWidth().testTag("settings_place"),
     )
   }
 }

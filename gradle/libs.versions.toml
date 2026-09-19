@@ -9,9 +9,12 @@ android-compose-material3 = { module = "androidx.compose.material3:material3" }
 android-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
 android-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.8.7" }
 android-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version = "2.8.7" }
+android-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+android-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
+koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
 
 atlantafx-base = { module = "io.github.mkpaz:atlantafx-base", version = "2.0.1" }
 
@@ -56,6 +59,8 @@ test-jsonunit = { module = "net.javacrumbs.json-unit:json-unit-assertj", version
 test-junit5 = { module = "org.junit.jupiter:junit-jupiter", version = "5.12.0" }
 test-junit5-platform = { module = "org.junit.platform:junit-platform-launcher", version = "1.12.0" }
 test-mockk-jvm = { module = "io.mockk:mockk-jvm", version = "1.13.17" }
+test-robolectric = { module = "org.robolectric:robolectric", version = "4.14.1" }
+android-test-core = { module = "androidx.test:core", version = "1.6.1" }
 
 [versions]
 dagger = "2.60.1"
