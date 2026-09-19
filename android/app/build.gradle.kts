@@ -71,6 +71,7 @@ dependencies {
   testImplementation(libs.android.compose.ui.test.manifest)
   testImplementation(libs.koin.test)
   testImplementation(libs.kotlin.coroutines.test)
+  testImplementation(libs.test.assertj)
   testImplementation("org.slf4j:slf4j-api:2.0.16")
   testRuntimeOnly("org.slf4j:slf4j-nop:2.0.16")
 }
