@@ -1,0 +1,8 @@
+package su.nepom.budget.android.eventstore
+
+import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.module
+
+val eventStoreModule = module {
+  singleOf(::EventStoreInteractor)
+}

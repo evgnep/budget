@@ -1,26 +1,31 @@
 package su.nepom.budget.android.settings
 
+import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import su.nepom.budget.Global
 import su.nepom.budget.db.Session
 import su.nepom.budget.model.Place
 import java.nio.file.Paths
 
-class MainSettingsRepository(private val session: Session, scope: CoroutineScope) {
-  private val settingsState = MutableStateFlow<MainSettingsDto?>(null)
-  val settings: StateFlow<MainSettingsDto?> = settingsState.asStateFlow()
+class MainSettingsRepository(
+  private val session: Session,
+  scope: CoroutineScope,
+  context: Context
+) {
+
+  val settings: StateFlow<MainSettingsDto?> field = MutableStateFlow(null)
 
   init {
     scope.launch {
-      settingsState.value = session.coroDbOp {
+      settings.value = session.coroDbOp {
         MainSettingsDto(
           eventsFolder = Paths.get(propertyDao.get("eventStoreFolder") ?: ""),
           user = propertyDao.get("creator") ?: "",
-          place = Place(propertyDao.get("place") ?: "")
+          place = Place(propertyDao.get("place") ?: ""),
+          context = context,
         )
       }
     }
@@ -36,6 +41,6 @@ class MainSettingsRepository(private val session: Session, scope: CoroutineScope
 
     Global.setCurrentUser(settings.user)
     Global.setCurrentPlace(settings.place)
-    settingsState.value = settings
+    this.settings.value = settings
   }
 }

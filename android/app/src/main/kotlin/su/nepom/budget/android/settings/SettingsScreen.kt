@@ -1,8 +1,11 @@
 package su.nepom.budget.android.settings
 
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,9 +45,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.koin.androidx.compose.koinViewModel
+import su.nepom.budget.android.eventstore.SyncTab
 import su.nepom.budget.android.util.borderError
 import su.nepom.budget.android.util.collectAsMutableStateWithLifecycle
 import su.nepom.budget.android.util.colorError
@@ -70,7 +75,14 @@ fun SettingsScreen(
   onBack: () -> Unit,
   viewModel: SettingsViewModel = koinViewModel(),
 ) {
-  val mainSettingsState = viewModel.mainSettings.collectAsMutableStateWithLifecycle()
+  val context = LocalContext.current
+  val mainSettingsState = viewModel.repository.settings.collectAsMutableStateWithLifecycle().let {
+    remember(it.value) {
+      mutableStateOf(
+        it.value ?: MainSettingsDto(Paths.get(""), "", Place.NULL, context)
+      )
+    }
+  }
   SettingsScreenContent(
     onBack = onBack,
     onSave = { viewModel.save(it) },
@@ -82,7 +94,7 @@ fun SettingsScreen(
 @Composable
 private fun SettingsScreenPreview() {
   val state = remember {
-    mutableStateOf(MainSettingsDto(Paths.get("z:"), "Иван", Place("preview")))
+    mutableStateOf(MainSettingsDto(Paths.get("z:"), "Иван", Place("preview"), null))
   }
   MaterialTheme {
     SettingsScreenContent(mainSettingsState = state, onBack = {}, onSave = {})
@@ -155,6 +167,8 @@ private fun SettingsScreenContent(
       Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         if (selectedTab == 0) {
           GeneralTab(mainSettingsState)
+        } else {
+          SyncTab()
         }
       }
     }
@@ -163,6 +177,13 @@ private fun SettingsScreenContent(
 
 @Composable
 private fun GeneralTab(mainSettingsState: MutableState<MainSettingsDto>) {
+  val context = LocalContext.current
+  val manageStorageLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.StartActivityForResult(),
+  ) { mainSettingsState.set { recalcAccess() } }
+  val legacyPermissionLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.RequestPermission(),
+  ) { mainSettingsState.set { recalcAccess() } }
   val folderPickerLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.OpenDocumentTree(),
   ) { uri ->
@@ -179,6 +200,29 @@ private fun GeneralTab(mainSettingsState: MutableState<MainSettingsDto>) {
       color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(modifier = Modifier.size(8.dp))
+    if (!mainSettings.hasFullFileAccess) {
+      Text(
+        "Приложению нужен доступ ко всем файлам, чтобы читать и писать папку с событиями.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+      )
+      Spacer(modifier = Modifier.size(8.dp))
+      Button(onClick = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          manageStorageLauncher.launch(
+            Intent(
+              Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+              Uri.parse("package:${context.packageName}"),
+            )
+          )
+        } else {
+          legacyPermissionLauncher.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+      }) {
+        Text("Дать доступ к файлам")
+      }
+      Spacer(modifier = Modifier.size(16.dp))
+    }
     Text("Папка с событиями (Syncthing)", style = MaterialTheme.typography.bodyMedium)
     Spacer(modifier = Modifier.size(8.dp))
     Row(

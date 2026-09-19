@@ -15,8 +15,8 @@ koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", versi
 
 atlantafx-base = { module = "io.github.mkpaz:atlantafx-base", version = "2.0.1" }
 
-dagger-lib = { module = "com.google.dagger:dagger", version.ref = "dagger"}
-dagger-compiler = { module = "com.google.dagger:dagger-compiler", version.ref = "dagger"}
+dagger-lib = { module = "com.google.dagger:dagger", version.ref = "dagger" }
+dagger-compiler = { module = "com.google.dagger:dagger-compiler", version.ref = "dagger" }
 
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
@@ -24,7 +24,7 @@ room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 flyway-core = { module = "org.flywaydb:flyway-core", version = "11.4.0" }
 
 fx-controls = { module = "org.controlsfx:controlsfx", version = "11.2.2" }
-fx-validation = { module = "net.synedra:validatorfx", version = "0.6.1"}
+fx-validation = { module = "net.synedra:validatorfx", version = "0.6.1" }
 
 jackson-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin", version.ref = "jackson" }
 jackson-yaml = { module = "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml", version.ref = "jackson" }
@@ -43,6 +43,7 @@ ktorm-sqlite = { module = "org.ktorm:ktorm-support-sqlite", version.ref = "ktorm
 
 logging-logback = { module = "ch.qos.logback:logback-classic", version = "1.5.17" }
 logging-kotlin = { module = "io.github.oshai:kotlin-logging-jvm", version = "7.0.4" }
+logging-logback-android = "com.github.tony19:logback-android:3.0.0"
 
 sqlite = { module = "org.xerial:sqlite-jdbc", version = "3.49.1.0" }
 

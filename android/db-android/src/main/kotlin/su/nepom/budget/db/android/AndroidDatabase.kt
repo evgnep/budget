@@ -21,6 +21,7 @@ import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.CurrencyId
 import su.nepom.budget.model.Uuid
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -36,6 +37,7 @@ fun createAndroidDatabase(
   context: Context,
   name: String = "budget.sqlite",
   allowMainThreadQueries: Boolean = false,
+  logQueries: Boolean = false,
 ): Db {
   val app = context.applicationContext
   val path = app.getDatabasePath(name).absolutePath
@@ -44,6 +46,14 @@ fun createAndroidDatabase(
     val room = Room.databaseBuilder(app, BudgetRoomDb::class.java, name)
       .addMigrations(*MIGRATIONS)
       .apply { if (allowMainThreadQueries) allowMainThreadQueries() }
+      .apply {
+        if (logQueries) {
+          setQueryCallback(
+            { sqlQuery, bindArgs -> logger.debug { "SQL: $sqlQuery args=$bindArgs" } },
+            Executors.newSingleThreadExecutor(),
+          )
+        }
+      }
       .build()
     AndroidDatabase(path, room)
   }!!

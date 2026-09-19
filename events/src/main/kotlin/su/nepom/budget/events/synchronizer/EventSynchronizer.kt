@@ -18,57 +18,60 @@ private val logger = KotlinLogging.logger { }
 
 // Simple objects go last, after the "real" kinds they may reference (e.g. subaccount -> account)
 private val OBJECT_KINDS_IN_PROCESSED_ORDER =
-    listOf(ObjectKind.CURRENCY, ObjectKind.ACCOUNT, ObjectKind.TRANSACTION) +
-        ObjectKind.entries.filter { it.simpleObject }
+  listOf(ObjectKind.CURRENCY, ObjectKind.ACCOUNT, ObjectKind.TRANSACTION) +
+      ObjectKind.entries.filter { it.simpleObject }
 
 class EventSynchronizer(
-    private val reader: EventStoreReader,
-    private val db: Db,
-    private val conflictResolver: ConflictResolver,
+  private val reader: EventStoreReader,
+  private val db: Db,
+  private val conflictResolver: ConflictResolver,
 ) {
-    fun synchronize(): EventSynchronizeResult {
-        val result = EventSynchronizeResult()
 
-        runBlocking {
-            db.createSession("EventSynchronizer", createEvents = false, blockingMode = true).coroUse {
-                try {
-                    doIt(result)
-                    coroDbOp { commit() }
-                    logger.info { "Synchronized ${result.imported} events" }
-                } catch (e: AbortException) {
-                    coroDbOp { rollback() }
-                    logger.info { "Cancelled by user" }
-                    result.imported = 0
-                } catch (e: Exception) {
-                    coroDbOp { rollback() }
-                    logger.error(e) { "Error while synchronizing events" }
-                    if (result.error == null) result.error = e.message
-                }
-            }
-        }
-        return result
-    }
+  fun synchronize(): EventSynchronizeResult = runBlocking {
+    synchronizeCoro()
+  }
 
-    private suspend fun Session.doIt(result: EventSynchronizeResult) {
-        val from = coroDbOp { eventDao.getLastEventCoords() }.mapValues { (_, v) -> v + 1 }
-        val storage = createEventStorage(from) ?: return
-        result.readingErrors.addAll(storage.loadEvents(reader, from))
-        OBJECT_KINDS_IN_PROCESSED_ORDER.forEach { kind ->
-            ObjectsKindSynchronizer(kind, storage, this, conflictResolver, result).synchronize()
-        }
-    }
+  suspend fun synchronizeCoro(): EventSynchronizeResult {
+    val result = EventSynchronizeResult()
 
-    private suspend fun Session.createEventStorage(from: Map<Place, Int>): EventStorage? {
-        val newEvents = coroDbOp { reader.getMaxEventsNo() }.filterKeys { it != Global.currentPlace }
-        if (newEvents == from.filterKeys { it != Global.currentPlace }) return null
-        // now only InMemory. In future may be Database, if too many events
-        return InMemoryEventStorage()
+    db.createSession("EventSynchronizer", createEvents = false, blockingMode = true).coroUse {
+      try {
+        doIt(result)
+        coroDbOp { commit() }
+        logger.info { "Synchronized ${result.imported} events" }
+      } catch (e: AbortException) {
+        coroDbOp { rollback() }
+        logger.info { "Cancelled by user" }
+        result.imported = 0
+      } catch (e: Exception) {
+        coroDbOp { rollback() }
+        logger.error(e) { "Error while synchronizing events" }
+        if (result.error == null) result.error = e.message
+      }
     }
+    return result
+  }
+
+  private suspend fun Session.doIt(result: EventSynchronizeResult) {
+    val from = coroDbOp { eventDao.getLastEventCoords() }.mapValues { (_, v) -> v + 1 }
+    val storage = createEventStorage(from) ?: return
+    result.readingErrors.addAll(storage.loadEvents(reader, from))
+    OBJECT_KINDS_IN_PROCESSED_ORDER.forEach { kind ->
+      ObjectsKindSynchronizer(kind, storage, this, conflictResolver, result).synchronize()
+    }
+  }
+
+  private suspend fun Session.createEventStorage(from: Map<Place, Int>): EventStorage? {
+    val newEvents = coroDbOp { reader.getMaxEventsNo() }.filterKeys { it != Global.currentPlace }
+    if (newEvents == from.filterKeys { it != Global.currentPlace }) return null
+    // now only InMemory. In future may be Database, if too many events
+    return InMemoryEventStorage()
+  }
 
 }
 
 data class EventSynchronizeResult(
-    var imported: Int = 0,
-    val readingErrors: MutableList<EventsSequence.ReadingError> = mutableListOf(),
-    var error: String? = null
+  var imported: Int = 0,
+  val readingErrors: MutableList<EventsSequence.ReadingError> = mutableListOf(),
+  var error: String? = null
 )

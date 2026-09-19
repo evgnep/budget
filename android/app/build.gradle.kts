@@ -33,6 +33,7 @@ android {
 
   buildFeatures {
     compose = true
+    buildConfig = true
   }
 }
 
@@ -49,9 +50,11 @@ dependencies {
   implementation(libs.koin.android)
   implementation(libs.koin.androidx.compose)
   implementation(libs.kotlin.coroutines)
+  implementation(libs.logging.kotlin)
   implementation(project(":common"))
+  implementation(project(":events"))
   implementation(project(":android:db-android"))
-  // slf4j binding for kotlin-logging at runtime (writes to logcat via System.err).
-  runtimeOnly("org.slf4j:slf4j-simple:2.0.16")
+  // slf4j provider for kotlin-logging at runtime (writes to logcat via android.util.Log).
+  runtimeOnly(libs.logging.logback.android)
   debugImplementation(libs.android.compose.ui.tooling)
 }

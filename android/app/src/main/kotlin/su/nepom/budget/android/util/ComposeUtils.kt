@@ -21,13 +21,16 @@ fun <T> StateFlow<T>.collectAsMutableStateWithLifecycle(): MutableState<T> {
 }
 
 @Composable
-fun <T> MutableStateFlow<T>.collectAsMutableStateWithLifecycle(): MutableState<T> {
+fun <T> MutableStateFlow<T>.bindAsMutableStateWithLifecycle(): MutableState<T> {
   val current by collectAsStateWithLifecycle()
   return remember(this) {
     object : MutableState<T> {
       override var value: T
         get() = current
-        set(v) { this@collectAsMutableStateWithLifecycle.value = v }
+        set(v) {
+          this@bindAsMutableStateWithLifecycle.value = v
+        }
+
       override fun component1() = value
       override fun component2(): (T) -> Unit = { value = it }
     }

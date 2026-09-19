@@ -4,9 +4,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.koin.core.Koin
+import su.nepom.budget.android.eventstore.EventStoreInteractor
 import su.nepom.budget.db.Db
 
 // Warms up Db (and anything it depends on) on a background thread, so the UI can show a loading
@@ -17,6 +17,7 @@ class AppReadiness(koin: Koin, scope: CoroutineScope) {
   init {
     scope.launch(Dispatchers.IO) {
       koin.get<Db>()
+      koin.get<EventStoreInteractor>()
       ready.value = true
     }
   }
