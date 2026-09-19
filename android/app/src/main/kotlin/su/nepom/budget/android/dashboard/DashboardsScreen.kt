@@ -1,4 +1,4 @@
-package su.nepom.budget.android.ui
+package su.nepom.budget.android.dashboard
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -27,43 +27,43 @@ import androidx.compose.ui.graphics.vector.ImageVector
 private data class BottomTab(val label: String, val icon: ImageVector)
 
 private val bottomTabs = listOf(
-    BottomTab("Дашборд", Icons.Filled.Home),
-    BottomTab("Счета", Icons.AutoMirrored.Filled.List),
-    BottomTab("Операции", Icons.Filled.Menu),
+  BottomTab("Дашборд", Icons.Filled.Home),
+  BottomTab("Счета", Icons.AutoMirrored.Filled.List),
+  BottomTab("Операции", Icons.Filled.Menu),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardsScreen(onSettingsClick: () -> Unit) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+  var selectedTab by remember { mutableIntStateOf(0) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Бюджет") },
-                actions = {
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Обновить")
-                    }
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Настройки")
-                    }
-                },
-            )
+  Scaffold(
+    topBar = {
+      TopAppBar(
+        title = { Text("Бюджет") },
+        actions = {
+          IconButton(onClick = {}) {
+            Icon(Icons.Filled.Refresh, contentDescription = "Обновить")
+          }
+          IconButton(onClick = onSettingsClick) {
+            Icon(Icons.Filled.Settings, contentDescription = "Настройки")
+          }
         },
-        bottomBar = {
-            NavigationBar {
-                bottomTabs.forEachIndexed { index, tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) },
-                    )
-                }
-            }
-        },
-    ) { padding ->
-        Surface(modifier = Modifier.padding(padding)) {}
-    }
+      )
+    },
+    bottomBar = {
+      NavigationBar {
+        bottomTabs.forEachIndexed { index, tab ->
+          NavigationBarItem(
+            selected = selectedTab == index,
+            onClick = { selectedTab = index },
+            icon = { Icon(tab.icon, contentDescription = tab.label) },
+            label = { Text(tab.label) },
+          )
+        }
+      }
+    },
+  ) { padding ->
+    Surface(modifier = Modifier.padding(padding)) {}
+  }
 }

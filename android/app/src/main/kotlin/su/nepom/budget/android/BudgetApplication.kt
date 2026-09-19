@@ -1,58 +1,38 @@
 package su.nepom.budget.android
 
+import android.annotation.SuppressLint
 import android.app.Application
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.AndroidViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import su.nepom.budget.db.Db
-import su.nepom.budget.db.Session
-import su.nepom.budget.db.android.createAndroidDatabase
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.StateFlow
 
 class BudgetApplication : Application() {
-    @Volatile
-    private var db: Db? = null
 
-    @Volatile
-    private var uiSession: Session? = null
+  lateinit var container: StateFlow<AppContainer?> private set
 
-    private val dbMutex = Mutex()
-
-    private val sessionMutex = Mutex()
-
-    suspend fun db(): Db {
-        db?.let { return it }
-
-        dbMutex.withLock {
-            if (db == null) {
-                withContext(Dispatchers.IO) {
-                    db = createAndroidDatabase(this@BudgetApplication)
-                }
-            }
-        }
-        return db!!
-    }
-
-    suspend fun uiSession(): Session {
-        uiSession?.let { return it }
-
-        sessionMutex.withLock {
-            if (uiSession == null) {
-                uiSession = db().createSession(
-                    "ui",
-                    blockingMode = false,
-                    createEvents = true,
-                    autoCommit = true
-                )
-            }
-        }
-        return uiSession!!
-    }
-
+  override fun onCreate() {
+    super.onCreate()
+    container = AppContainer.create(this)
+  }
 }
 
-suspend fun AndroidViewModel.uiSession(): Session = getApplication<BudgetApplication>().uiSession()
+val AndroidViewModel.application: BudgetApplication get() = getApplication()
 
-suspend fun <T> AndroidViewModel.uiSessionOp(block: suspend Session.() -> T): T =
-    uiSession().coroDbOp(block)
+val AndroidViewModel.container: AppContainer
+  get() = requireNotNull(application.container.value) {
+    "AppContainer is not ready, you should check it before using container in models"
+  }
+
+val application: BudgetApplication @Composable get() =
+  (LocalContext.current as MainActivity).application as BudgetApplication
+
+val containerAsStateWithLifecycle: AppContainer?
+  @Composable get() = application.container.collectAsStateWithLifecycle().value
+
+val container: AppContainer
+  @SuppressLint("StateFlowValueCalledInComposition") @Composable get() =
+    requireNotNull(application.container.value) {
+      "AppContainer is not ready, you should check it before using container in Composable"
+    }

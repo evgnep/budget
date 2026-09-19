@@ -1,0 +1,241 @@
+package su.nepom.budget.android.settings
+
+import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import su.nepom.budget.android.util.borderError
+import su.nepom.budget.android.util.collectAsMutableStateWithLifecycle
+import su.nepom.budget.android.util.colorError
+import su.nepom.budget.android.util.set
+import su.nepom.budget.android.util.supportingTextError
+import su.nepom.budget.model.Place
+import java.nio.file.Path
+import java.nio.file.Paths
+
+private val tabTitles = listOf("Общие", "Синхронизация")
+
+// Syncthing only exposes plain folders on primary external storage, so this is enough for now.
+private fun treeUriToPath(uri: Uri): Path? {
+  val docId = DocumentsContract.getTreeDocumentId(uri)
+  val (volume, relativePath) = docId.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+  if (!volume.equals("primary", ignoreCase = true)) return null
+  return Paths.get(Environment.getExternalStorageDirectory().absolutePath, relativePath)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel()) {
+  val mainSettingsState = viewModel.mainSettings.collectAsMutableStateWithLifecycle()
+  SettingsScreenContent(
+    onBack = onBack,
+    onSave = { viewModel.save(it) },
+    mainSettingsState = mainSettingsState
+  )
+}
+
+@Preview//(device = "spec:width=640px,height=300px,dpi=120,orientation=landscape")
+@Composable
+private fun SettingsScreenPreview() {
+  val state = remember {
+    mutableStateOf(MainSettingsDto(Paths.get("z:"), "Иван", Place("preview")))
+  }
+  MaterialTheme {
+    SettingsScreenContent(mainSettingsState = state, onBack = {}, onSave = {})
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsScreenContent(
+  onBack: () -> Unit,
+  onSave: (MainSettingsDto) -> Unit,
+  mainSettingsState: MutableState<MainSettingsDto>
+) {
+  var selectedTab by remember { mutableIntStateOf(0) }
+
+  // Настройки нельзя отменить, если они были невалидны уже при открытии формы.
+  val canCancel = remember { mainSettingsState.value.isValid }
+
+  BackHandler(enabled = canCancel, onBack = onBack)
+  Scaffold(
+    topBar = {
+      TopAppBar(
+        title = { Text("Настройки") },
+        navigationIcon = {
+          if (canCancel) {
+            IconButton(onClick = onBack) {
+              Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+            }
+          }
+        },
+      )
+    },
+    bottomBar = {
+      if (selectedTab == 0) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          if (canCancel) {
+            TextButton(onClick = onBack, modifier = Modifier.weight(1f)) {
+              Text("Отмена")
+            }
+          }
+          Button(
+            onClick = {
+              onSave(mainSettingsState.value)
+              onBack()
+            },
+            enabled = mainSettingsState.value.isValid,
+            modifier = Modifier.weight(1f),
+          ) {
+            Text("Сохранить")
+          }
+        }
+      }
+    },
+  ) { padding ->
+    Column(modifier = Modifier.padding(padding)) {
+      TabRow(selectedTabIndex = selectedTab) {
+        tabTitles.forEachIndexed { index, title ->
+          Tab(
+            selected = selectedTab == index,
+            onClick = { selectedTab = index },
+            text = { Text(title) },
+          )
+        }
+      }
+      Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        if (selectedTab == 0) {
+          GeneralTab(mainSettingsState)
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun GeneralTab(mainSettingsState: MutableState<MainSettingsDto>) {
+  val folderPickerLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.OpenDocumentTree(),
+  ) { uri ->
+    if (uri != null) {
+      treeUriToPath(uri)?.let { mainSettingsState.set { copy(eventsFolder = it) } }
+    }
+  }
+  val mainSettings by mainSettingsState
+  val folderError = mainSettings.eventsFolderError
+  Column(modifier = Modifier.padding(16.dp)) {
+    Text(
+      "СИНХРОНИЗАЦИЯ",
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(modifier = Modifier.size(8.dp))
+    Text("Папка с событиями (Syncthing)", style = MaterialTheme.typography.bodyMedium)
+    Spacer(modifier = Modifier.size(8.dp))
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .borderError(
+          folderError,
+          shape = RoundedCornerShape(8.dp),
+        )
+        .clickable { folderPickerLauncher.launch(null) }
+        .padding(12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Icon(Icons.Filled.Folder, contentDescription = null)
+      Spacer(modifier = Modifier.size(8.dp))
+      Text(
+        mainSettings.eventsFolder.toString(),
+        modifier = Modifier.weight(1f),
+        style = MaterialTheme.typography.bodySmall,
+      )
+      Icon(Icons.Filled.ChevronRight, contentDescription = null)
+    }
+    Spacer(modifier = Modifier.size(4.dp))
+    Text(
+      folderError
+        ?: "Укажите папку, которую уже настроили как общую в Syncthing на этом устройстве. Приложение только читает и пишет файлы туда - саму синхронизацию между устройствами делает Syncthing.",
+      style = MaterialTheme.typography.bodySmall,
+      color = colorError(folderError, MaterialTheme.colorScheme.onSurfaceVariant),
+    )
+
+    Spacer(modifier = Modifier.size(24.dp))
+    Text(
+      "ПРОФИЛЬ",
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(modifier = Modifier.size(8.dp))
+    val nameError = mainSettings.nameError
+    OutlinedTextField(
+      value = mainSettings.user,
+      onValueChange = { mainSettingsState.set { copy(user = it.trim()) } },
+      label = { Text("Ваше имя") },
+      isError = nameError != null,
+      supportingText = supportingTextError(nameError),
+      modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(modifier = Modifier.size(12.dp))
+    val placeError = mainSettings.placeError
+    OutlinedTextField(
+      value = mainSettings.place.code,
+      onValueChange = { mainSettingsState.set { copy(place = Place(it.trim())) } },
+      label = { Text("Текущее место") },
+      isError = placeError != null,
+      supportingText = {
+        Text(
+          placeError
+            ?: "Латинские буквы и цифры - используется, чтобы отличать это устройство от других при синхронизации"
+        )
+      },
+      modifier = Modifier.fillMaxWidth(),
+    )
+  }
+}
