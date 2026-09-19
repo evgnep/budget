@@ -1,0 +1,33 @@
+package su.nepom.budget.android.di
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.dsl.singleOf
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.dsl.module
+import su.nepom.budget.android.main.mainModule
+import su.nepom.budget.android.settings.MainSettingsRepository
+import su.nepom.budget.android.settings.SettingsViewModel
+import su.nepom.budget.android.settings.settingsModule
+import su.nepom.budget.db.Db
+import su.nepom.budget.db.Session
+import su.nepom.budget.db.android.createAndroidDatabase
+
+val appModule = module {
+  includes(
+    mainModule,
+    settingsModule,
+  )
+
+  single { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
+  // createdAtStart: the warm-up should begin as soon as Koin starts, not on first injection.
+  single(createdAtStart = true) { AppReadiness(getKoin(), get()) }
+  // createAndroidDatabase reads tables eagerly (TableCopy caches), Room forbids that on the main
+  // thread - AppReadiness warms this up on a background thread before the UI touches it.
+  single<Db> { createAndroidDatabase(androidContext()) }
+  single<Session> {
+    get<Db>().createSession("ui", blockingMode = false, createEvents = true, autoCommit = true)
+  }
+}

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -17,6 +18,20 @@ import kotlin.coroutines.EmptyCoroutineContext
 fun <T> StateFlow<T>.collectAsMutableStateWithLifecycle(): MutableState<T> {
   val saved by collectAsStateWithLifecycle()
   return remember(saved) { mutableStateOf(saved) }
+}
+
+@Composable
+fun <T> MutableStateFlow<T>.collectAsMutableStateWithLifecycle(): MutableState<T> {
+  val current by collectAsStateWithLifecycle()
+  return remember(this) {
+    object : MutableState<T> {
+      override var value: T
+        get() = current
+        set(v) { this@collectAsMutableStateWithLifecycle.value = v }
+      override fun component1() = value
+      override fun component2(): (T) -> Unit = { value = it }
+    }
+  }
 }
 
 private object UnitApplier : Applier<Unit> {

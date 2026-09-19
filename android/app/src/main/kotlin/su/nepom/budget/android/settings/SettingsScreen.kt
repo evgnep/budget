@@ -44,8 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import su.nepom.budget.android.di.AppContainer
+import org.koin.androidx.compose.koinViewModel
 import su.nepom.budget.android.util.borderError
 import su.nepom.budget.android.util.collectAsMutableStateWithLifecycle
 import su.nepom.budget.android.util.colorError
@@ -68,9 +67,8 @@ private fun treeUriToPath(uri: Uri): Path? {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-  container: AppContainer,
   onBack: () -> Unit,
-  viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container)),
+  viewModel: SettingsViewModel = koinViewModel(),
 ) {
   val mainSettingsState = viewModel.mainSettings.collectAsMutableStateWithLifecycle()
   SettingsScreenContent(
