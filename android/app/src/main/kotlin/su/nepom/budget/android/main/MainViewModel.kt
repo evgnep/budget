@@ -27,7 +27,7 @@ enum class MainPanels : MainPanel {
   DASHBOARDS {
     override val label = "Дашборд"
     override val icon = Icons.Filled.Home
-    override val compose = ::DashboardsPanel
+    override val compose: @Composable () -> Unit = { DashboardsPanel() }
   }
 }
 

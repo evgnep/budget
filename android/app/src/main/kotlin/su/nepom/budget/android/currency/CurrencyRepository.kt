@@ -11,6 +11,7 @@ import su.nepom.budget.event.Event
 
 class CurrencyRepository(session: Session, scope: CoroutineScope) {
   private val mutableCurrencies = MutableLiveEntityList(
+    "currencies",
     session,
     scope,
     setOf(Db.SubscribeKind.CURRENCY),

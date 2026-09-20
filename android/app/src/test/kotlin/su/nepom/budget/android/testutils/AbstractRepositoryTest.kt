@@ -17,8 +17,8 @@ import su.nepom.budget.Global
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
 import su.nepom.budget.db.android.createAndroidDatabase
+import su.nepom.budget.event.AccountBudget
 import su.nepom.budget.event.AccountContent
-import su.nepom.budget.event.AccountContentV1
 import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
@@ -76,7 +76,8 @@ object Mocks {
   fun account(
     name: String,
     currency: CurrencyContent = rub,
-    kind: AccountKind = AccountKind.MONEY
+    kind: AccountKind = AccountKind.MONEY,
+    budget: AccountBudget = AccountBudget.EMPTY,
   ) = AccountContent(
     AccountId(
       Uuid.generate()
@@ -87,6 +88,7 @@ object Mocks {
     currency = currency.id,
     tags = setOf(),
     orderNo = 0,
+    budget = budget,
   )
 
   val accountRubMoney1 = account("account rub money 1")

@@ -11,7 +11,9 @@ import org.koin.dsl.module
 import su.nepom.budget.android.BuildConfig
 import su.nepom.budget.android.account.accountModule
 import su.nepom.budget.android.currency.currencyModule
+import su.nepom.budget.android.dashboard.dashboardModule
 import su.nepom.budget.android.eventstore.eventStoreModule
+import su.nepom.budget.android.exchangerates.exchangeRatesModule
 import su.nepom.budget.android.main.mainModule
 import su.nepom.budget.android.settings.settingsModule
 import su.nepom.budget.db.Db
@@ -22,7 +24,9 @@ val appModule = module {
   includes(
     accountModule,
     currencyModule,
+    dashboardModule,
     eventStoreModule,
+    exchangeRatesModule,
     mainModule,
     settingsModule,
   )

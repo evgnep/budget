@@ -1,5 +1,6 @@
 package su.nepom.budget.android.util.live
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,12 +24,17 @@ interface LiveEntityList<C : ObjectWithId> {
 // routed by processEvents: it should call target.add(...) for a new entity or entity.update(...)
 // (via a cast to the concrete LiveEntity type) for an existing one, found with target[uuid].
 class MutableLiveEntityList<C : ObjectWithId>(
+  val name: String,
   session: Session,
   scope: CoroutineScope,
   subscribeKinds: Set<Db.SubscribeKind>,
   initialLoader: suspend Session.() -> List<MutableLiveEntity<C>>,
   private val processEvents: suspend (Collection<Event<*>>, MutableLiveEntityList<C>) -> Unit,
 ) : LiveEntityList<C> {
+
+  private companion object {
+    val logger = KotlinLogging.logger {  }
+  }
 
   private val mutableItems = MutableStateFlow<List<MutableLiveEntity<C>>>(emptyList())
   override val items: StateFlow<List<MutableLiveEntity<C>>> = mutableItems.asStateFlow()
@@ -45,6 +51,7 @@ class MutableLiveEntityList<C : ObjectWithId>(
       session.db.subscribe(subscribeKinds) { events ->
         scope.launch { processEvents(events, this@MutableLiveEntityList) }
       }
+      logger.info { "$name: Load complete: ${initial.size}" }
     }
   }
 
