@@ -4,10 +4,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
-import su.nepom.budget.event.ActualVersionContent
 import su.nepom.budget.event.Event
 import su.nepom.budget.model.ObjectWithId
 import su.nepom.budget.model.Uuid
@@ -27,11 +27,11 @@ class MutableLiveEntityList<C : ObjectWithId>(
   scope: CoroutineScope,
   subscribeKinds: Set<Db.SubscribeKind>,
   initialLoader: suspend Session.() -> List<MutableLiveEntity<C>>,
-  private val processEvents: (Collection<Event<*>>, MutableLiveEntityList<C>) -> Unit,
+  private val processEvents: suspend (Collection<Event<*>>, MutableLiveEntityList<C>) -> Unit,
 ) : LiveEntityList<C> {
 
   private val mutableItems = MutableStateFlow<List<MutableLiveEntity<C>>>(emptyList())
-  override val items: StateFlow<List<LiveEntity<C>>> = mutableItems.asStateFlow()
+  override val items: StateFlow<List<MutableLiveEntity<C>>> = mutableItems.asStateFlow()
 
   private val byUuid = ConcurrentHashMap<Uuid, MutableLiveEntity<C>>()
 
@@ -43,18 +43,18 @@ class MutableLiveEntityList<C : ObjectWithId>(
       // Subscribed only after the initial load completes, so events racing with the load can't
       // be wiped out by the initial mutableItems.value assignment above.
       session.db.subscribe(subscribeKinds) { events ->
-        processEvents(
-          events,
-          this@MutableLiveEntityList
-        )
+        scope.launch { processEvents(events, this@MutableLiveEntityList) }
       }
     }
   }
 
   override operator fun get(uuid: Uuid): MutableLiveEntity<C>? = byUuid[uuid]
 
+  // Uses update {} (a CAS loop), not value +=, because add() can be called concurrently from
+  // different threads - e.g. from the Db.subscribe callback thread and from another coroutine
+  // that recomputes entries derived from a different live source (see AccountRepository).
   fun add(entity: MutableLiveEntity<C>) {
     byUuid[entity.uuid] = entity
-    mutableItems.value += entity
+    mutableItems.update { it + entity }
   }
 }

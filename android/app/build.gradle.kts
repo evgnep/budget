@@ -72,6 +72,17 @@ dependencies {
   testImplementation(libs.koin.test)
   testImplementation(libs.kotlin.coroutines.test)
   testImplementation(libs.test.assertj)
-  testImplementation("org.slf4j:slf4j-api:2.0.16")
-  testRuntimeOnly("org.slf4j:slf4j-nop:2.0.16")
+  // logback-android (main runtimeOnly above) leaks onto the test runtime classpath too and wins
+  // as the slf4j provider there, silently swallowing logs - it's built for writing to
+  // android.util.Log/assets config, not for reading src/test/resources/logback.xml. Exclude it for
+  // tests and use plain logback-classic instead, same as the desktop module.
+  testRuntimeOnly(libs.logging.logback)
+}
+
+// AGP names the local-unit-test runtime classpath per variant (e.g. testDebugRuntimeClasspath),
+// created lazily - configureEach (not named()) is needed to reach it without a hardcoded variant.
+configurations.configureEach {
+  if (name.contains("Test") && name.endsWith("RuntimeClasspath")) {
+    exclude(group = "com.github.tony19", module = "logback-android")
+  }
 }

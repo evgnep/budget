@@ -18,7 +18,7 @@ class MutableLiveEntity<C : ObjectWithId>(initial: C) : LiveEntity<C> {
   private val mutableContent = MutableStateFlow(initial)
   override val content: StateFlow<C> = mutableContent.asStateFlow()
 
-  internal fun update(newContent: C) {
+  fun update(newContent: C) {
     require(newContent.uuid == uuid) { "Cannot change uuid" }
     mutableContent.value = newContent
   }
