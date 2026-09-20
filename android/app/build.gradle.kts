@@ -1,6 +1,14 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
+}
+
+// local.properties is gitignored - keystore path/passwords live there, not in the build script.
+val localProperties = Properties().apply {
+  val file = rootProject.file("local.properties")
+  if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -16,9 +24,30 @@ android {
     versionName = rootProject.version.toString()
   }
 
+  val releaseStoreFilePath = localProperties.getProperty("release.storeFile")
+
+  // Only registered when local.properties has the keystore - keeps CI (no local.properties)
+  // building an unsigned release APK instead of failing on an incomplete signing config.
+  if (releaseStoreFilePath != null) {
+    signingConfigs {
+      create("release") {
+        storeFile = file(releaseStoreFilePath)
+        storePassword = localProperties.getProperty("release.storePassword")
+        keyAlias = localProperties.getProperty("release.keyAlias")
+        keyPassword = localProperties.getProperty("release.keyPassword")
+      }
+    }
+  }
+
   buildTypes {
+    debug {
+      applicationIdSuffix = ".debug"
+    }
     release {
       isMinifyEnabled = false
+      if (releaseStoreFilePath != null) {
+        signingConfig = signingConfigs.getByName("release")
+      }
     }
   }
 
@@ -77,6 +106,14 @@ dependencies {
   // android.util.Log/assets config, not for reading src/test/resources/logback.xml. Exclude it for
   // tests and use plain logback-classic instead, same as the desktop module.
   testRuntimeOnly(libs.logging.logback)
+}
+
+androidComponents {
+  onVariants(selector().withBuildType("release")) { variant ->
+    variant.outputs.forEach { output ->
+      output.outputFileName.set("budget.apk")
+    }
+  }
 }
 
 // AGP names the local-unit-test runtime classpath per variant (e.g. testDebugRuntimeClasspath),
