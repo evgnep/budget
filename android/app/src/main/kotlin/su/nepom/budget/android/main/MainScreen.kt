@@ -2,6 +2,7 @@ package su.nepom.budget.android.main
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,7 +46,7 @@ fun MainScreen(readiness: AppReadiness = koinInject()) {
   val ready by readiness.ready.collectAsStateWithLifecycle()
 
   MaterialTheme {
-    Surface {
+    Surface(modifier = Modifier.fillMaxSize()) {
       if (!ready) {
         LoadingIndicator()
       } else {
@@ -73,7 +74,10 @@ private fun MainScreenContent(
       snackbarHostState.showSnackbar(formatNotification(notification))
     }
   }
-  Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+  Scaffold(
+    snackbarHost = { SnackbarHost(snackbarHostState) },
+    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+  ) { padding ->
     Box(
       modifier = Modifier
         .fillMaxSize()
@@ -166,7 +170,7 @@ private fun MainScaffold(
       }
     },
   ) { padding ->
-    Surface(modifier = Modifier.padding(padding)) {
+    Surface(modifier = Modifier.fillMaxSize().padding(padding)) {
       MainPanels.entries[selectedTab].compose()
     }
   }
