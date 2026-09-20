@@ -57,3 +57,10 @@ fun <T : Any> runComposable(content: @Composable () -> T): T {
   })
   return res
 }
+
+@RequiresOptIn(
+  message = "Не использовать внутри Composable",
+  level = RequiresOptIn.Level.ERROR,
+)
+@Retention(AnnotationRetention.BINARY)
+annotation class NonComposable

@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,7 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.datetime.Clock
 import su.nepom.budget.android.account.AccountExtendedContent
 import su.nepom.budget.android.exchangerates.ExchangeRatesRepository
-import su.nepom.budget.android.util.live.LiveEntityList
+import su.nepom.budget.android.util.StateFlowStore
 import su.nepom.budget.event.AccountsRestWidget
 import su.nepom.budget.event.CurrenciesExchangeRatesContent
 import su.nepom.budget.event.CurrencyContent
@@ -45,7 +46,7 @@ private val negativeRed = Color(0xFFC62828)
 // su.nepom.budget.desktop.ui.dashboard.AccountsRestWidgetController.
 class AccountsRestAndroidWidget(
   private val widget: AccountsRestWidget,
-  private val allAccounts: LiveEntityList<AccountExtendedContent>,
+  private val allAccounts: StateFlowStore<AccountExtendedContent>,
   private val ratesRepository: ExchangeRatesRepository,
 ) : AndroidWidget {
 
@@ -55,12 +56,15 @@ class AccountsRestAndroidWidget(
 
   @Composable
   override fun Content(modifier: Modifier) {
-    val liveAccounts by allAccounts.items.collectAsStateWithLifecycle()
-    val accounts = widget.accountIds.mapNotNull { id -> liveAccounts.find { it.uuid == id.uuid } }
-      .map {
-        val account by it.content.collectAsStateWithLifecycle()
-        account
-      }
+    val allAccountsMap by allAccounts.map.collectAsStateWithLifecycle()
+    // collectAsStateWithLifecycle() is @Composable, so it must be called unconditionally here -
+    // the actual value extraction is deferred to derivedStateOf below so it isn't redone (and
+    // the card doesn't get rebuilt) on every unrelated recomposition of this widget.
+    val accountStates = widget.accountIds.mapNotNull { id -> allAccountsMap[id.uuid] }
+      .map { it.collectAsStateWithLifecycle() }
+    val accounts by remember(accountStates) {
+      derivedStateOf { accountStates.map { it.value } }
+    }
     Card(modifier = modifier.fillMaxWidth()) {
       Column(modifier = Modifier.padding(16.dp)) {
         Text(

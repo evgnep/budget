@@ -12,9 +12,11 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -30,23 +32,24 @@ fun DashboardsPanel(
   accountRepository: AccountRepository = koinInject(),
   ratesRepository: ExchangeRatesRepository = koinInject(),
 ) {
-  val dashboards by dashboardRepository.dashboards.items.collectAsStateWithLifecycle()
+  val dashboards by dashboardRepository.dashboards.list.collectAsStateWithLifecycle()
+  val dashboardContentStates = dashboards.map { it.collectAsStateWithLifecycle() }
+  val dashboardsToShow by remember(dashboards) {
+    derivedStateOf {
+      dashboardContentStates.map { it.value }
+        .filter { it.isVisible() }
+        .sortedBy { it.order }
+    }
+  }
 
-  val dashboardsToShow = dashboards
-    .map {
-      val content by it.content.collectAsStateWithLifecycle()
-      content
-    }.filter { it.isVisible() }
-    .sortedBy { it.order }
-
-  if (dashboards.isEmpty()) {
+  if (dashboardsToShow.isEmpty()) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
       Text("Дашборды для отображения отсутствуют. Настройте их на приложении для десктопа")
     }
     return
   }
 
-  var selectedTab by remember { mutableIntStateOf(0) }
+  var selectedTab by rememberSaveable { mutableIntStateOf(0) }
   val currentTab = selectedTab.coerceIn(0, dashboardsToShow.lastIndex)
 
   Column(modifier = Modifier.fillMaxSize()) {

@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import su.nepom.budget.android.eventstore.SyncTab
 import su.nepom.budget.android.util.borderError
@@ -91,7 +93,7 @@ fun SettingsScreen(
   }
   SettingsScreenContent(
     onBack = onBack,
-    onSave = { viewModel.save(it) },
+    onSave = viewModel::save,
     mainSettingsState = mainSettingsState
   )
 }
@@ -111,9 +113,10 @@ private fun SettingsScreenPreview() {
 @Composable
 private fun SettingsScreenContent(
   onBack: () -> Unit,
-  onSave: (MainSettingsDto) -> Unit,
+  onSave: suspend (MainSettingsDto) -> Unit,
   mainSettingsState: MutableState<MainSettingsDto>
 ) {
+  val coroutineScope = rememberCoroutineScope()
   var selectedTab by remember { mutableIntStateOf(1) }
 
   // Настройки нельзя отменить, если они были невалидны уже при открытии формы.
@@ -149,8 +152,10 @@ private fun SettingsScreenContent(
           }
           Button(
             onClick = {
-              onSave(mainSettingsState.value)
-              onBack()
+              coroutineScope.launch {
+                onSave(mainSettingsState.value)
+                onBack()
+              }
             },
             enabled = mainSettingsState.value.isValid,
             modifier = Modifier.weight(1f),

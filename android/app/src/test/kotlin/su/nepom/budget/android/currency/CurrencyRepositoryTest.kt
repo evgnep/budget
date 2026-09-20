@@ -23,8 +23,8 @@ class CurrencyRepositoryTest: AbstractRepositoryTest() {
 
     val repository = createRepository()
 
-    val items = withTimeout(5.seconds) { repository.currencies.items.first { it.size == 2 } }
-    assertThat(items.map { it.content.value }).containsExactlyInAnyOrder(rub, usd)
+    val items = withTimeout(5.seconds) { repository.currencies.list.first { it.size == 2 } }
+    assertThat(items.map { it.value }).containsExactlyInAnyOrder(rub, usd)
   }
 
   @Test
@@ -32,12 +32,12 @@ class CurrencyRepositoryTest: AbstractRepositoryTest() {
     session.coroDbOp { save(rub) }
 
     val repository = createRepository()
-    withTimeout(5.seconds) { repository.currencies.items.first { it.size == 1 } }
+    withTimeout(5.seconds) { repository.currencies.list.first { it.size == 1 } }
 
     session.coroDbOp { save(eur) }
 
-    val items = withTimeout(5.seconds) { repository.currencies.items.first { it.size == 2 } }
-    assertThat(items.map { it.content.value }).containsExactlyInAnyOrder(rub, eur)
+    val items = withTimeout(5.seconds) { repository.currencies.list.first { it.size == 2 } }
+    assertThat(items.map { it.value }).containsExactlyInAnyOrder(rub, eur)
   }
 
   @Test
@@ -45,21 +45,21 @@ class CurrencyRepositoryTest: AbstractRepositoryTest() {
     session.coroDbOp { save(rub) }
 
     val repository = createRepository()
-    withTimeout(5.seconds) { repository.currencies.items.first { it.size == 1 } }
+    withTimeout(5.seconds) { repository.currencies.list.first { it.size == 1 } }
 
     var lastName: String? = null
-    val entityBefore = repository.currencies[rub.id.uuid]
+    val entityBefore = repository.currencies.map.value[rub.id.uuid]
     assertThat(entityBefore).isNotNull
-    entityBefore!!.content
+    entityBefore!!
       .onEach { lastName = it.name }
       .launchIn(scope)
 
     val renamed = rub.copy(name = "Российский рубль")
     session.coroDbOp { save(renamed) }
-    withTimeout(5.seconds) { entityBefore.content.first { it == renamed } }
+    withTimeout(5.seconds) { entityBefore.first { it == renamed } }
 
-    assertThat(repository.currencies.items.value).hasSize(1)
-    assertThat(repository.currencies[rub.id.uuid]).isSameAs(entityBefore)
+    assertThat(repository.currencies.list.value).hasSize(1)
+    assertThat(repository.currencies.map.value[rub.id.uuid]).isSameAs(entityBefore)
     assertThat(lastName).isEqualTo(renamed.name)
   }
 }

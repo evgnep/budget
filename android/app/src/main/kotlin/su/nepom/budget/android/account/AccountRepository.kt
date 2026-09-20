@@ -9,9 +9,9 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import su.nepom.budget.android.currency.CurrencyRepository
-import su.nepom.budget.android.util.live.LiveEntityList
-import su.nepom.budget.android.util.live.MutableLiveEntity
-import su.nepom.budget.android.util.live.MutableLiveEntityList
+import su.nepom.budget.android.util.StateFlowStore
+import su.nepom.budget.android.util.MutableStateFlowStore
+import su.nepom.budget.android.util.NonComposable
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
 import su.nepom.budget.db.model.AccountRest
@@ -38,7 +38,7 @@ class AccountRepository(
     val logger = KotlinLogging.logger {}
   }
 
-  private val mutableAccounts: MutableLiveEntityList<AccountExtendedContent> = MutableLiveEntityList(
+  private val mutableAccounts: MutableStateFlowStore<AccountExtendedContent> = MutableStateFlowStore(
     "accounts",
     session,
     scope,
@@ -47,7 +47,7 @@ class AccountRepository(
     ::processDbEvents,
   )
 
-  val accounts: LiveEntityList<AccountExtendedContent> = mutableAccounts
+  val accounts: StateFlowStore<AccountExtendedContent> = mutableAccounts
 
   // "остаток на день" (see docs/budget.md), null for accounts without an active budget - same
   // combination of sumReservedByAccount + calculateDailyBalance as the desktop app uses
@@ -60,83 +60,81 @@ class AccountRepository(
     return calculateDailyBalance(rest, today, account.budget, reservedItems)
   }
 
-  private suspend fun Session.loadInitial(): List<MutableLiveEntity<AccountExtendedContent>> {
+  private suspend fun Session.loadInitial(): List<AccountExtendedContent> {
     val accounts = accountDao.getAll()
     val ids = accounts.mapTo(mutableSetOf()) { it.id }
     val rests = transactionDao.accountRest(ids)
     val today = Clock.System.now().toLocalDate()
     val requiredCurrencies = accounts.mapTo(mutableSetOf()) { it.currency.uuid }
-    val currenciesById = currencyRepository.currencies.items
-      .first { loaded -> requiredCurrencies.all { id -> loaded.any { it.uuid == id } } }
-      .associateBy { it.uuid }
+    val currenciesById = currencyRepository.currencies.list
+      .first { loaded -> requiredCurrencies.all { id -> loaded.any { it.value.uuid == id } } }
+      .associateBy { it.value.uuid }
     return accounts.mapNotNull { account ->
-      val currency = currenciesById[account.currency.uuid]?.content?.value
+      val currency = currenciesById[account.currency.uuid]?.value
       val rest = rests[account.id] ?: RawMoney.ZERO
       if (currency == null) {
         logger.error { "No currency for $account" }
         null
-      } else MutableLiveEntity(
-        AccountExtendedContent(
-          account,
-          rest.toBigDecimal(currency.digitsAfterPoint),
-          currency,
-          dailyBalanceFor(account, rest, today),
-        ))
+      } else AccountExtendedContent(
+        account,
+        rest.toBigDecimal(currency.digitsAfterPoint),
+        currency,
+        dailyBalanceFor(account, rest, today),
+      )
     }
   }
 
+  @OptIn(NonComposable::class)
   private suspend fun processDbEvents(
     events: Collection<Event<*>>,
-    target: MutableLiveEntityList<AccountExtendedContent>,
+    target: MutableStateFlowStore<AccountExtendedContent>,
   ) {
     val today = Clock.System.now().toLocalDate()
     events.forEach { event ->
       when (val content = event.content) {
         is AccountContent -> {
-          val current = target[content.uuid]
-          if (current != null) {
-            val previous = current.content.value
+          val previous = target[content]
+          if (previous != null) {
             val dailyBalance = session.coroDbOp {
               val rest = transactionDao.accountRest(setOf(content.id))[content.id] ?: RawMoney.ZERO
               dailyBalanceFor(content, rest, today)
             }
-            current.update(previous.copy(account = content, dailyBalance = dailyBalance))
+            target.update(content.uuid, previous.copy(account = content, dailyBalance = dailyBalance))
           } else {
             val rest = session.coroDbOp {
               transactionDao.accountRest(setOf(content.id))[content.id] ?: RawMoney.ZERO
             }
-            val currency = currencyRepository.currencies[content.currency.uuid]?.content?.value
+            val currency = currencyRepository.currencies[content.currency]
             if (currency == null) {
               logger.error { "No currency for $content" }
             } else {
               val dailyBalance = session.coroDbOp { dailyBalanceFor(content, rest, today) }
               target.add(
-                MutableLiveEntity(
-                  AccountExtendedContent(
-                    content,
-                    rest.toBigDecimal(currency.digitsAfterPoint),
-                    currency,
-                    dailyBalance,
-                  )
+                AccountExtendedContent(
+                  content,
+                  rest.toBigDecimal(currency.digitsAfterPoint),
+                  currency,
+                  dailyBalance,
                 )
               )
             }
           }
         }
         is AccountRest -> {
-          val account = target[content.uuid]?.content?.value ?: return@forEach
+          val account = target[content] ?: return@forEach
           val dailyBalance = session.coroDbOp { dailyBalanceFor(account.account, content.rest, today) }
-          target[account.uuid]?.update(
+          target.update(
+            account.uuid,
             account.copy(
               rest = content.rest.toBigDecimal(account.currency.digitsAfterPoint),
               dailyBalance = dailyBalance,
             ))
         }
         is CurrencyContent -> {
-          target.items.value.forEach { account ->
-            val accountContent = account.content.value
+          target.list.value.forEach { accountFlow ->
+            val accountContent = accountFlow.value
             if (accountContent.account.currency == content.id) {
-              account.update(accountContent.copy(currency = content))
+              target.update(accountContent.uuid, accountContent.copy(currency = content))
             }
           }
         }

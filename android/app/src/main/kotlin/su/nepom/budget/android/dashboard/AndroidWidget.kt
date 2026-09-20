@@ -3,9 +3,8 @@ package su.nepom.budget.android.dashboard
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import su.nepom.budget.android.account.AccountExtendedContent
-import su.nepom.budget.android.account.AccountRepository
 import su.nepom.budget.android.exchangerates.ExchangeRatesRepository
-import su.nepom.budget.android.util.live.LiveEntityList
+import su.nepom.budget.android.util.StateFlowStore
 import su.nepom.budget.event.AccountRevisionTasksWidget
 import su.nepom.budget.event.AccountsRestWidget
 import su.nepom.budget.event.CurrencyRatesWidget
@@ -22,7 +21,7 @@ interface AndroidWidget {
 
 // Widget types with no Android implementation yet map to null and are skipped by the caller.
 fun Widget.toAndroidWidget(
-  accounts: LiveEntityList<AccountExtendedContent>,
+  accounts: StateFlowStore<AccountExtendedContent>,
   ratesRepository: ExchangeRatesRepository,
 ): AndroidWidget? = when (this) {
   is AccountsRestWidget -> AccountsRestAndroidWidget(this, accounts, ratesRepository)

@@ -32,8 +32,8 @@ class DashboardRepositoryTest : AbstractRepositoryTest() {
 
     val repository = createRepository()
 
-    val items = withTimeout(5.seconds) { repository.dashboards.items.first { it.size == 2 } }
-    assertThat(items.map { it.content.value }).containsExactlyInAnyOrder(dashboard1, dashboard2)
+    val items = withTimeout(5.seconds) { repository.dashboards.list.first { it.size == 2 } }
+    assertThat(items.map { it.value }).containsExactlyInAnyOrder(dashboard1, dashboard2)
   }
 
   @Test
@@ -42,13 +42,13 @@ class DashboardRepositoryTest : AbstractRepositoryTest() {
     session.coroDbOp { save(dashboard1) }
 
     val repository = createRepository()
-    withTimeout(5.seconds) { repository.dashboards.items.first { it.size == 1 } }
+    withTimeout(5.seconds) { repository.dashboards.list.first { it.size == 1 } }
 
     val dashboard2 = dashboard("dashboard 2")
     session.coroDbOp { save(dashboard2) }
 
-    val items = withTimeout(5.seconds) { repository.dashboards.items.first { it.size == 2 } }
-    assertThat(items.map { it.content.value }).containsExactlyInAnyOrder(dashboard1, dashboard2)
+    val items = withTimeout(5.seconds) { repository.dashboards.list.first { it.size == 2 } }
+    assertThat(items.map { it.value }).containsExactlyInAnyOrder(dashboard1, dashboard2)
   }
 
   @Test
@@ -57,16 +57,16 @@ class DashboardRepositoryTest : AbstractRepositoryTest() {
     session.coroDbOp { save(dashboard1) }
 
     val repository = createRepository()
-    withTimeout(5.seconds) { repository.dashboards.items.first { it.size == 1 } }
+    withTimeout(5.seconds) { repository.dashboards.list.first { it.size == 1 } }
 
-    val entityBefore = repository.dashboards[dashboard1.id]
+    val entityBefore = repository.dashboards.map.value[dashboard1.id]
     assertThat(entityBefore).isNotNull
 
     val renamed = dashboard1.copy(name = "renamed dashboard")
     session.coroDbOp { save(renamed) }
-    withTimeout(5.seconds) { entityBefore!!.content.first { it == renamed } }
+    withTimeout(5.seconds) { entityBefore!!.first { it == renamed } }
 
-    assertThat(repository.dashboards.items.value).hasSize(1)
-    assertThat(repository.dashboards[dashboard1.id]).isSameAs(entityBefore)
+    assertThat(repository.dashboards.list.value).hasSize(1)
+    assertThat(repository.dashboards.map.value[dashboard1.id]).isSameAs(entityBefore)
   }
 }

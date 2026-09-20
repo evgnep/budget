@@ -1,15 +1,14 @@
 package su.nepom.budget.android.settings
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.launch
 import su.nepom.budget.android.eventstore.EventStoreInteractor
 
 class SettingsViewModel(
   val repository: MainSettingsRepository,
   val eventStoreInteractor: EventStoreInteractor,
 ) : ViewModel() {
-  fun save(s: MainSettingsDto) {
-    viewModelScope.launch { repository.save(s) }
-  }
+  // Suspend, not fire-and-forget: the caller must await completion before navigating away, so
+  // that repository.settings already reflects the new (valid) values by the time MainScreen's
+  // "invalid settings -> show Settings screen" check runs again.
+  suspend fun save(s: MainSettingsDto) = repository.save(s)
 }

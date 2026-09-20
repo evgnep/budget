@@ -54,12 +54,12 @@ class AccountRepositoryTest: AbstractRepositoryTest() {
 
     val repository = createRepository()
 
-    val items = withTimeout(5.seconds) { repository.accounts.items.first { it.size == 2 } }
-    assertThat(items.map { it.content.value.account })
+    val items = withTimeout(5.seconds) { repository.accounts.list.first { it.size == 2 } }
+    assertThat(items.map { it.value.account })
       .containsExactlyInAnyOrder(accountRubMoney1, accountRubBudget1)
-    assertThat(items.map { it.content.value.currency })
+    assertThat(items.map { it.value.currency })
       .containsExactlyInAnyOrder(rub, rub)
-    assertThat(items.map { it.content.value.rest.toString() })
+    assertThat(items.map { it.value.rest.toString() })
       .containsExactlyInAnyOrder("0.80", "0.80")
   }
 
@@ -68,13 +68,13 @@ class AccountRepositoryTest: AbstractRepositoryTest() {
     val repository = createRepository()
     session.coroDbOp { save(accountRubMoney1) }
 
-    withTimeout(5.seconds) { repository.accounts.items.first { it.size == 1 } }
+    withTimeout(5.seconds) { repository.accounts.list.first { it.size == 1 } }
 
     val accountRubMoney2 = account("account rub money 2")
     session.coroDbOp { save(accountRubMoney2) }
 
-    val items = withTimeout(5.seconds) { repository.accounts.items.first { it.size == 2 } }
-    assertThat(items.map { it.content.value.account })
+    val items = withTimeout(5.seconds) { repository.accounts.list.first { it.size == 2 } }
+    assertThat(items.map { it.value.account })
       .containsExactlyInAnyOrder(accountRubMoney1, accountRubMoney2)
   }
 
@@ -83,17 +83,17 @@ class AccountRepositoryTest: AbstractRepositoryTest() {
     session.coroDbOp { save(accountRubMoney1) }
 
     val repository = createRepository()
-    withTimeout(5.seconds) { repository.accounts.items.first { it.size == 1 } }
+    withTimeout(5.seconds) { repository.accounts.list.first { it.size == 1 } }
 
-    val entityBefore = repository.accounts[accountRubMoney1.id.uuid]
+    val entityBefore = repository.accounts.map.value[accountRubMoney1.id.uuid]
     assertThat(entityBefore).isNotNull
 
     val renamed = accountRubMoney1.copy(name = "renamed account")
     session.coroDbOp { save(renamed) }
-    withTimeout(5.seconds) { entityBefore!!.content.first { it.account == renamed } }
+    withTimeout(5.seconds) { entityBefore!!.first { it.account == renamed } }
 
-    assertThat(repository.accounts.items.value).hasSize(1)
-    assertThat(repository.accounts[accountRubMoney1.id.uuid]).isSameAs(entityBefore)
+    assertThat(repository.accounts.list.value).hasSize(1)
+    assertThat(repository.accounts.map.value[accountRubMoney1.id.uuid]).isSameAs(entityBefore)
   }
 
   @Test
@@ -101,17 +101,17 @@ class AccountRepositoryTest: AbstractRepositoryTest() {
     session.coroDbOp { save(accountRubMoney1, accountRubBudget1, op1) }
 
     val repository = createRepository()
-    withTimeout(5.seconds) { repository.accounts.items.first { it.size == 2 } }
+    withTimeout(5.seconds) { repository.accounts.list.first { it.size == 2 } }
 
-    val entityBefore = repository.accounts[accountRubMoney1.id.uuid]
+    val entityBefore = repository.accounts.map.value[accountRubMoney1.id.uuid]
     assertThat(entityBefore).isNotNull
-    assertThat(entityBefore!!.content.value.rest.toString()).isEqualTo("1.00")
+    assertThat(entityBefore!!.value.rest.toString()).isEqualTo("1.00")
 
     session.coroDbOp { save(op2) }
-    withTimeout(5.seconds) { entityBefore.content.first { it.rest.toString() == "0.80" } }
+    withTimeout(5.seconds) { entityBefore.first { it.rest.toString() == "0.80" } }
 
-    assertThat(repository.accounts.items.value).hasSize(2)
-    assertThat(repository.accounts[accountRubMoney1.id.uuid]).isSameAs(entityBefore)
+    assertThat(repository.accounts.list.value).hasSize(2)
+    assertThat(repository.accounts.map.value[accountRubMoney1.id.uuid]).isSameAs(entityBefore)
   }
 
   @Test
@@ -127,11 +127,11 @@ class AccountRepositoryTest: AbstractRepositoryTest() {
     session.coroDbOp { save(budgeted, accountRubMoney1) }
 
     val repository = createRepository()
-    withTimeout(5.seconds) { repository.accounts.items.first { it.size == 2 } }
-    val entity = repository.accounts[budgeted.id.uuid]!!
+    withTimeout(5.seconds) { repository.accounts.list.first { it.size == 2 } }
+    val entity = repository.accounts.map.value[budgeted.id.uuid]!!
 
-    withTimeout(5.seconds) { entity.content.first { it.dailyBalance != null } }
-    assertThat(entity.content.value.dailyBalance).isEqualTo(RawMoney(-500))
+    withTimeout(5.seconds) { entity.first { it.dailyBalance != null } }
+    assertThat(entity.value.dailyBalance).isEqualTo(RawMoney(-500))
 
     val today = Clock.System.now().toLocalDate()
     val tx = TransactionContent(
@@ -146,7 +146,7 @@ class AccountRepositoryTest: AbstractRepositoryTest() {
     session.coroDbOp { save(tx) }
 
     // rest = 1000 + 300 = 1300; blocked = 0 (allowance) + 500 (reserve) + 300 (reserved item) = 800
-    withTimeout(5.seconds) { entity.content.first { it.dailyBalance == RawMoney(500) } }
+    withTimeout(5.seconds) { entity.first { it.dailyBalance == RawMoney(500) } }
   }
 
   @Test
@@ -154,9 +154,9 @@ class AccountRepositoryTest: AbstractRepositoryTest() {
     session.coroDbOp { save(accountRubMoney1) }
 
     val repository = createRepository()
-    withTimeout(5.seconds) { repository.accounts.items.first { it.size == 1 } }
+    withTimeout(5.seconds) { repository.accounts.list.first { it.size == 1 } }
 
-    assertThat(repository.accounts[accountRubMoney1.id.uuid]!!.content.value.dailyBalance).isNull()
+    assertThat(repository.accounts.map.value[accountRubMoney1.id.uuid]!!.value.dailyBalance).isNull()
   }
 
   @Test
@@ -164,17 +164,17 @@ class AccountRepositoryTest: AbstractRepositoryTest() {
     session.coroDbOp { save(accountRubMoney1) }
 
     val repository = createRepository()
-    withTimeout(5.seconds) { repository.accounts.items.first { it.size == 1 } }
+    withTimeout(5.seconds) { repository.accounts.list.first { it.size == 1 } }
 
-    val entityBefore = repository.accounts[accountRubMoney1.id.uuid]
+    val entityBefore = repository.accounts.map.value[accountRubMoney1.id.uuid]
     assertThat(entityBefore).isNotNull
-    assertThat(entityBefore!!.content.value.currency).isEqualTo(rub)
+    assertThat(entityBefore!!.value.currency).isEqualTo(rub)
 
     val renamedRub = rub.copy(name = "Российский рубль")
     session.coroDbOp { save(renamedRub) }
-    withTimeout(5.seconds) { entityBefore.content.first { it.currency == renamedRub } }
+    withTimeout(5.seconds) { entityBefore.first { it.currency == renamedRub } }
 
-    assertThat(repository.accounts.items.value).hasSize(1)
-    assertThat(repository.accounts[accountRubMoney1.id.uuid]).isSameAs(entityBefore)
+    assertThat(repository.accounts.list.value).hasSize(1)
+    assertThat(repository.accounts.map.value[accountRubMoney1.id.uuid]).isSameAs(entityBefore)
   }
 }
