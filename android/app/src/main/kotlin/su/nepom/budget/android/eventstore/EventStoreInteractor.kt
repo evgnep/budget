@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.mapNotNull
@@ -68,7 +69,7 @@ class EventStoreInteractor(
 
   init {
     settingsRepository.settings
-      .mapNotNull { it }
+      .mapNotNull { it?.takeIf { it.isValid } }
       .onEach {
         worker?.stop()
         worker = Worker(it)

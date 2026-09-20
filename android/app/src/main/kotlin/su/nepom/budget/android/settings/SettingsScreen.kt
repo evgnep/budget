@@ -41,6 +41,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,8 +80,12 @@ fun SettingsScreen(
   val context = LocalContext.current
   val mainSettingsState = viewModel.repository.settings.collectAsMutableStateWithLifecycle().let {
     remember(it.value) {
+      // neverEqualPolicy: MainSettingsDto - data class, its equals() only sees constructor
+      // fields, so recalcAccess()'s copy() (same fields, new derived hasFullFileAccess) would
+      // look "equal" to structural equality and Compose would skip recomposition.
       mutableStateOf(
-        it.value ?: MainSettingsDto(Paths.get(""), "", Place.NULL, context)
+        it.value ?: MainSettingsDto(Paths.get(""), "", Place.NULL, context),
+        neverEqualPolicy(),
       )
     }
   }
@@ -109,10 +114,11 @@ private fun SettingsScreenContent(
   onSave: (MainSettingsDto) -> Unit,
   mainSettingsState: MutableState<MainSettingsDto>
 ) {
-  var selectedTab by remember { mutableIntStateOf(0) }
+  var selectedTab by remember { mutableIntStateOf(1) }
 
   // Настройки нельзя отменить, если они были невалидны уже при открытии формы.
   val canCancel = remember { mainSettingsState.value.isValid }
+  if (!canCancel) selectedTab = 0
 
   BackHandler(enabled = canCancel, onBack = onBack)
   Scaffold(
@@ -158,11 +164,13 @@ private fun SettingsScreenContent(
     Column(modifier = Modifier.padding(padding)) {
       TabRow(selectedTabIndex = selectedTab) {
         tabTitles.forEachIndexed { index, title ->
-          Tab(
-            selected = selectedTab == index,
-            onClick = { selectedTab = index },
-            text = { Text(title) },
-          )
+          if (index == 0 || canCancel) {
+            Tab(
+              selected = selectedTab == index,
+              onClick = { selectedTab = index },
+              text = { Text(title) },
+            )
+          }
         }
       }
       Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
