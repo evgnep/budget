@@ -1,11 +1,13 @@
 package su.nepom.budget.android.main
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import su.nepom.budget.android.account.AccountsPanel
 import su.nepom.budget.android.dashboard.DashboardsPanel
 import su.nepom.budget.android.eventstore.EventStoreInteractor
 import su.nepom.budget.android.main.Screen.MainPanel
@@ -28,7 +30,13 @@ enum class MainPanels : MainPanel {
     override val label = "Дашборд"
     override val icon = Icons.Filled.Home
     override val compose: @Composable () -> Unit = { DashboardsPanel() }
-  }
+  },
+  ACCOUNTS {
+    override val label = "Счета"
+    override val icon = Icons.AutoMirrored.Filled.List
+    override val compose: @Composable () -> Unit = { AccountsPanel() }
+  },
+  // BottomTab("Операции", Icons.Filled.Menu),
 }
 
 class MainViewModel(

@@ -27,6 +27,9 @@ import kotlinx.datetime.Clock
 import su.nepom.budget.android.account.AccountExtendedContent
 import su.nepom.budget.android.exchangerates.ExchangeRatesRepository
 import su.nepom.budget.android.util.StateFlowStore
+import su.nepom.budget.android.util.negativeRed
+import su.nepom.budget.android.util.positiveGreen
+import su.nepom.budget.android.util.warningOrange
 import su.nepom.budget.event.AccountsRestWidget
 import su.nepom.budget.event.CurrenciesExchangeRatesContent
 import su.nepom.budget.event.CurrencyContent
@@ -37,10 +40,6 @@ import su.nepom.budget.utils.toBigDecimal
 import su.nepom.budget.utils.toLocalDate
 import su.nepom.budget.utils.toRawMoney
 import java.time.LocalDate as JavaLocalDate
-
-private val positiveGreen = Color(0xFF2E7D32)
-private val warningOrange = Color(0xFFEF6C00)
-private val negativeRed = Color(0xFFC62828)
 
 // See docs/budget.md and the desktop counterpart
 // su.nepom.budget.desktop.ui.dashboard.AccountsRestWidgetController.

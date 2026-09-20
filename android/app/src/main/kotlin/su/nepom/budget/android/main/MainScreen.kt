@@ -24,8 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -88,6 +88,7 @@ private fun MainScreenContent(
       when (screen) {
         is Screen.MainPanel -> MainScaffold(
           viewModel,
+          screenState = screenState as MutableState<Screen.MainPanel>,
           onSettingsClick = { screen = Screen.Settings },
         )
 
@@ -130,23 +131,18 @@ private fun SyncBlockingOverlay() {
   }
 }
 
-/*private val bottomTabs = listOf(
-  BottomTab("Счета", Icons.AutoMirrored.Filled.List),
-  BottomTab("Операции", Icons.Filled.Menu),
-)*/
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScaffold(
   viewModel: MainViewModel,
+  screenState: MutableState<Screen.MainPanel>,
   onSettingsClick: () -> Unit,
 ) {
-  var selectedTab by remember { mutableIntStateOf(0) }
-
+  var screen by screenState
   Scaffold(
     topBar = {
       TopAppBar(
-        title = { Text("Бюджет") },
+        title = { Text(screen.label) },
         actions = {
           IconButton(onClick = viewModel.eventStoreInteractor::syncNow) {
             Icon(Icons.Filled.Refresh, contentDescription = "Обновить")
@@ -159,10 +155,10 @@ private fun MainScaffold(
     },
     bottomBar = {
       NavigationBar {
-        MainPanels.entries.forEachIndexed { index, tab ->
+        MainPanels.entries.forEach { tab ->
           NavigationBarItem(
-            selected = selectedTab == index,
-            onClick = { selectedTab = index },
+            selected = screen == tab,
+            onClick = { screen = tab },
             icon = { Icon(tab.icon, contentDescription = tab.label) },
             label = { Text(tab.label) },
           )
@@ -170,8 +166,10 @@ private fun MainScaffold(
       }
     },
   ) { padding ->
-    Surface(modifier = Modifier.fillMaxSize().padding(padding)) {
-      MainPanels.entries[selectedTab].compose()
+    Surface(modifier = Modifier
+      .fillMaxSize()
+      .padding(padding)) {
+      screen.compose()
     }
   }
 }
