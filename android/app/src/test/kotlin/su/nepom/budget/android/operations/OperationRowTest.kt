@@ -9,7 +9,7 @@ import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
-import su.nepom.budget.event.TransactionContextItemAndTransaction
+import su.nepom.budget.event.TransactionContentItemAndTransaction
 import su.nepom.budget.event.TransactionRecord
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
@@ -41,13 +41,13 @@ class OperationRowTest {
     money1: Int,
     money2: Int,
     isFirstInGroup: Boolean = true,
-  ): TransactionContextItemAndTransaction {
+  ): TransactionContentItemAndTransaction {
     val items = listOf(
       TransactionContentItem(account1.id, money1.rawMoney),
       TransactionContentItem(account2.id, money2.rawMoney),
     )
     val content = TransactionContent(Uuid.generate(), Instant.fromEpochSeconds(0), description = "покупка", items = items)
-    return TransactionContextItemAndTransaction(
+    return TransactionContentItemAndTransaction(
       item = items[0],
       itemNoInTransaction = 0,
       isFirstInGroup = isFirstInGroup,

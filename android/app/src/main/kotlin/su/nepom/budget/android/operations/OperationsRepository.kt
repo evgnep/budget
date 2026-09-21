@@ -12,16 +12,17 @@ import kotlinx.coroutines.flow.onStart
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
 import su.nepom.budget.db.dao.TransactionDao
-import su.nepom.budget.event.TransactionContextItemAndTransaction
+import su.nepom.budget.event.TransactionContent
+import su.nepom.budget.event.TransactionContentItemAndTransaction
 
 private const val PAGE_SIZE = 50
 
 class OperationsPagingSource(
   private val session: Session,
   private val filter: TransactionDao.Filter,
-) : PagingSource<Int, TransactionContextItemAndTransaction>() {
+) : PagingSource<Int, TransactionContentItemAndTransaction>() {
 
-  override suspend fun load(params: LoadParams<Int>): LoadResult<Int, TransactionContextItemAndTransaction> {
+  override suspend fun load(params: LoadParams<Int>): LoadResult<Int, TransactionContentItemAndTransaction> {
     val offset = params.key ?: 0
     return try {
       val items = session.coroDbOp {
@@ -37,7 +38,7 @@ class OperationsPagingSource(
     }
   }
 
-  override fun getRefreshKey(state: PagingState<Int, TransactionContextItemAndTransaction>): Int? = null
+  override fun getRefreshKey(state: PagingState<Int, TransactionContentItemAndTransaction>): Int? = null
 }
 
 // A plain, stateless data source (like AccountRepository/CurrencyRepository) - the current filter is
@@ -46,7 +47,7 @@ class OperationsPagingSource(
 // particular flow's collector stops - e.g. when the ViewModel switches to a new filter.
 class OperationsRepository(private val session: Session) {
 
-  fun pagingFlow(filter: TransactionDao.Filter): Flow<PagingData<TransactionContextItemAndTransaction>> {
+  fun pagingFlow(filter: TransactionDao.Filter): Flow<PagingData<TransactionContentItemAndTransaction>> {
     val sourceFactory = InvalidatingPagingSourceFactory { OperationsPagingSource(session, filter) }
     var subscription: Db.Subscription? = null
     return Pager(PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false), pagingSourceFactory = sourceFactory)

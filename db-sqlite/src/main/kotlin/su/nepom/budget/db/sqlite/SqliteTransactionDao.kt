@@ -61,7 +61,7 @@ import su.nepom.budget.event.EventType
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
 import su.nepom.budget.event.TransactionRecord
-import su.nepom.budget.event.TransactionContextItemAndTransaction
+import su.nepom.budget.event.TransactionContentItemAndTransaction
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyId
@@ -121,7 +121,7 @@ internal class SqliteTransactionDao(override val session: SqliteSession) : Trans
       .map { it.getInt(1) }.single()
   }
 
-  override fun getItemsByQuery(query: TransactionDao.Query): List<TransactionContextItemAndTransaction> =
+  override fun getItemsByQuery(query: TransactionDao.Query): List<TransactionContentItemAndTransaction> =
     session.doReadOp {
       data class ItemInfo(val item: TransactionContentItem, val no: Int, val transactionUuid: String)
 
@@ -151,7 +151,7 @@ internal class SqliteTransactionDao(override val session: SqliteSession) : Trans
       itemsWithInfo.mapIndexed { index, it ->
         val transactionInfo = requireNotNull(map[it.transactionUuid]) { "Transaction ${it.transactionUuid} not found" }
         val isFirstInGroup = index == 0 || itemsWithInfo[index - 1].transactionUuid != it.transactionUuid
-        TransactionContextItemAndTransaction(it.item, it.no, isFirstInGroup, transactionInfo.toTransaction())
+        TransactionContentItemAndTransaction(it.item, it.no, isFirstInGroup, transactionInfo.toTransaction())
       }
     }
 

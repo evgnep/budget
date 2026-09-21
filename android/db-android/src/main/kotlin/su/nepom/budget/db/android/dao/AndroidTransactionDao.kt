@@ -18,7 +18,7 @@ import su.nepom.budget.event.Event
 import su.nepom.budget.event.EventType
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
-import su.nepom.budget.event.TransactionContextItemAndTransaction
+import su.nepom.budget.event.TransactionContentItemAndTransaction
 import su.nepom.budget.event.TransactionRecord
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
@@ -99,7 +99,7 @@ internal class AndroidTransactionDao(override val session: AndroidSession) : Tra
     ) { it.getInt(0) }.first()
   }
 
-  override fun getItemsByQuery(query: TransactionDao.Query): List<TransactionContextItemAndTransaction> =
+  override fun getItemsByQuery(query: TransactionDao.Query): List<TransactionContentItemAndTransaction> =
     session.doReadOp {
       val order = orderDirection(query.sortBy)
       val column = sortColumn(query.sortBy)
@@ -147,7 +147,7 @@ internal class AndroidTransactionDao(override val session: AndroidSession) : Tra
         }
         val isFirstInGroup =
           index == 0 || itemsWithInfo[index - 1].transactionUuid != info.transactionUuid
-        TransactionContextItemAndTransaction(info.item, info.no, isFirstInGroup, record)
+        TransactionContentItemAndTransaction(info.item, info.no, isFirstInGroup, record)
       }
     }
 

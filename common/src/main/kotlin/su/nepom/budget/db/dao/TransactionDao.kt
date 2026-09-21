@@ -4,7 +4,7 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionRecord
-import su.nepom.budget.event.TransactionContextItemAndTransaction
+import su.nepom.budget.event.TransactionContentItemAndTransaction
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.CurrencyId
 import su.nepom.budget.model.RawMoney
@@ -24,7 +24,7 @@ interface TransactionDao : CrudDao<TransactionContent> {
 
     fun countByFilter(filter: Filter): Int
 
-    fun getItemsByQuery(query: Query): List<TransactionContextItemAndTransaction>
+    fun getItemsByQuery(query: Query): List<TransactionContentItemAndTransaction>
 
     fun countItemsByFilter(filter: Filter): Int
 

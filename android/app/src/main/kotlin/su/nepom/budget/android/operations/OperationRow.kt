@@ -8,7 +8,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import su.nepom.budget.android.account.AccountExtendedContent
 import su.nepom.budget.event.AccountContent
-import su.nepom.budget.event.TransactionContextItemAndTransaction
+import su.nepom.budget.event.TransactionContentItemAndTransaction
 import su.nepom.budget.model.ContentHolder
 import su.nepom.budget.model.OperationType
 import su.nepom.budget.model.RawMoney
@@ -36,7 +36,7 @@ private data class AccountContentHolder(override val content: AccountContent) : 
 // row (see plan: PagingSource stays item-granular like the desktop table, but the UI collapses each
 // transaction into a single arrow-style row).
 fun buildOperationRow(
-  row: TransactionContextItemAndTransaction,
+  row: TransactionContentItemAndTransaction,
   accountsByUuid: Map<Uuid, AccountExtendedContent>,
 ): OperationRowUi? {
   if (!row.isFirstInGroup) return null

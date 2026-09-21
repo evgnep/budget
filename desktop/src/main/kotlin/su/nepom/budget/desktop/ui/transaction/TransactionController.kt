@@ -60,7 +60,7 @@ import su.nepom.budget.desktop.util.toEndOfDayInstant
 import su.nepom.budget.desktop.util.toLocalDate
 import su.nepom.budget.desktop.util.toStartOfDayInstant
 import su.nepom.budget.event.TransactionContent
-import su.nepom.budget.event.TransactionContextItemAndTransaction
+import su.nepom.budget.event.TransactionContentItemAndTransaction
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.CurrencyId
 import su.nepom.budget.model.OperationType
@@ -72,7 +72,6 @@ import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.*
-import kotlin.math.ceil
 
 @Suppress("unused", "UNCHECKED_CAST")
 class TransactionController @Inject constructor(
@@ -103,11 +102,11 @@ class TransactionController @Inject constructor(
     private data class CurrencyTurnover(val currency: CurrencyId, val income: RawMoney, val expense: RawMoney)
 
     private sealed class TxRow {
-        data class Data(val row: TransactionContextItemAndTransaction) : TxRow()
+        data class Data(val row: TransactionContentItemAndTransaction) : TxRow()
         data class GroupHeader(val date: LocalDate, val count: Int, val turnovers: List<CurrencyTurnover>) : TxRow()
     }
 
-    private fun TxRow.dataOrNull(): TransactionContextItemAndTransaction? = (this as? TxRow.Data)?.row
+    private fun TxRow.dataOrNull(): TransactionContentItemAndTransaction? = (this as? TxRow.Data)?.row
 
     private lateinit var stage: Stage
 
@@ -594,7 +593,7 @@ class TransactionController @Inject constructor(
     // operation count, per-currency income/expense turnover) before each day's data rows. A day
     // split across a page boundary only sees the rows that landed on this page - no extra DB
     // query for the rest.
-    private fun buildDisplayRows(items: List<TransactionContextItemAndTransaction>): List<TxRow> {
+    private fun buildDisplayRows(items: List<TransactionContentItemAndTransaction>): List<TxRow> {
         val result = ArrayList<TxRow>(items.size + items.size / 3 + 1)
         var i = 0
         while (i < items.size) {
@@ -821,7 +820,7 @@ class TransactionController @Inject constructor(
         else -> Color.web("#5b6472")
     }
 
-    private fun accountValue(item: TransactionContextItemAndTransaction): String {
+    private fun accountValue(item: TransactionContentItemAndTransaction): String {
         val thisAccount = item.item.account.uuid
         val otherAccounts = (item.content.items.mapTo(mutableSetOf()) { it.account.uuid } - thisAccount)
             .map { accountService.accounts[it]?.content?.name ?: "?" }
@@ -838,7 +837,7 @@ class TransactionController @Inject constructor(
         }
     }
 
-    private fun descriptionValue(item: TransactionContextItemAndTransaction) = buildString {
+    private fun descriptionValue(item: TransactionContentItemAndTransaction) = buildString {
         if (item.isFirstInGroup) append(item.content.description)
         item.item.description.takeIf { it.isNotBlank() }?.let {
             if (isNotEmpty()) append(": ")

@@ -47,7 +47,7 @@ data class TransactionRecord(
     val modifiedBy: String,
 )
 
-data class TransactionContextItemAndTransaction(
+data class TransactionContentItemAndTransaction(
     val item: TransactionContentItem,
     val itemNoInTransaction: Int,
     // true if this is the first row of its transaction in the list this item came from
