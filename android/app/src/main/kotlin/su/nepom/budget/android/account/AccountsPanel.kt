@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +30,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
 import su.nepom.budget.android.util.negativeRed
 import su.nepom.budget.model.RestMark
@@ -40,16 +38,12 @@ import su.nepom.budget.utils.toRawMoney
 
 @Composable
 fun AccountsPanel(accountRepository: AccountRepository = koinInject()) {
-  val accountFlows by accountRepository.accounts.list.collectAsStateWithLifecycle()
-  val accountStates = accountFlows.map { it.collectAsStateWithLifecycle() }
-  val accounts by remember(accountStates) {
-    derivedStateOf { accountStates.map { it.value } }
-  }
-
   var query by remember { mutableStateOf("") }
   var collapsed by remember { mutableStateOf(setOf<List<String>>()) }
 
-  val roots = remember(accounts) { buildTree(accounts.filterNot { it.account.hidden }) }
+  val roots by accountRepository.accounts.listDerivedState {
+    buildTree(filterNot { it.account.hidden })
+  }
   val filteredRoots = remember(roots, query) { roots.mapNotNull { it.filtered(query) } }
   val rows = remember(filteredRoots, collapsed) { flattenVisible(filteredRoots, collapsed) }
 

@@ -11,6 +11,8 @@ android-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-v
 android-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version = "2.8.7" }
 android-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 android-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+android-paging-runtime = { module = "androidx.paging:paging-runtime-ktx", version.ref = "paging" }
+android-paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
 
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
@@ -69,6 +71,7 @@ javafx = "21"
 jdk = "21"
 koin = "4.2.2"
 kotlinSerialization = "1.8.0"
+paging = "3.3.6"
 ktor = "3.5.0"
 ktorm = "4.1.1"
 room = "2.8.4"

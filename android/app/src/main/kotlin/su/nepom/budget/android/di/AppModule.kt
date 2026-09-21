@@ -15,6 +15,7 @@ import su.nepom.budget.android.dashboard.dashboardModule
 import su.nepom.budget.android.eventstore.eventStoreModule
 import su.nepom.budget.android.exchangerates.exchangeRatesModule
 import su.nepom.budget.android.main.mainModule
+import su.nepom.budget.android.operations.operationsModule
 import su.nepom.budget.android.settings.settingsModule
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
@@ -28,6 +29,7 @@ val appModule = module {
     eventStoreModule,
     exchangeRatesModule,
     mainModule,
+    operationsModule,
     settingsModule,
   )
 

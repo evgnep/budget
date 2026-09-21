@@ -66,9 +66,8 @@ class AccountRepository(
     val rests = transactionDao.accountRest(ids)
     val today = Clock.System.now().toLocalDate()
     val requiredCurrencies = accounts.mapTo(mutableSetOf()) { it.currency.uuid }
-    val currenciesById = currencyRepository.currencies.list
-      .first { loaded -> requiredCurrencies.all { id -> loaded.any { it.value.uuid == id } } }
-      .associateBy { it.value.uuid }
+    val currenciesById = currencyRepository.currencies.map
+      .first { loaded -> (requiredCurrencies - loaded.keys).isEmpty() }
     return accounts.mapNotNull { account ->
       val currency = currenciesById[account.currency.uuid]?.value
       val rest = rests[account.id] ?: RawMoney.ZERO

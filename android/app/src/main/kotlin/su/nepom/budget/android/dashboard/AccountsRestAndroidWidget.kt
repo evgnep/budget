@@ -55,15 +55,12 @@ class AccountsRestAndroidWidget(
 
   @Composable
   override fun Content(modifier: Modifier) {
-    val allAccountsMap by allAccounts.map.collectAsStateWithLifecycle()
-    // collectAsStateWithLifecycle() is @Composable, so it must be called unconditionally here -
-    // the actual value extraction is deferred to derivedStateOf below so it isn't redone (and
-    // the card doesn't get rebuilt) on every unrelated recomposition of this widget.
-    val accountStates = widget.accountIds.mapNotNull { id -> allAccountsMap[id.uuid] }
-      .map { it.collectAsStateWithLifecycle() }
-    val accounts by remember(accountStates) {
-      derivedStateOf { accountStates.map { it.value } }
+    val accounts by allAccounts.mapDerivedState(
+      { widget.accountIds.mapNotNull { id -> this[id.uuid] }.associateBy { it.value.uuid } }
+    ) {
+      widget.accountIds.mapNotNull { this[it.uuid] }
     }
+
     Card(modifier = modifier.fillMaxWidth()) {
       Column(modifier = Modifier.padding(16.dp)) {
         Text(

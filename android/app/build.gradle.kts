@@ -82,6 +82,8 @@ dependencies {
   implementation(libs.android.compose.material.icons.extended)
   implementation(libs.android.lifecycle.viewmodel.compose)
   implementation(libs.android.lifecycle.runtime.compose)
+  implementation(libs.android.paging.runtime)
+  implementation(libs.android.paging.compose)
   implementation(libs.koin.android)
   implementation(libs.koin.androidx.compose)
   implementation(libs.kotlin.coroutines)

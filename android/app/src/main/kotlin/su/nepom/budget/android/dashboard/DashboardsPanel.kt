@@ -12,10 +12,8 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,18 +30,15 @@ fun DashboardsPanel(
   accountRepository: AccountRepository = koinInject(),
   ratesRepository: ExchangeRatesRepository = koinInject(),
 ) {
-  val dashboards by dashboardRepository.dashboards.list.collectAsStateWithLifecycle()
-  val dashboardContentStates = dashboards.map { it.collectAsStateWithLifecycle() }
-  val dashboardsToShow by remember(dashboards) {
-    derivedStateOf {
-      dashboardContentStates.map { it.value }
-        .filter { it.isVisible() }
-        .sortedBy { it.order }
-    }
+  val dashboardsToShow by dashboardRepository.dashboards.listDerivedState {
+    filter { it.isVisible() }
+      .sortedBy { it.order }
   }
 
   if (dashboardsToShow.isEmpty()) {
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+    Column(modifier = Modifier
+      .fillMaxSize()
+      .padding(16.dp)) {
       Text("Дашборды для отображения отсутствуют. Настройте их на приложении для десктопа")
     }
     return

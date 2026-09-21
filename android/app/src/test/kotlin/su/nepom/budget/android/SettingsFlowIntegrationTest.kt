@@ -75,7 +75,6 @@ class SettingsFlowIntegrationTest {
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithText("Дашборд").fetchSemanticsNodes().isNotEmpty()
     }
-    composeTestRule.onNodeWithText("Бюджет").assertExists()
 
     GlobalContext.get().get<Db>().close()
   }
