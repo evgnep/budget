@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -38,8 +39,8 @@ import su.nepom.budget.utils.toRawMoney
 
 @Composable
 fun AccountsPanel(accountRepository: AccountRepository = koinInject()) {
-  var query by remember { mutableStateOf("") }
-  var collapsed by remember { mutableStateOf(setOf<List<String>>()) }
+  var query by rememberSaveable { mutableStateOf("") }
+  var collapsed by rememberSaveable { mutableStateOf(setOf<List<String>>()) }
 
   val roots by accountRepository.accounts.listDerivedState {
     buildTree(filterNot { it.account.hidden })

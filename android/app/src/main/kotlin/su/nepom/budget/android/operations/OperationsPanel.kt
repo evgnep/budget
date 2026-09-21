@@ -67,7 +67,7 @@ fun OperationsPanel(
         Text("Операций нет", color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
     } else {
-      OperationsList(items, accountsByUuid, viewModel.listState, currentYear)
+      OperationsList(items, accountsByUuid, currentYear)
     }
   }
 }
@@ -76,10 +76,9 @@ fun OperationsPanel(
 private fun OperationsList(
   items: LazyPagingItems<TransactionRecord>,
   accountsByUuid: Map<Uuid, AccountExtendedContent>,
-  listState: LazyListState,
   currentYear: Int,
 ) {
-  LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+  LazyColumn(modifier = Modifier.fillMaxSize()) {
     var previousDate: LocalDate? = null
     for (index in 0 until items.itemCount) {
       val peeked = items.peek(index) ?: continue

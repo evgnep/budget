@@ -1,6 +1,5 @@
 package su.nepom.budget.android.operations
 
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -19,8 +18,6 @@ import su.nepom.budget.event.TransactionRecord
 class OperationsViewModel(operationsRepository: OperationsRepository) : ViewModel() {
 
   private val filter = MutableStateFlow(TransactionDao.Filter())
-
-  val listState = LazyListState()
 
   val pagingFlow: Flow<PagingData<TransactionRecord>> = filter
     .flatMapLatest { operationsRepository.pagingFlow(it) }

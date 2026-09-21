@@ -28,6 +28,12 @@ class MainSettingsRepository(
           context = context,
         )
       }
+      settings.value?.also {
+        if (it.isValid) {
+          Global.setCurrentUser(it.user)
+          Global.setCurrentPlace(it.place)
+        }
+      }
     }
   }
 

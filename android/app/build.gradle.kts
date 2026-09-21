@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
+  kotlin("plugin.serialization")
 }
 
 // local.properties is gitignored - keystore path/passwords live there, not in the build script.
@@ -84,6 +85,8 @@ dependencies {
   implementation(libs.android.lifecycle.runtime.compose)
   implementation(libs.android.paging.runtime)
   implementation(libs.android.paging.compose)
+  implementation(libs.android.navigation.compose)
+  implementation(libs.kotlin.serialization.core)
   implementation(libs.koin.android)
   implementation(libs.koin.androidx.compose)
   implementation(libs.kotlin.coroutines)

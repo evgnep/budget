@@ -51,7 +51,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import su.nepom.budget.android.eventstore.SyncTab
 import su.nepom.budget.android.util.borderError
@@ -154,7 +156,9 @@ private fun SettingsScreenContent(
             onClick = {
               coroutineScope.launch {
                 onSave(mainSettingsState.value)
-                onBack()
+                // onSave() suspends through a DB dispatcher; force back onto the main thread before
+                // navigating, since NavController requires it (Lifecycle.setCurrentState check).
+                withContext(Dispatchers.Main.immediate) { onBack() }
               }
             },
             enabled = mainSettingsState.value.isValid,
