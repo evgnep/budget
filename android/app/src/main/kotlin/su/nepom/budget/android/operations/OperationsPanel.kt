@@ -24,13 +24,19 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -39,6 +45,7 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import su.nepom.budget.android.account.AccountExtendedContent
 import su.nepom.budget.android.account.AccountRepository
+import su.nepom.budget.android.account.AccountSelectorScreen
 import su.nepom.budget.android.util.negativeRed
 import su.nepom.budget.android.util.positiveGreen
 import su.nepom.budget.event.TransactionRecord
@@ -53,6 +60,7 @@ fun OperationsPanel(
   accountRepository: AccountRepository = koinInject(),
 ) {
   val items = viewModel.pagingFlow.collectAsLazyPagingItems()
+  val filter by viewModel.filter.collectAsStateWithLifecycle()
 
   val accountsByUuid = accountRepository.accounts.mapContent
 
@@ -60,14 +68,35 @@ fun OperationsPanel(
 
   val currentYear = SecondsClock.now().toLocalDate().year
 
-  Column(modifier = Modifier.fillMaxSize()) {
-    FilterRow()
-    if (isEmpty) {
-      Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("Операций нет", color = MaterialTheme.colorScheme.onSurfaceVariant)
+  var showAccountSelector by remember { mutableStateOf(false) }
+  val filterByAccount = filter.accounts.singleOrNull()
+
+  Box(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) {
+      FilterRow(
+        accountFilterValue = filterByAccount?.let { accountsByUuid[it.uuid]?.account?.name } ?: "Все счета",
+        onAccountFilterClick = { showAccountSelector = true },
+      )
+      if (isEmpty) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          Text("Операций нет", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+      } else {
+        OperationsList(items, accountsByUuid, currentYear, filterByAccount = filterByAccount?.uuid)
       }
-    } else {
-      OperationsList(items, accountsByUuid, currentYear)
+    }
+    if (showAccountSelector) {
+      Surface(modifier = Modifier.fillMaxSize()) {
+        AccountSelectorScreen(
+          accountPredicate = { true },
+          multiselect = false,
+          initialSelected = filter.accounts,
+          onSelected = { selected ->
+            if (selected != null) viewModel.setFilter(filter.copy(accounts = selected))
+            showAccountSelector = false
+          },
+        )
+      }
     }
   }
 }
@@ -77,6 +106,7 @@ private fun OperationsList(
   items: LazyPagingItems<TransactionRecord>,
   accountsByUuid: Map<Uuid, AccountExtendedContent>,
   currentYear: Int,
+  filterByAccount: Uuid?,
 ) {
   LazyColumn(modifier = Modifier.fillMaxSize()) {
     var previousDate: LocalDate? = null
@@ -91,7 +121,7 @@ private fun OperationsList(
       }
       item(key = "row:${peeked.transaction.id.id}") {
         val row = items[index]
-        if (row != null) OperationRowView(buildTransactionRow(row, accountsByUuid, filterByAccount = null))
+        if (row != null) OperationRowView(buildTransactionRow(row, accountsByUuid, filterByAccount))
       }
     }
     if (items.loadState.append is LoadState.Loading) {
@@ -125,22 +155,22 @@ private fun countTransactionsForDay(
 }
 
 @Composable
-private fun FilterRow() {
+private fun FilterRow(accountFilterValue: String, onAccountFilterClick: () -> Unit) {
   Row(
     modifier = Modifier
       .fillMaxWidth()
       .padding(8.dp),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    // TODO фильтры пока заглушки без действия - счёт/период будут реализованы позже
-    FilterChip(title = "Счёт", value = "Все счета", modifier = Modifier.weight(1f))
-    FilterChip(title = "Период", value = "За всё время", modifier = Modifier.weight(1f))
+    FilterChip(title = "Счёт", value = accountFilterValue, modifier = Modifier.weight(1f), onClick = onAccountFilterClick)
+    // TODO фильтр по периоду пока заглушка без действия - будет реализован позже
+    FilterChip(title = "Период", value = "За всё время", modifier = Modifier.weight(1f), onClick = {})
   }
 }
 
 @Composable
-private fun FilterChip(title: String, value: String, modifier: Modifier) {
-  Card(modifier = modifier) {
+private fun FilterChip(title: String, value: String, modifier: Modifier, onClick: () -> Unit) {
+  Card(modifier = modifier, onClick = onClick) {
     Row(
       modifier = Modifier
         .padding(horizontal = 12.dp, vertical = 8.dp)
