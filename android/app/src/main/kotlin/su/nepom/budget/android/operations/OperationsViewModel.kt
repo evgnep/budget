@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import su.nepom.budget.db.dao.TransactionDao
-import su.nepom.budget.event.TransactionContentItemAndTransaction
+import su.nepom.budget.event.TransactionRecord
 
 // Owns the current filter (UI-selection state) and re-subscribes OperationsRepository.pagingFlow to
 // it via flatMapLatest; cachedIn(viewModelScope) keeps loaded pages alive across recompositions but
@@ -22,7 +22,7 @@ class OperationsViewModel(operationsRepository: OperationsRepository) : ViewMode
 
   val listState = LazyListState()
 
-  val pagingFlow: Flow<PagingData<TransactionContentItemAndTransaction>> = filter
+  val pagingFlow: Flow<PagingData<TransactionRecord>> = filter
     .flatMapLatest { operationsRepository.pagingFlow(it) }
     .cachedIn(viewModelScope)
 
