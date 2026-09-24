@@ -14,12 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.JoinInner
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -33,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,6 +41,7 @@ import su.nepom.budget.android.account.AccountExtendedContent
 import su.nepom.budget.android.account.AccountRepository
 import su.nepom.budget.android.account.AccountSelectorScreen
 import su.nepom.budget.android.util.negativeRed
+import su.nepom.budget.android.util.operationTypeIcon
 import su.nepom.budget.android.util.positiveGreen
 import su.nepom.budget.event.TransactionRecord
 import su.nepom.budget.model.OperationType
@@ -281,15 +276,6 @@ private fun OperationTypeIndicator(type: OperationType) {
       modifier = Modifier.size(18.dp),
     )
   }
-}
-
-private fun operationTypeIcon(type: OperationType): ImageVector = when (type) {
-  OperationType.EXPENSE -> Icons.Filled.ArrowDownward
-  OperationType.INCOME -> Icons.Filled.ArrowUpward
-  OperationType.TRANSFER -> Icons.Filled.SwapHoriz
-  OperationType.CURRENCY_EXCHANGE -> Icons.Filled.Autorenew
-  OperationType.CURRENCY_TRANSFER -> Icons.Filled.JoinInner
-  OperationType.MIXED -> Icons.Filled.SwapHoriz // unreachable, MIXED is rendered as "M" above
 }
 
 @Composable

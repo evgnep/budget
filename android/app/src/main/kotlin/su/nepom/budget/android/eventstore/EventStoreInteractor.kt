@@ -1,5 +1,6 @@
 package su.nepom.budget.android.eventstore
 
+import androidx.compose.runtime.mutableStateListOf
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -78,6 +79,8 @@ class EventStoreInteractor(
   }
 
   fun syncNow() {
+
+    mutableStateListOf(1)
     worker?.run {
       syncEvents("manual")
       saveNow()

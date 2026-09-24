@@ -190,7 +190,7 @@ private val shortDayNames = mapOf(
   DayOfWeek.SUNDAY to "Вс",
 )
 
-private val genitiveMonthNames = mapOf(
+val genitiveMonthNames = mapOf(
   Month.JANUARY to "января",
   Month.FEBRUARY to "февраля",
   Month.MARCH to "марта",
