@@ -10,11 +10,11 @@ import java.time.LocalDate
 class YearRangeFilterWidget(
     id: String,
     label: String = "Год",
-    yearsBack: Int = 20,
+    fromYear: Int,
 ) : AbstractFilterWidget<YearRangeCondition>(id, defaultCondition()) {
 
     private val currentYear = LocalDate.now().year
-    private val years = (currentYear downTo currentYear - yearsBack).toList()
+    private val years = (currentYear downTo fromYear).toList()
 
     private val fromCombo = ComboBox<Int>().apply { items.setAll(years); prefWidth = 90.0; value = currentYear }
     private val toCombo = ComboBox<Int>().apply { items.setAll(years); prefWidth = 90.0; value = currentYear }

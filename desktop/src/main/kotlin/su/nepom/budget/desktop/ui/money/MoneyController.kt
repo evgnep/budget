@@ -20,6 +20,7 @@ import javafx.stage.Stage
 import org.controlsfx.control.MaskerPane
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
+import su.nepom.budget.db.dao.TransactionDao
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.DbService
@@ -36,6 +37,7 @@ import su.nepom.budget.desktop.util.fx.addListenerToTransactionAccountOrSimpleOb
 import su.nepom.budget.desktop.util.fx.enableCopySelectionToClipboard
 import su.nepom.budget.desktop.util.fx.setClipboardValue
 import su.nepom.budget.desktop.util.toEndOfDayInstant
+import su.nepom.budget.desktop.util.toLocalDate
 import su.nepom.budget.event.CurrenciesExchangeRatesContent
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
@@ -51,8 +53,7 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
-import java.util.ResourceBundle
+import java.util.*
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 
@@ -68,7 +69,13 @@ class MoneyController @Inject constructor(
 
     // plain snapshots of the account/currency data actually needed for the calculation - taken on the
     // FX thread so the background thread never touches the live JavaFX observables directly
-    private class AccountSnapshot(val id: AccountId, val currency: CurrencyId, val tags: Set<String>, val kind: AccountKind)
+    private class AccountSnapshot(
+        val id: AccountId,
+        val currency: CurrencyId,
+        val tags: Set<String>,
+        val kind: AccountKind
+    )
+
     private class CurrencySnapshot(val name: String, val officialCode: String, val digitsAfterPoint: Int)
 
     private class CurrencyStats(
@@ -97,11 +104,20 @@ class MoneyController @Inject constructor(
     private var bgSession: Session? = null
     private val computationId = AtomicLong(0)
 
-    @FXML private lateinit var filtersFlowPane: FlowPane
-    @FXML private lateinit var chartSplitter: SplitPane
-    @FXML private lateinit var table: TableView<MoneyRow>
-    @FXML private lateinit var chart: LineChart<String, Number>
-    @FXML private lateinit var maskerPane: MaskerPane
+    @FXML
+    private lateinit var filtersFlowPane: FlowPane
+
+    @FXML
+    private lateinit var chartSplitter: SplitPane
+
+    @FXML
+    private lateinit var table: TableView<MoneyRow>
+
+    @FXML
+    private lateinit var chart: LineChart<String, Number>
+
+    @FXML
+    private lateinit var maskerPane: MaskerPane
 
     private lateinit var filtersPaneController: FiltersPaneController
     private lateinit var yearRangeFilterWidget: YearRangeFilterWidget
@@ -109,11 +125,13 @@ class MoneyController @Inject constructor(
     private lateinit var excludeTagsFilterWidget: TagsFilterWidget
 
     override fun initialize(location: URL?, resources: ResourceBundle?) {
-        yearRangeFilterWidget = YearRangeFilterWidget(id = "years")
+
+        yearRangeFilterWidget = YearRangeFilterWidget(id = "years", fromYear = getStartYear())
         byYearsFilterWidget = BooleanFilterWidget(id = "byYears", label = "По годам")
         // accountService.tags outlives this controller (it's a singleton-scoped list); TagsFilterWidget
         // binds its CheckComboBox directly to it, so no manual listener/resync is needed here
-        excludeTagsFilterWidget = TagsFilterWidget(id = "excludeTags", label = "Исключить теги", items = accountService.tags)
+        excludeTagsFilterWidget =
+            TagsFilterWidget(id = "excludeTags", label = "Исключить теги", items = accountService.tags)
 
         filtersPaneController = FiltersPaneController(
             filtersFlowPane,
@@ -127,6 +145,15 @@ class MoneyController @Inject constructor(
 
         weakListeners.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow(dbService) { reload() }
     }
+
+    private fun getStartYear(): Int =
+        dbService.session?.transactionDao?.getByQuery(
+            TransactionDao.Query(
+                limit = 1,
+                sortBy = TransactionDao.Sort(TransactionDao.SortField.TRANSACTION_DATE, asc = true)
+            )
+        )?.firstOrNull()?.transaction?.date?.toLocalDate()?.year ?: 2000
+
 
     override fun initialize(stage: Stage) {
         windowStateService.bindSplitPane(stage, NAME, chartSplitter)
@@ -157,6 +184,7 @@ class MoneyController @Inject constructor(
                 }
             }
         }
+        if (today.year == end && dates.lastOrNull() != today) dates += today
         return dates
     }
 
@@ -266,7 +294,11 @@ class MoneyController @Inject constructor(
         if (computationId.get() != myId) return null
 
         val usedCurrencies = accountsByCurrency.keys
-            .filter { currencyId -> restByDate.any { (_, restByCurrency, _) -> (restByCurrency[currencyId]?.value ?: 0L) != 0L } }
+            .filter { currencyId ->
+                restByDate.any { (_, restByCurrency, _) ->
+                    (restByCurrency[currencyId]?.value ?: 0L) != 0L
+                }
+            }
             .sortedBy { currencies[it]?.name?.lowercase() ?: "" }
 
         var prevTotal = 0.0
@@ -305,7 +337,11 @@ class MoneyController @Inject constructor(
         return raw.toBigDecimal(currency.digitsAfterPoint).toDouble() / rate
     }
 
-    private fun applyResult(result: ComputationResult, byYears: Boolean, currencies: Map<CurrencyId, CurrencySnapshot>) {
+    private fun applyResult(
+        result: ComputationResult,
+        byYears: Boolean,
+        currencies: Map<CurrencyId, CurrencySnapshot>
+    ) {
         table.columns.clear()
         setupColumns(result.usedCurrencies, byYears, currencies)
         rowsList.setAll(result.rows.asReversed())
@@ -313,12 +349,19 @@ class MoneyController @Inject constructor(
         setupChart(result.rows, result.usedCurrencies, byYears, currencies)
     }
 
-    private fun setupColumns(usedCurrencies: List<CurrencyId>, byYears: Boolean, currencies: Map<CurrencyId, CurrencySnapshot>) {
+    private fun setupColumns(
+        usedCurrencies: List<CurrencyId>,
+        byYears: Boolean,
+        currencies: Map<CurrencyId, CurrencySnapshot>
+    ) {
         val dateFormat = DateTimeFormatter.ofPattern(if (byYears) "yyyy" else "yyyy-MM")
 
         val dateColumn = TableColumn<MoneyRow, String>("Дата").apply {
             isSortable = false
-            setCellValueFactory { SimpleStringProperty(it.value.date.format(dateFormat)) }
+            setCellValueFactory {
+              val value = if (it.value.date.dayOfMonth != 1) "Сегодня" else it.value.date.format(dateFormat)
+              SimpleStringProperty(value)
+            }
         }
         val totalColumn = TableColumn<MoneyRow, String>("Остаток \$").apply {
             isSortable = false
@@ -338,8 +381,17 @@ class MoneyController @Inject constructor(
             val group = TableColumn<MoneyRow, String>(currency?.name ?: "-").apply { isSortable = false }
             val restColumn = TableColumn<MoneyRow, String>("Остаток").apply {
                 isSortable = false
-                setCellValueFactory { SimpleStringProperty((it.value.byCurrency[currencyId]?.restRaw ?: RawMoney.ZERO).format(digits)) }
-                setClipboardValue { (it.byCurrency[currencyId]?.restRaw ?: RawMoney.ZERO).toBigDecimal(digits).toPlainString().replace('.', decimalSeparator) }
+                setCellValueFactory {
+                    SimpleStringProperty(
+                        (it.value.byCurrency[currencyId]?.restRaw ?: RawMoney.ZERO).format(
+                            digits
+                        )
+                    )
+                }
+                setClipboardValue {
+                    (it.byCurrency[currencyId]?.restRaw ?: RawMoney.ZERO).toBigDecimal(digits).toPlainString()
+                        .replace('.', decimalSeparator)
+                }
             }
             val restUsdColumn = TableColumn<MoneyRow, String>("Остаток \$").apply {
                 isSortable = false
@@ -348,12 +400,24 @@ class MoneyController @Inject constructor(
             }
             val changeUsdColumn = TableColumn<MoneyRow, String>("Изменение \$").apply {
                 isSortable = false
-                setCellValueFactory { SimpleStringProperty(formatUsd(it.value.byCurrency[currencyId]?.changeUsd ?: 0.0)) }
+                setCellValueFactory {
+                    SimpleStringProperty(
+                        formatUsd(
+                            it.value.byCurrency[currencyId]?.changeUsd ?: 0.0
+                        )
+                    )
+                }
                 setClipboardValue { formatNumberForClipboard(it.byCurrency[currencyId]?.changeUsd ?: 0.0) }
             }
             val percentColumn = TableColumn<MoneyRow, String>("%").apply {
                 isSortable = false
-                setCellValueFactory { SimpleStringProperty(formatPercent(it.value.byCurrency[currencyId]?.percent ?: 0.0)) }
+                setCellValueFactory {
+                    SimpleStringProperty(
+                        formatPercent(
+                            it.value.byCurrency[currencyId]?.percent ?: 0.0
+                        )
+                    )
+                }
                 setClipboardValue { formatNumberForClipboard(it.byCurrency[currencyId]?.percent ?: 0.0) }
             }
             group.columns.addAll(restColumn, restUsdColumn, changeUsdColumn, percentColumn)
@@ -377,7 +441,14 @@ class MoneyController @Inject constructor(
         for (currencyId in usedCurrencies) {
             val series = XYChart.Series<String, Number>()
             series.name = currencies[currencyId]?.name ?: "-"
-            rows.forEach { row -> series.data.add(XYChart.Data(row.date.format(dateFormat), row.byCurrency[currencyId]?.restUsd ?: 0.0)) }
+            rows.forEach { row ->
+                series.data.add(
+                    XYChart.Data(
+                        row.date.format(dateFormat),
+                        row.byCurrency[currencyId]?.restUsd ?: 0.0
+                    )
+                )
+            }
             chart.data.add(series)
         }
     }
