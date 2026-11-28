@@ -1,8 +1,11 @@
 package su.nepom.budget.db.sqlite.impl
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import su.nepom.budget.db.Db
 import su.nepom.budget.event.Event
 import su.nepom.budget.model.Uuid
+
+private val logger = KotlinLogging.logger { }
 
 class EventsNotifier(
     private val listenersStorage: ListenersStorage
@@ -26,7 +29,12 @@ class EventsNotifier(
                     eventsByKind.computeIfAbsent(kind) { eventsInTransaction[kind]?.values ?: emptyList() }
                 }.smartFlatten()
             }
-            listener(events)
+            // Data is already committed here, so a listener error must not look like a commit error
+            try {
+                listener(events)
+            } catch (e: Exception) {
+                logger.error(e) { "Error in db listener" }
+            }
         }
     }
     

@@ -1,5 +1,6 @@
 package su.nepom.budget.accountrevision
 
+import su.nepom.budget.Global
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
 import su.nepom.budget.event.AccountRevisionStateContent
@@ -17,7 +18,10 @@ class AccountRevisionService {
 
     fun start(session: Session) {
         subscription = session.db.subscribe(Db.SubscribeKind.TRANSACTION) { events ->
-            onTransactionEvents(session, events.mapNotNull { it.content as? TransactionContent })
+            // Events from other places come from sync, in another thread. Their own place already
+            // wrote the revision state events, and the session can be used only in its thread.
+            val local = events.filter { it.coords.source == Global.currentPlace }
+            onTransactionEvents(session, local.mapNotNull { it.content as? TransactionContent })
         }
     }
 
