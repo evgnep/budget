@@ -359,8 +359,8 @@ class MoneyController @Inject constructor(
         val dateColumn = TableColumn<MoneyRow, String>("Дата").apply {
             isSortable = false
             setCellValueFactory {
-              val value = if (it.value.date.dayOfMonth != 1) "Сегодня" else it.value.date.format(dateFormat)
-              SimpleStringProperty(value)
+                val value = if (it.value.date.dayOfMonth != 1) "Сегодня" else it.value.date.format(dateFormat)
+                SimpleStringProperty(value)
             }
         }
         val totalColumn = TableColumn<MoneyRow, String>("Остаток \$").apply {
@@ -432,10 +432,11 @@ class MoneyController @Inject constructor(
         currencies: Map<CurrencyId, CurrencySnapshot>,
     ) {
         val dateFormat = DateTimeFormatter.ofPattern(if (byYears) "yyyy" else "yyyy-MM")
+        fun date(row: MoneyRow) = if (row.date.dayOfMonth == 1) row.date.format(dateFormat) else "Сегодня"
 
         val totalSeries = XYChart.Series<String, Number>()
         totalSeries.name = "Общий остаток"
-        rows.forEach { row -> totalSeries.data.add(XYChart.Data(row.date.format(dateFormat), row.totalUsd)) }
+        rows.forEach { row -> totalSeries.data.add(XYChart.Data(date(row), row.totalUsd)) }
         chart.data.add(totalSeries)
 
         for (currencyId in usedCurrencies) {
@@ -444,7 +445,7 @@ class MoneyController @Inject constructor(
             rows.forEach { row ->
                 series.data.add(
                     XYChart.Data(
-                        row.date.format(dateFormat),
+                        date(row),
                         row.byCurrency[currencyId]?.restUsd ?: 0.0
                     )
                 )
