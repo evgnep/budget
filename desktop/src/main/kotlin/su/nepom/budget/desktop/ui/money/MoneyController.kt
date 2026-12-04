@@ -28,6 +28,7 @@ import su.nepom.budget.desktop.service.WindowStateService
 import su.nepom.budget.desktop.ui.filter.BooleanFilterWidget
 import su.nepom.budget.desktop.ui.filter.FiltersPaneController
 import su.nepom.budget.desktop.ui.filter.TagsFilterWidget
+import su.nepom.budget.desktop.ui.filter.TextFilterWidget
 import su.nepom.budget.desktop.ui.filter.YearRangeFilterWidget
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.Disposable
@@ -123,11 +124,13 @@ class MoneyController @Inject constructor(
     private lateinit var yearRangeFilterWidget: YearRangeFilterWidget
     private lateinit var byYearsFilterWidget: BooleanFilterWidget
     private lateinit var excludeTagsFilterWidget: TagsFilterWidget
+    private lateinit var ownerFilterWidget: TextFilterWidget
 
     override fun initialize(location: URL?, resources: ResourceBundle?) {
 
         yearRangeFilterWidget = YearRangeFilterWidget(id = "years", fromYear = getStartYear())
         byYearsFilterWidget = BooleanFilterWidget(id = "byYears", label = "По годам")
+        ownerFilterWidget = TextFilterWidget(id = "owner", label = "Владелец")
         // accountService.tags outlives this controller (it's a singleton-scoped list); TagsFilterWidget
         // binds its CheckComboBox directly to it, so no manual listener/resync is needed here
         excludeTagsFilterWidget =
@@ -135,7 +138,7 @@ class MoneyController @Inject constructor(
 
         filtersPaneController = FiltersPaneController(
             filtersFlowPane,
-            listOf(yearRangeFilterWidget, byYearsFilterWidget, excludeTagsFilterWidget),
+            listOf(yearRangeFilterWidget, byYearsFilterWidget, ownerFilterWidget, excludeTagsFilterWidget),
         )
         filtersPaneController.filtersProperty.addListener { _, _, _ -> reload() }
 
@@ -217,16 +220,22 @@ class MoneyController @Inject constructor(
             return
         }
 
-        val accounts = accountService.accounts.map {
-            AccountSnapshot(it.content.id, it.content.currency, it.content.tags, it.content.kind)
-        }
+        val ownerFilter = ownerFilterWidget.conditionProperty.value.text.lowercase()
+        val accounts = accountService.accounts
+            .filter { ownerFilter.isEmpty() || it.content.owner.orEmpty().lowercase().contains(ownerFilter) }
+            .map { AccountSnapshot(it.content.id, it.content.currency, it.content.tags, it.content.kind) }
         val currencies: Map<CurrencyId, CurrencySnapshot> = currencyService.currencies.associate {
             it.content.id to CurrencySnapshot(it.content.name, it.content.officialCode, it.content.digitsAfterPoint)
         }
+        val accountsToAdd = accounts.filter {
+            it.kind == AccountKind.MONEY && (excludedTags.isEmpty() || it.tags.none { tag -> tag in excludedTags })
+        }
+        val accountsToSubtract =  if (excludedTags.isEmpty()) emptyList()
+        else accounts.filter { it.kind == AccountKind.BUDGET && it.tags.any { tag -> tag in excludedTags } }
 
         maskerPane.isVisible = true
         calcExecutor.execute {
-            val result = runCatching { compute(db, dates, excludedTags, accounts, currencies, myId) }
+            val result = runCatching { compute(db, dates, accountsToAdd, accountsToSubtract, currencies, myId) }
             if (computationId.get() != myId) return@execute
             Platform.runLater {
                 if (computationId.get() != myId) return@runLater
@@ -242,11 +251,12 @@ class MoneyController @Inject constructor(
     }
 
     // runs on calcExecutor's single background thread; returns null if superseded by a newer reload()
+    // sum(accountsToAdd) - sum(accountsToSubtract)
     private fun compute(
         db: Db,
         dates: List<LocalDate>,
-        excludedTags: Set<String>,
-        accounts: List<AccountSnapshot>,
+        accountsToAdd: List<AccountSnapshot>,
+        accountsToSubtract: List<AccountSnapshot>,
         currencies: Map<CurrencyId, CurrencySnapshot>,
         myId: Long,
     ): ComputationResult? {
@@ -257,20 +267,14 @@ class MoneyController @Inject constructor(
         }
         val session = bgSession!!
 
-        val moneyAccounts = accounts.filter {
-            it.kind == AccountKind.MONEY && (excludedTags.isEmpty() || it.tags.none { tag -> tag in excludedTags })
-        }
-        if (moneyAccounts.isEmpty()) return ComputationResult(emptyList(), emptyList())
-        val accountIds = moneyAccounts.mapTo(mutableSetOf()) { it.id }
-        val accountsByCurrency: Map<CurrencyId, List<AccountId>> =
-            moneyAccounts.groupBy({ it.currency }, { it.id })
+        if (accountsToAdd.isEmpty()) return ComputationResult(emptyList(), emptyList())
+        val accountToAddIds = accountsToAdd.mapTo(mutableSetOf()) { it.id }
+        val accountsToAddByCurrency: Map<CurrencyId, List<AccountId>> =
+            accountsToAdd.groupBy({ it.currency }, { it.id })
 
-        // budget accounts carrying an excluded tag - their rest is netted out of the money accounts' rest
-        val subtractAccounts = if (excludedTags.isEmpty()) emptyList()
-        else accounts.filter { it.kind == AccountKind.BUDGET && it.tags.any { tag -> tag in excludedTags } }
-        val subtractAccountsByCurrency: Map<CurrencyId, List<AccountId>> =
-            subtractAccounts.groupBy({ it.currency }, { it.id })
-        val subtractAccountIds = subtractAccounts.mapTo(mutableSetOf()) { it.id }
+        val accountsToSubtractByCurrency: Map<CurrencyId, List<AccountId>> =
+            accountsToSubtract.groupBy({ it.currency }, { it.id })
+        val accountToSubtractIds = accountsToSubtract.mapTo(mutableSetOf()) { it.id }
 
         val allRates = session.simpleObjectDao<CurrenciesExchangeRatesContent>(ObjectKind.CURRENCY_EXCHANGE_RATE)
             .getAll(withHidden = true)
@@ -283,17 +287,17 @@ class MoneyController @Inject constructor(
         val restByDate = dates.map { date ->
             if (computationId.get() != myId) return null
             val forDate = date.toEndOfDayInstant()
-            val restMap = session.transactionDao.accountRest(accountIds + subtractAccountIds, forDate)
-            val restByCurrency = accountsByCurrency.mapValues { (currencyId, ids) ->
+            val restMap = session.transactionDao.accountRest(accountToAddIds + accountToSubtractIds, forDate)
+            val restByCurrency = accountsToAddByCurrency.mapValues { (currencyId, ids) ->
                 val moneyRest = ids.sumOf { restMap[it]?.value ?: 0L }
-                val subtractRest = subtractAccountsByCurrency[currencyId]?.sumOf { restMap[it]?.value ?: 0L } ?: 0L
+                val subtractRest = accountsToSubtractByCurrency[currencyId]?.sumOf { restMap[it]?.value ?: 0L } ?: 0L
                 RawMoney(moneyRest - subtractRest)
             }
             Triple(date, restByCurrency, rateFor(date))
         }
         if (computationId.get() != myId) return null
 
-        val usedCurrencies = accountsByCurrency.keys
+        val usedCurrencies = accountsToAddByCurrency.keys
             .filter { currencyId ->
                 restByDate.any { (_, restByCurrency, _) ->
                     (restByCurrency[currencyId]?.value ?: 0L) != 0L

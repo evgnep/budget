@@ -113,6 +113,7 @@ class BalanceController @Inject constructor(
     private lateinit var filtersPaneController: FiltersPaneController
     private lateinit var dateRangeFilterWidget: DateRangeFilterWidget
     private lateinit var nameFilterWidget: TextFilterWidget
+    private lateinit var ownerFilterWidget: TextFilterWidget
     private lateinit var currencyFilterWidget: CurrencyFilterWidget
     private lateinit var tagFilterWidget: TagFilterWidget
     private lateinit var showHiddenFilterWidget: BooleanFilterWidget
@@ -158,6 +159,7 @@ class BalanceController @Inject constructor(
     private fun setupFilterPanel() {
         dateRangeFilterWidget = DateRangeFilterWidget(id = "dateRange")
         nameFilterWidget = TextFilterWidget(id = "name", label = "Название")
+        ownerFilterWidget = TextFilterWidget(id = "owner", label = "Владелец")
         currencyFilterWidget = CurrencyFilterWidget(id = "currency", items = visibleCurrencies)
         tagFilterWidget = TagFilterWidget(id = "tag", items = accountService.tags)
         showHiddenFilterWidget = BooleanFilterWidget(id = "showHidden", label = "Скрытые")
@@ -168,6 +170,7 @@ class BalanceController @Inject constructor(
             listOf(
                 dateRangeFilterWidget,
                 nameFilterWidget,
+                ownerFilterWidget,
                 currencyFilterWidget,
                 tagFilterWidget,
                 showHiddenFilterWidget,
@@ -295,6 +298,7 @@ class BalanceController @Inject constructor(
 
     private fun visibleAccounts(): List<AccountObservable> {
         val nameFilter = nameFilterWidget.conditionProperty.value.text.lowercase()
+        val ownerFilter = ownerFilterWidget.conditionProperty.value.text.lowercase()
         val currencyFilter = currencyFilterWidget.conditionProperty.value.currency
         val tagFilter = tagFilterWidget.conditionProperty.value.tag
         val showHidden = showHiddenFilterWidget.conditionProperty.value.value
@@ -302,6 +306,7 @@ class BalanceController @Inject constructor(
             .filter { account ->
                 (showHidden || !account.content.hidden) &&
                     (nameFilter.isEmpty() || account.content.name.lowercase().contains(nameFilter)) &&
+                    (ownerFilter.isEmpty() || account.content.owner.orEmpty().lowercase().contains(ownerFilter)) &&
                     (currencyFilter == null || account.content.currency == currencyFilter) &&
                     (tagFilter == null || tagFilter in account.content.tags)
             }
