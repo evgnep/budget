@@ -75,6 +75,7 @@ internal fun AccountRow.toContent() = AccountContent(
   pairCurrency?.let { CurrencyId(Uuid(it)) },
   json.decodeFromString<RevisionSchedule>(revisionSchedule),
   owner,
+  aiDescription,
 )
 
 internal fun AccountContent.toRow() = AccountRow(
@@ -93,6 +94,7 @@ internal fun AccountContent.toRow() = AccountRow(
   pairCurrency = pairCurrency?.uuidCode(),
   revisionSchedule = json.encodeToString(revisionSchedule),
   owner = owner,
+  aiDescription = aiDescription,
 )
 
 internal fun Set<String>.tagsToDb(): String = joinToString(separator = " ") {

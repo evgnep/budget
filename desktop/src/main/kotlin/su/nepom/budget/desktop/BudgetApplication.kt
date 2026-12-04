@@ -188,7 +188,8 @@ class BudgetApplication : Application() {
         val accountsItem = menuItem("Счета") { activeDashboardId = null; showAccounts() }
         val currenciesItem = menuItem("Валюты") { activeDashboardId = null; showCurrencies() }
         val dashboardsItem = menuItem("Дашборды") { activeDashboardId = null; showDashboards() }
-        val dictMenu = Menu("Справочники", null, accountsItem, currenciesItem, dashboardsItem)
+        val aiRulesItem = menuItem("Инструкции для AI") { activeDashboardId = null; showAiRules() }
+        val dictMenu = Menu("Справочники", null, accountsItem, currenciesItem, dashboardsItem, aiRulesItem)
 
         val openTransactionsItem = menuItem("Список операций") { budgetComponent.windowManager().openTransactions() }
         val openBalancesItem = menuItem("Остатки и обороты") { budgetComponent.windowManager().openBalances() }
@@ -246,6 +247,12 @@ class BudgetApplication : Application() {
     private fun showCurrencies() = setContent(budgetComponent.currencyView().root)
 
     private fun showDashboards() = setContent(budgetComponent.dashboardView().root)
+
+    private fun showAiRules() {
+        val view = budgetComponent.aiRulesView()
+        view.refresh()
+        setContent(view.root)
+    }
 
     private fun showSync() = setContent(budgetComponent.syncView().root)
 

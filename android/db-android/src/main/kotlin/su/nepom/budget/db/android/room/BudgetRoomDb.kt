@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Update
 import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
   entities = [
@@ -20,7 +21,7 @@ import androidx.room.migration.Migration
     PropertyRow::class,
     SimpleObjectRow::class,
   ],
-  version = 1,
+  version = 2,
   exportSchema = false,
 )
 internal abstract class BudgetRoomDb : RoomDatabase() {
@@ -38,7 +39,13 @@ internal abstract class BudgetRoomDb : RoomDatabase() {
  * with the matching `ALTER TABLE` / etc. Without this, Room crashes on open for anyone who
  * already has a DB file from a previous schema version (see AndroidDatabase.kt).
  */
-internal val MIGRATIONS: Array<Migration> = arrayOf()
+internal val MIGRATIONS: Array<Migration> = arrayOf(
+  object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+      db.execSQL("ALTER TABLE account ADD COLUMN ai_description TEXT NOT NULL DEFAULT ''")
+    }
+  },
+)
 
 @Dao
 internal interface CurrencyRoomDao {

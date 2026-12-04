@@ -40,6 +40,7 @@ internal object Accounts : Table<AccountEntity>("account") {
     val pairCurrency = varchar("pair_currency").bindTo { it.pairCurrency }
     val revisionSchedule = varchar("revision_schedule").bindTo { it.revisionSchedule }
     val owner = varchar("owner").bindTo { it.owner }
+    val aiDescription = varchar("ai_description").bindTo { it.aiDescription }
 }
 
 internal interface AccountEntity : Entity<AccountEntity> {
@@ -58,6 +59,7 @@ internal interface AccountEntity : Entity<AccountEntity> {
     var pairCurrency: String?
     var revisionSchedule: String
     var owner: String?
+    var aiDescription: String
 
     companion object : Entity.Factory<AccountEntity>()
 
@@ -77,6 +79,7 @@ internal interface AccountEntity : Entity<AccountEntity> {
         pairCurrency?.let { CurrencyId(Uuid(it)) },
         Json.decodeFromString<RevisionSchedule>(revisionSchedule),
         owner,
+        aiDescription,
     )
 }
 
@@ -97,6 +100,7 @@ internal fun AccountContent.toEntity() = AccountEntity {
     pairCurrency = s.pairCurrency?.uuidCode()
     revisionSchedule = Json.encodeToString(s.revisionSchedule)
     owner = s.owner
+    aiDescription = s.aiDescription
 }
 
 internal val Database.accounts get() = this.sequenceOf(Accounts)

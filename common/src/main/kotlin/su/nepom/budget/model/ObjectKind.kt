@@ -34,5 +34,6 @@ enum class ObjectKind(
   CURRENCY_EXCHANGE_RATE("Курс валют", simpleObject = true, autoResolve = true),
   DASHBOARD("Дашборд", simpleObject = true),
   ACCOUNT_REVISION_STATE("Ревизия счёта", simpleObject = true, autoResolve = true),
+  AI_RULES("Инструкции для AI", simpleObject = true),
   ;
 }

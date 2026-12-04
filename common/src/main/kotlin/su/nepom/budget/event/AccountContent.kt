@@ -44,6 +44,8 @@ data class AccountContentV1(
   val revisionSchedule: RevisionSchedule = RevisionSchedule.EMPTY,
   // who this account belongs to, e.g. in a multi-user household; null = no particular owner
   val owner: String? = null,
+  // free text that helps AI agents, e.g. which bank accounts are merged into this one
+  val aiDescription: String = "",
 ) : StorableContent, ActualVersionContent {
   override val objectKind: ObjectKind get() = ObjectKind.ACCOUNT
 

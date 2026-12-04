@@ -15,6 +15,7 @@ import su.nepom.budget.desktop.ui.UiModule
 import su.nepom.budget.desktop.ui.WindowManager
 import su.nepom.budget.desktop.ui.about.AboutDialog
 import su.nepom.budget.desktop.ui.account.AccountView
+import su.nepom.budget.desktop.ui.ai.AiRulesView
 import su.nepom.budget.desktop.ui.configuration.ConfigurationDialog
 import su.nepom.budget.desktop.ui.currency.CurrencyView
 import su.nepom.budget.desktop.ui.dashboard.DashboardView
@@ -53,6 +54,8 @@ interface BudgetComponent {
     fun accountView(): AccountView
 
     fun dashboardView(): DashboardView
+
+    fun aiRulesView(): AiRulesView
 
     fun dashboardService(): DashboardService
 

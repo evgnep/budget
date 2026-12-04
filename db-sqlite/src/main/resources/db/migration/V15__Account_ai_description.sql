@@ -1,0 +1,1 @@
+ALTER TABLE account ADD COLUMN ai_description TEXT NOT NULL DEFAULT '';

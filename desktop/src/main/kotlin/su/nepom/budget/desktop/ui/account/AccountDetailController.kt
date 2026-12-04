@@ -16,6 +16,7 @@ import javafx.scene.control.Label
 import javafx.scene.control.ListView
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
+import javafx.scene.control.TextArea
 import javafx.scene.control.TextField
 import javafx.scene.control.cell.TextFieldTableCell
 import javafx.scene.layout.HBox
@@ -79,6 +80,9 @@ class AccountDetailController @Inject constructor(
 
     @FXML
     private lateinit var descriptionTextField: TextField
+
+    @FXML
+    private lateinit var aiDescriptionTextArea: TextArea
 
     @FXML
     private lateinit var currencyComboBox: ComboBox<CurrencyObservable>
@@ -283,6 +287,12 @@ class AccountDetailController @Inject constructor(
                 descriptionTextField.textProperty(),
                 { it?.content?.description ?: "" },
                 { description = it })
+            .field(
+                "aiDescription",
+                aiDescriptionTextArea,
+                aiDescriptionTextArea.textProperty(),
+                { it?.content?.aiDescription ?: "" },
+                { aiDescription = it.trim() })
             .field(
                 "currency",
                 currencyComboBox,

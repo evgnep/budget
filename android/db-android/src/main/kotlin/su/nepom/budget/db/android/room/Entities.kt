@@ -7,6 +7,7 @@ import androidx.room.PrimaryKey
 
 // Tables mirror the final desktop schema (db-sqlite migrations V1..V7). The Android app keeps its
 // own database lineage, so the schema starts here at version 1 in its final shape.
+// Later changes are in MIGRATIONS.
 
 @Entity(tableName = "currency")
 internal data class CurrencyRow(
@@ -35,6 +36,7 @@ internal data class AccountRow(
   @ColumnInfo(name = "pair_currency") val pairCurrency: String? = null,
   @ColumnInfo(name = "revision_schedule") val revisionSchedule: String = "{}",
   val owner: String? = null,
+  @ColumnInfo(name = "ai_description") val aiDescription: String = "",
 )
 
 @Entity(tableName = "account_rest")

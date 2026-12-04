@@ -111,10 +111,11 @@ internal class SqliteAccountsDaoTest : AbstractDbTest() {
     }
 
     @Test
-    fun `revisionSchedule and owner are stored and read back`() {
+    fun `revisionSchedule, owner and aiDescription are stored and read back`() {
         val account = createAccount("money account", currency1).copy(
             revisionSchedule = RevisionSchedule(period = RevisionPeriod.WEEK, dayOfWeek = DayOfWeek.FRIDAY),
             owner = "spouse",
+            aiDescription = "two bank cards\nin one account",
         )
         session.accountDao.save(account)
         session.commit()

@@ -2,6 +2,7 @@ package su.nepom.budget.desktop.ui
 
 import dagger.Module
 import su.nepom.budget.desktop.ui.account.AccountModule
+import su.nepom.budget.desktop.ui.ai.AiModule
 import su.nepom.budget.desktop.ui.balance.BalanceModule
 import su.nepom.budget.desktop.ui.common.CommonModule
 import su.nepom.budget.desktop.ui.configuration.ConfigurationModule
@@ -21,6 +22,7 @@ import su.nepom.budget.desktop.ui.transaction.TransactionModule
         ConfigurationModule::class,
         CurrencyModule::class,
         AccountModule::class,
+        AiModule::class,
         DashboardModule::class,
         ConflictModule::class,
         BalanceModule::class,
