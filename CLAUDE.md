@@ -46,7 +46,8 @@ folder of JSON files. SQLite is a materialized projection of the events.
 - **common** - domain model, DB-facing interfaces, and cross-platform (desktop/Android) implementations
   that need no platform-specific API (no JavaFX, no Android SDK). Key types:
   - `event/` - `Event<T>` (immutable, with `EventCoords` = `Place` + sequence `no`, `EventType.NEW/UPDATE`,
-    `basedOn`/`conflictResolve` links), `StorableContent` / `ActualVersionContent` sealed hierarchies,
+    `basedOn`/`conflictResolve` links, `ai: AiOrigin?` for changes proposed by an agent, passed through
+    `CrudDao.save(entity, ai)`), `StorableContent` / `ActualVersionContent` sealed hierarchies,
     per-kind content (`CurrencyContent`, `AccountContent`, `TransactionContent`).
   - `db/` - `Db`, `Session`, per-entity `*Dao` (extending `CrudDao<T>`), `DbListener` subscription API.
   - `model/` - value classes: `Uuid`, `Place`, `Id`/`ObjectKind`, `AccountCode`, `CurrencyCode`,
@@ -78,6 +79,18 @@ folder of JSON files. SQLite is a materialized projection of the events.
     session, per `ObjectKind` in order (CURRENCY -> ACCOUNT -> TRANSACTION), delegating conflicts to a
     `ConflictResolver`. `EventStorage` (currently `InMemoryEventStorage`) buffers events during a sync.
 
+- **mcp** - MCP server for AI agents (Streamable HTTP on `127.0.0.1` with a Bearer token; depends only
+  on `common`, tests use `db-sqlite`). Setup of clients and the user flow are described in `docs/mcp.md`.
+  - `BudgetMcpServer` - starts the server over a `Db` with its own `createEvents = false` session; all
+    tool calls go through `coroDbOp` and one common logging wrapper.
+  - Tools are `BudgetTool` values (`guide.kt`, `accountTools.kt`, `transactionTools.kt`,
+    `changeTools.kt`). Errors for the agent are `ToolError`. Texts for agents are in Russian; keep
+    `src/main/resources/guide.md`, tool descriptions and `SERVER_INSTRUCTIONS` in line with behaviour.
+  - Agents never write to the DB: changes wait in the in-memory `ProposalStore` until the user accepts
+    them in desktop, then `applyChanges` saves them in one transaction with `AiOrigin` in the events.
+  - Exchange format: amounts are decimal strings (extra digits are an error, no rounding), dates are
+    ISO local dates.
+
 - **access-ingester** - one-shot tool that reads a legacy MS Access `.mdb` (UCanAccess driver) plus a
   "processed" SQLite bookkeeping DB, and generates the initial event stream. `Reader` + per-table
   readers under `access/dao/`, `EventsGenerator` + `generator/mapper/` produce events. Config is YAML.
@@ -90,12 +103,13 @@ folder of JSON files. SQLite is a materialized projection of the events.
   main window calls `Platform.exit()`; `BudgetApplication.stop()` calls `EventStoreService.onStop()`.
 
   - **DI shape.** `BudgetComponent` (`@Singleton`) pulls in `UiModule` (which `includes` one module
-    per feature package - `configuration`, `currency`, `account`, `conflict`, `balance`, `transaction`,
-    `history`, `sync`) and `UtilModule`. Each feature `*Module` binds its controllers `@IntoMap
-    @ClassKey(...)` into a `ControllerMap` (`Map<Class<*>, Provider<Controller>>`). `FxmlService.load(
-    "<pkg>/<file>.fxml", stage, stageOwner, controllerSetup)` loads from `/fxml/`, resolves the
-    controller from that map (never `fx:controller` in FXML), runs `controllerSetup`, then calls
-    `StageAwareController` / `StageOwnerAwareController.initialize(...)` if implemented.
+    per feature package, e.g. `configuration`, `currency`, `account`, `ai`, `conflict`, `balance`,
+    `transaction`, `history`, `sync`) and `UtilModule`. Each feature `*Module` binds its controllers
+    `@IntoMap @ClassKey(...)` into a `ControllerMap` (`Map<Class<*>, Provider<Controller>>`).
+    `FxmlService.load("<pkg>/<file>.fxml", stage, stageOwner, controllerSetup)` loads from `/fxml/`, takes
+    the instance of the class named in `fx:controller` from that map (without the attribute no controller
+    is connected), runs `controllerSetup`, then calls `StageOwnerAwareController` /
+    `StageAwareController.initialize(...)` if implemented.
 
   - `service/` (all `@Singleton`):
     - `DbService` - opens `./budget.sqlite` (absolute, normalized) and exposes the UI `Session`
@@ -114,11 +128,18 @@ folder of JSON files. SQLite is a materialized projection of the events.
       once). Call `bindWindowBounds(stage, key)` before `stage.show()`; off-screen positions are not
       restored.
     - `AccountService` / `CurrencyService` - in-memory lookups used by pickers and formatters.
+    - `McpService` - runs the `mcp` server inside the app (it must share the `Db` object with the UI),
+      restarts it when the session changes and owns the `ProposalStore`. FX thread only.
 
   - `ui/WindowManager` (`@Singleton`) - opens detached, ownerless `Stage`s. Every call makes a fresh
     instance, so the same screen can be open several times; titles are auto-numbered ("Операции (2)");
     controllers implementing `Disposable` are disposed on hide. `openTransactions(initialFilter?)`,
     `openBalances()`, `openHistory(uuid, kind, title)`.
+
+  - `ui/ai/` - MCP settings dialog (client configs are in `McpClientConfigs.kt`, keep `docs/mcp.md` the
+    same), the window of proposed changes (`ChangesController`: lock, then accept or reject all) and the
+    editor of common rules for agents. Accepting runs on the FX thread through the UI session: a
+    background session would lose errors of db listeners.
 
   - `ui/conflict/DesktopConflictResolver` - implements `events`' `ConflictResolver`; the sync loop runs
     off the FX thread, so it marshals a modal dialog per conflict via `Platform.runLater` +
