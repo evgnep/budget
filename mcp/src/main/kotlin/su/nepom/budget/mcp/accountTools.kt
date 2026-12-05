@@ -1,8 +1,6 @@
 package su.nepom.budget.mcp
 
 import kotlinx.datetime.LocalDate
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -22,52 +20,52 @@ import su.nepom.budget.utils.toLocalDate
 
 internal val listAccountsTool = BudgetTool(
     name = "list_accounts",
-    description = "Счета бюджета: id, имя, группа, вид (MONEY - деньги, BUDGET - статья бюджета), валюта, " +
-            "владелец, описание, пояснения для агентов (aiDescription) и ревизия - последняя проверка остатка. " +
-            "Прежде прочитай get_guide.",
+    description = "Счета бюджета: id, имя, группа, вид (MONEY - деньги, BUDGET - статья бюджета), код валюты, " +
+            "владелец, описание, пояснения для агентов (aiDescription) и дата действующей проверки остатка " +
+            "(checkedDate). " +
+            "В currencies - валюты этих счетов, в том числе число знаков после точки в суммах " +
+            "(digitsAfterPoint). Прежде прочитай get_guide.",
     params = listOf(booleanParam("includeHidden", "Показать и скрытые счета, по умолчанию false")),
 ) { args ->
     val catalog = Catalog(this)
     val includeHidden = args.boolean("includeHidden") ?: false
     val accounts = catalog.sorted(catalog.accounts.values.filter { includeHidden || !it.hidden })
+    val currencies = accounts.map { catalog.currencyOf(it) }.distinct().sortedBy { it.officialCode }
     buildJsonObject {
+        putJsonArray("currencies") {
+            currencies.forEach { currency ->
+                addJsonObject {
+                    put("code", currency.officialCode)
+                    put("name", currency.name)
+                    put("symbol", currency.symbol)
+                    put("digitsAfterPoint", currency.digitsAfterPoint)
+                    put("hidden", currency.hidden)
+                }
+            }
+        }
         putJsonArray("accounts") {
             accounts.forEach { account ->
-                val currency = catalog.currencyOf(account)
                 addJsonObject {
                     put("id", account.id.uuid.id)
                     put("name", account.name)
                     putJsonArray("group") { account.groupPath.forEach { add(it) } }
                     put("kind", account.kind.name)
-                    putJsonObject("currency") {
-                        put("id", currency.id.uuid.id)
-                        put("code", currency.officialCode)
-                        put("name", currency.name)
-                    }
+                    put("currencyCode", catalog.currencyOf(account).officialCode)
                     put("owner", account.owner)
                     put("hidden", account.hidden)
                     put("description", account.description)
                     put("aiDescription", account.aiDescription)
-                    put("revision", revisionOf(account))
+                    put("checkedDate", checkedDateOf(account))
                 }
             }
         }
     }.toString()
 }
 
-private fun Session.revisionOf(account: AccountContent): JsonElement {
+private fun Session.checkedDateOf(account: AccountContent): String? {
+    if (!account.revisionSchedule.isActive) return null
     val dao = simpleObjectDao<AccountRevisionStateContent>(ObjectKind.ACCOUNT_REVISION_STATE)
-    val state = currentRevisionState(dao, account.id) ?: return JsonNull
-    val checkedAt = state.checkedAt
-    // events are sorted from the newest one
-    val date = checkedAt
-        ?: eventDao.getEventsForObject(account.id.uuid, ObjectKind.ACCOUNT_REVISION_STATE)
-            .firstNotNullOfOrNull { (it.content as? AccountRevisionStateContent)?.checkedAt }
-        ?: return JsonNull
-    return buildJsonObject {
-        put("date", date.toLocalDate().toString())
-        put("valid", checkedAt != null)
-    }
+    return currentRevisionState(dao, account.id)?.checkedAt?.toLocalDate()?.toString()
 }
 
 internal fun getBalancesTool(proposals: ProposalStore) = BudgetTool(
@@ -112,7 +110,7 @@ internal fun getBalancesTool(proposals: ProposalStore) = BudgetTool(
                     put("id", account.id.uuid.id)
                     put("name", account.name)
                     put("kind", account.kind.name)
-                    put("currency", catalog.currencyOf(account).officialCode)
+                    put("currencyCode", catalog.currencyOf(account).officialCode)
                     putJsonObject("balances") {
                         dates.forEach { date ->
                             val rest = rests.getValue(date)[account.id] ?: RawMoney.ZERO

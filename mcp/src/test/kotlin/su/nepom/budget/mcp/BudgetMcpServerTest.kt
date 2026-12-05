@@ -23,7 +23,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
-import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -47,6 +46,8 @@ import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.AccountRevisionStateContent
 import su.nepom.budget.event.AiRulesContent
 import su.nepom.budget.event.CurrencyContent
+import su.nepom.budget.event.RevisionPeriod
+import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
 import su.nepom.budget.event.aiRulesDao
@@ -76,6 +77,7 @@ class BudgetMcpServerTest {
 
     private val currency = CurrencyContent(CurrencyId(CurrencyCode("RUB")), "Рубль", 2, "RUB")
     private val card = account("Карта", AccountKind.MONEY, aiDescription = "Две банковские карты")
+        .copy(revisionSchedule = RevisionSchedule(RevisionPeriod.MONTH, dayOfMonth = 1))
     private val food = account("Еда", AccountKind.BUDGET)
     private val hidden = account("Старый", AccountKind.MONEY, hidden = true)
 
@@ -127,28 +129,30 @@ class BudgetMcpServerTest {
         applyRevisionState(dao, card.id, jan10.toEndOfDayInstant())
 
         withClient { client ->
-            val accounts = client.json("list_accounts").getValue("accounts").jsonArray.map { it.jsonObject }
+            val answer = client.json("list_accounts")
+            val currencies = answer.getValue("currencies").jsonArray.map { it.jsonObject }
+            assertThat(currencies.single().string("code")).isEqualTo("RUB")
+            assertThat(currencies.single().string("digitsAfterPoint")).isEqualTo("2")
+            val accounts = answer.getValue("accounts").jsonArray.map { it.jsonObject }
             assertThat(accounts.map { it.string("name") }).containsExactlyInAnyOrder("Карта", "Еда")
+            assertThat(accounts.map { it.string("currencyCode") }).containsOnly("RUB")
             val found = accounts.single { it.string("name") == "Карта" }
             assertThat(found.string("aiDescription")).isEqualTo("Две банковские карты")
-            assertThat(found.getValue("revision").jsonObject.string("date")).isEqualTo("2026-01-10")
-            assertThat(found.getValue("revision").jsonObject.getValue("valid").jsonPrimitive.boolean).isTrue()
-            assertThat(accounts.single { it.string("name") == "Еда" }["revision"]).isEqualTo(JsonNull)
+            assertThat(found.string("checkedDate")).isEqualTo("2026-01-10")
+            assertThat(accounts.single { it.string("name") == "Еда" }["checkedDate"]).isEqualTo(JsonNull)
         }
     }
 
     @Test
-    fun `cancelled revision keeps the last date`() {
+    fun `cancelled revision gives no date`() {
         val dao = session.simpleObjectDao<AccountRevisionStateContent>(ObjectKind.ACCOUNT_REVISION_STATE)
         applyRevisionState(dao, card.id, jan10.toEndOfDayInstant())
         applyRevisionState(dao, card.id, null)
 
         withClient { client ->
-            val revision = client.json("list_accounts").getValue("accounts").jsonArray
+            val found = client.json("list_accounts").getValue("accounts").jsonArray
                 .map { it.jsonObject }.single { it.string("name") == "Карта" }
-                .getValue("revision").jsonObject
-            assertThat(revision.string("date")).isEqualTo("2026-01-10")
-            assertThat(revision.getValue("valid").jsonPrimitive.boolean).isFalse()
+            assertThat(found["checkedDate"]).isEqualTo(JsonNull)
         }
     }
 
@@ -170,7 +174,7 @@ class BudgetMcpServerTest {
     }
 
     @Test
-    fun `gives rest after every operation, also on pages inside one day`() {
+    fun `gives pages of operations inside one day`() {
         income(jan10, 10000)
         income(jan12, 100, id = "a")
         income(jan12, 20, id = "b")
@@ -190,7 +194,6 @@ class BudgetMcpServerTest {
             val item = transaction.getValue("items").jsonArray.map { it.jsonObject }
                 .single { it.string("account") == "Карта" }
             assertThat(item.string("amount")).isEqualTo("0.20")
-            assertThat(item.string("balanceAfter")).isEqualTo("101.20")
         }
     }
 

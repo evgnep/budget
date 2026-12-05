@@ -1,17 +1,13 @@
 package su.nepom.budget.mcp
 
-import kotlinx.datetime.Instant
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import su.nepom.budget.db.Session
 import su.nepom.budget.db.dao.TransactionDao
 import su.nepom.budget.event.TransactionContent
-import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.OperationType
-import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.Uuid
 import su.nepom.budget.utils.toEndOfDayInstant
 import su.nepom.budget.utils.toLocalDate
@@ -24,9 +20,9 @@ private val deletedValues = mapOf("exclude" to false, "only" to true, "include" 
 
 internal val listTransactionsTool = BudgetTool(
     name = "list_transactions",
-    description = "Операции бюджета с проводками: дата, описание, тип, суммы со знаком и остаток счёта после " +
-            "операции (balanceAfter). Операция попадает в ответ целиком, если фильтрам подходит хотя бы одна " +
-            "её проводка. Прежде прочитай get_guide.",
+    description = "Операции бюджета с проводками: дата, описание, тип и суммы со знаком. Операция попадает " +
+            "в ответ целиком, если фильтрам подходит хотя бы одна её проводка. Остатки даёт get_balances. " +
+            "Прежде прочитай get_guide.",
     params = listOf(
         stringsParam("accountIds", "Только операции с этими счетами"),
         stringParam("from", "Первый день периода, ГГГГ-ММ-ДД"),
@@ -78,27 +74,22 @@ internal val listTransactionsTool = BudgetTool(
             TransactionDao.Sort(TransactionDao.SortField.TRANSACTION_DATE, asc),
         )
     )
-    // the same order of transactions with equal date as in balancesAfter()
+    // the dao keeps this order of equal dates only between pages, not inside a page
     val byDate = compareBy<TransactionContent>({ it.date }, { it.id.id })
     val transactions = records.map { it.transaction }.sortedWith(if (asc) byDate else byDate.reversed())
-    val balances = balancesAfter(transactions.filterNot { it.deleted })
 
     buildJsonObject {
         put("total", total)
         put("offset", offset)
         putJsonArray("transactions") {
             transactions.forEach { transaction ->
-                addJsonObject { putTransaction(transaction, catalog, balances) }
+                addJsonObject { putTransaction(transaction, catalog) }
             }
         }
     }.toString()
 }
 
-internal fun JsonObjectBuilder.putTransaction(
-    transaction: TransactionContent,
-    catalog: Catalog,
-    balances: Map<Pair<Uuid, Uuid>, RawMoney> = emptyMap(),
-) {
+internal fun JsonObjectBuilder.putTransaction(transaction: TransactionContent, catalog: Catalog) {
     put("id", transaction.id.id)
     put("date", transaction.date.toLocalDate().toString())
     put("type", OperationType.calculate(transaction.items, catalog.accountHolders).name)
@@ -113,43 +104,12 @@ internal fun JsonObjectBuilder.putTransaction(
                 put("accountId", account.id.uuid.id)
                 put("account", account.name)
                 put("kind", account.kind.name)
-                put("currency", catalog.currencyOf(account).officialCode)
+                put("currencyCode", catalog.currencyOf(account).officialCode)
                 put("amount", formatAmount(item.money, digits))
                 put("description", item.description)
                 put("flag", item.flag)
                 put("reservedUntil", item.reservedUntil?.toString())
-                balances[transaction.id to item.account.uuid]
-                    ?.let { put("balanceAfter", formatAmount(it, digits)) }
             }
         }
     }
-}
-
-/**
- * Rest of every account of given (not deleted) transactions right after the transaction. Transactions
- * with equal date are ordered by id.
- */
-private fun Session.balancesAfter(transactions: List<TransactionContent>): Map<Pair<Uuid, Uuid>, RawMoney> {
-    val result = mutableMapOf<Pair<Uuid, Uuid>, RawMoney>()
-    transactions.groupBy { it.date }.forEach { (date: Instant, sameDate) ->
-        val accounts: Set<AccountId> = sameDate.flatMapTo(mutableSetOf()) { tx -> tx.items.map { it.account } }
-        val rests = transactionDao.accountRest(accounts, date)
-        // all transactions of this moment, also those which are not on the current page
-        val tied = transactionDao.getByQuery(
-            TransactionDao.Query(
-                TransactionDao.Filter(from = date, to = date, accounts = accounts),
-                limit = Int.MAX_VALUE,
-            )
-        ).map { it.transaction }
-        sameDate.forEach { transaction ->
-            val later = tied.filter { it.id.id > transaction.id.id }.flatMap { it.items }
-            transaction.items.forEach { item ->
-                val id = item.account.uuid
-                val rest = rests[item.account] ?: RawMoney.ZERO
-                val laterSum = later.filter { it.account.uuid == id }.sumOf { it.money.value }
-                result[transaction.id to id] = RawMoney(rest.value - laterSum)
-            }
-        }
-    }
-    return result
 }

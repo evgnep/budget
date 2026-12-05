@@ -27,7 +27,10 @@ private fun proposeChangesTool(store: ProposalStore) = BudgetTool(
     name = "propose_changes",
     description = "Предложить изменения операций: новые приходы, расходы, переводы и изменения существующих. " +
             "Они не сохраняются, пока пользователь не примет их в приложении. Если хотя бы в одной операции " +
-            "есть ошибка, не добавляется ничего. Прежде прочитай get_guide.",
+            "есть ошибка, не добавляется ничего. У каждой операции обязательны action и comment, а ещё: " +
+            "для create_income и create_expense - date, amount, moneyAccountId, budgetAccountId; " +
+            "для create_transfer - date, amount, fromAccountId, toAccountId; " +
+            "для update - transactionId и хотя бы одно изменяемое поле. Прежде прочитай get_guide.",
     params = listOf(objectsParam("operations", "Операции, у каждой свой comment", operationSchema)),
     readOnly = false,
 ) { args ->
@@ -93,6 +96,7 @@ private fun updateChangeTool(store: ProposalStore) = BudgetTool(
     val change = store.replace(no, draft)
     buildJsonObject {
         putAdded(change, warnings, catalog)
+        put("pending", store.state.value.changes.size)
         put("note", ACCEPT_HINT)
     }.toString()
 }

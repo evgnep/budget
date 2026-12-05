@@ -116,6 +116,40 @@ class ProposedChangesTest {
     }
 
     @Test
+    fun `every required field of an operation is checked`() {
+        val saved = saved(jan10, item(card, -100), item(food, -100))
+        val operations: List<Pair<JsonObjectBuilder.() -> Unit, List<String>>> = listOf(
+            expense(jan10) to listOf("action", "comment", "date", "amount", "moneyAccountId", "budgetAccountId"),
+            income(jan10) to listOf("action", "comment", "date", "amount", "moneyAccountId", "budgetAccountId"),
+            transferOf(jan10) to listOf("action", "comment", "date", "amount", "fromAccountId", "toAccountId"),
+            updateOf(saved) to listOf("action", "comment", "transactionId"),
+        )
+
+        operations.forEach { (operation, required) ->
+            required.forEach { field ->
+                val incomplete = JsonObject(buildJsonObject(operation) - field)
+                assertThatThrownBy {
+                    call("propose_changes") { putJsonArray("operations") { add(incomplete) } }
+                }.isInstanceOf(ToolError::class.java).hasMessageContaining("Нужен параметр $field")
+            }
+        }
+        assertThatThrownBy { propose({ update(saved) {} }) }.hasMessageContaining("ничего не меняет")
+        assertThat(store.state.value.changes).isEmpty()
+    }
+
+    private fun expense(date: LocalDate): JsonObjectBuilder.() -> Unit = { expense(date, "1") }
+
+    private fun income(date: LocalDate): JsonObjectBuilder.() -> Unit = {
+        expense(date, "1")
+        put("action", "create_income")
+    }
+
+    private fun transferOf(date: LocalDate): JsonObjectBuilder.() -> Unit = { transfer(date, "1") }
+
+    private fun updateOf(transaction: TransactionContent): JsonObjectBuilder.() -> Unit =
+        { update(transaction) { put("description", "другое") } }
+
+    @Test
     fun `update keeps details of items and the time of the operation`() {
         val saved = saved(
             jan10,
@@ -162,10 +196,11 @@ class ProposedChangesTest {
 
         assertThatThrownBy { propose({ update(saved) { put("description", "x") } }) }.hasMessageContaining("№1")
 
-        call("update_change") {
+        val updated = call("update_change") {
             put("no", 1)
             putJsonObject("operation") { update(saved) { put("description", "x") } }
         }
+        assertThat(updated.getValue("pending").jsonPrimitive.int).isEqualTo(1)
         assertThat(store.state.value.changes.single().after.description).isEqualTo("x")
 
         call("withdraw_changes") { putJsonArray("nos") { add(1) } }
