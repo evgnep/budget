@@ -3,6 +3,7 @@ package su.nepom.budget.mcp.tool
 import su.nepom.budget.Global
 import su.nepom.budget.db.Session
 import su.nepom.budget.event.aiRulesText
+import su.nepom.budget.mcp.framework.BudgetTool
 import su.nepom.budget.utils.SecondsClock
 import su.nepom.budget.utils.toLocalDate
 

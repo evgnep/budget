@@ -83,11 +83,20 @@ folder of JSON files. SQLite is a materialized projection of the events.
   on `common`, tests use `db-sqlite`). Setup of clients and the user flow are described in `docs/mcp.md`.
   - `BudgetMcpServer` - starts the server over a `Db` with its own `createEvents = false` session; all
     tool calls go through `coroDbOp` and one common logging wrapper.
-  - Packages: `BudgetMcpServer` is in the root one, `tool/` - tools with their arguments and
-    operation building, `proposal/` - proposed changes, `util/` - HTTP security, formats and `ToolError`.
+  - Packages: `BudgetMcpServer` is in the root one, `framework/` - `BudgetTool`, typed tools and reading
+    of arguments, `tool/` - the tools and operation building, `proposal/` - proposed changes, `util/` -
+    HTTP security, formats and `ToolError`.
   - Tools are `BudgetTool` values (`tool/guide.kt`, `tool/accountTools.kt`, `tool/transactionTools.kt`,
     `tool/changeTools.kt`). Errors for the agent are `ToolError`. Texts for agents are in Russian; keep
     `src/main/resources/guide.md`, tool descriptions and `SERVER_INSTRUCTIONS` in line with behaviour.
+  - A tool with arguments is made by `typedTool` (or `clientTool` if it needs the name of the client):
+    arguments and answer are `@Serializable` classes, the input schema and the checks are built from
+    the class of arguments. Do not write schemas or answers as JSON by hand.
+    - Every argument needs `@Description`; a property without a default value is required.
+    - Supported types: `String`, `Int`, `Boolean`, enums (names come from `@SerialName`), lists of
+      `String` or `Int`, and objects or lists of objects. An object must be wrapped in `Unparsed<T>`,
+      the tool reads it with `decode()` (so errors of all objects of a list can be reported).
+    - In answers a `null` property is written, but it is skipped if it has the default value `null`.
   - Agents never write to the DB: changes wait in the in-memory `proposal/ProposalStore` until the user
     accepts them in desktop, then `applyChanges` (`proposal/pendingChanges.kt`) saves them in one
     transaction with `AiOrigin` in the events.

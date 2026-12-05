@@ -5,16 +5,16 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import su.nepom.budget.db.Session
 import su.nepom.budget.db.dao.TransactionDao
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
+import su.nepom.budget.mcp.framework.Description
+import su.nepom.budget.mcp.framework.ToolArgs
+import su.nepom.budget.mcp.framework.Unparsed
 import su.nepom.budget.mcp.proposal.ChangeDraft
 import su.nepom.budget.mcp.proposal.ProposedChange
 import su.nepom.budget.mcp.util.ToolError
@@ -32,107 +32,125 @@ import su.nepom.budget.utils.toLocalDate
 import su.nepom.budget.utils.toStartOfDayInstant
 import kotlin.math.abs
 
-private const val CREATE_INCOME = "create_income"
-private const val CREATE_EXPENSE = "create_expense"
-private const val CREATE_TRANSFER = "create_transfer"
-private const val UPDATE = "update"
-
 private const val SIMILAR_DAYS = 3
 
 private val commonFields = setOf("action", "comment", "date", "amount", "description", "flag")
 private val moneyBudgetFields = setOf("moneyAccountId", "budgetAccountId")
 private val transferFields = setOf("fromAccountId", "toAccountId")
-private val structureFields = moneyBudgetFields + transferFields + setOf("type", "amount")
 
-private val fieldsOfAction = mapOf(
-    CREATE_INCOME to commonFields + moneyBudgetFields,
-    CREATE_EXPENSE to commonFields + moneyBudgetFields,
-    CREATE_TRANSFER to commonFields + transferFields,
-    UPDATE to commonFields + structureFields + setOf("transactionId", "deleted"),
-)
+@Serializable
+internal enum class Action(val fields: Set<String>) {
+    @SerialName("create_income")
+    CREATE_INCOME(commonFields + moneyBudgetFields),
+
+    @SerialName("create_expense")
+    CREATE_EXPENSE(commonFields + moneyBudgetFields),
+
+    @SerialName("create_transfer")
+    CREATE_TRANSFER(commonFields + transferFields),
+
+    @SerialName("update")
+    UPDATE(commonFields + moneyBudgetFields + transferFields + setOf("type", "transactionId", "deleted")),
+}
+
+// types which an agent can set
+@Serializable
+internal enum class NewType(val type: OperationType) {
+    INCOME(OperationType.INCOME),
+    EXPENSE(OperationType.EXPENSE),
+    TRANSFER(OperationType.TRANSFER),
+}
 
 /**
- * JSON schema of one operation in a request of an agent
+ * One operation in a request of an agent
  */
-internal val operationSchema: JsonObjectBuilder.() -> Unit = {
-    fun JsonObjectBuilder.field(name: String, type: String, description: String, values: Collection<String> = emptyList()) {
-        putJsonObject(name) {
-            put("type", type)
-            put("description", description)
-            if (values.isNotEmpty()) putJsonArray("enum") { values.forEach { add(it) } }
-        }
-    }
-    put("type", "object")
-    putJsonObject("properties") {
-        field("action", "string", "Что сделать", fieldsOfAction.keys)
-        field("comment", "string", "Почему нужно это изменение, пользователь увидит этот текст")
-        field("date", "string", "Дата операции ГГГГ-ММ-ДД. Обязательна для create_*")
-        field("amount", "string", "Сумма больше нуля без знака, например \"1234.56\". Обязательна для create_*")
-        field("description", "string", "Описание операции")
-        field("flag", "boolean", "Пометка операции")
-        field("moneyAccountId", "string", "Приход и расход: id счёта MONEY. Обязателен для create_income и create_expense")
-        field("budgetAccountId", "string", "Приход и расход: id статьи BUDGET. Обязателен для create_income и create_expense")
-        field("fromAccountId", "string", "Перевод: с какого счёта. Обязателен для create_transfer")
-        field("toAccountId", "string", "Перевод: на какой счёт. Обязателен для create_transfer")
-        field("transactionId", "string", "update: id изменяемой операции. Обязателен для update")
-        field("type", "string", "update: новый тип, если он меняется", simpleTypes.map { it.name })
-        field("deleted", "boolean", "update: true - удалить операцию, false - восстановить")
-    }
-    putJsonArray("required") { add("action"); add("comment") }
+@Serializable
+internal class OperationArgs(
+    @Description("Что сделать")
+    val action: Action,
+    @Description("Почему нужно это изменение, пользователь увидит этот текст")
+    val comment: String,
+    @Description("Дата операции ГГГГ-ММ-ДД. Обязательна для create_*")
+    val date: String? = null,
+    @Description("Сумма больше нуля без знака, например \"1234.56\". Обязательна для create_*")
+    val amount: String? = null,
+    @Description("Описание операции")
+    val description: String? = null,
+    @Description("Пометка операции")
+    val flag: Boolean? = null,
+    @Description("Приход и расход: id счёта MONEY. Обязателен для create_income и create_expense")
+    val moneyAccountId: String? = null,
+    @Description("Приход и расход: id статьи BUDGET. Обязателен для create_income и create_expense")
+    val budgetAccountId: String? = null,
+    @Description("Перевод: с какого счёта. Обязателен для create_transfer")
+    val fromAccountId: String? = null,
+    @Description("Перевод: на какой счёт. Обязателен для create_transfer")
+    val toAccountId: String? = null,
+    @Description("update: id изменяемой операции. Обязателен для update")
+    val transactionId: String? = null,
+    @Description("update: новый тип, если он меняется")
+    val type: NewType? = null,
+    @Description("update: true - удалить операцию, false - восстановить")
+    val deleted: Boolean? = null,
+) {
+    // true if the request changes accounts, amount or type of the operation
+    val changesItems: Boolean
+        get() = listOf(moneyAccountId, budgetAccountId, fromAccountId, toAccountId, amount, type).any { it != null }
 }
+
+private fun <T : Any> T?.required(name: String): T = this ?: throw ToolError("Нужен параметр $name")
 
 /**
  * Checks a requested operation and makes a change of the budget from it.
  */
-internal fun Session.buildDraft(args: ToolArgs, catalog: Catalog): ChangeDraft {
-    val action = args.required("action")
-    val allowed = fieldsOfAction[action]
-        ?: throw ToolError("action: нужно одно из ${fieldsOfAction.keys.joinToString()}")
-    args.checkNames(allowed)
-    val comment = args.required("comment").ifBlank { throw ToolError("comment не может быть пустым") }
-    return if (action == UPDATE) buildUpdate(args, catalog, comment) else buildNew(action, args, catalog, comment)
+internal fun Session.buildDraft(request: Unparsed<OperationArgs>, catalog: Catalog): ChangeDraft {
+    val operation = request.decode()
+    ToolArgs(request.json).checkNames(operation.action.fields)
+    if (operation.comment.isBlank()) throw ToolError("comment не может быть пустым")
+    return if (operation.action == Action.UPDATE) buildUpdate(operation, catalog) else buildNew(operation, catalog)
 }
 
-private fun buildNew(action: String, args: ToolArgs, catalog: Catalog, comment: String): ChangeDraft {
-    val date = parseDate(args.required("date"))
-    val items = if (action == CREATE_TRANSFER) {
-        val from = catalog.usableAccount(args.required("fromAccountId"))
-        val to = catalog.usableAccount(args.required("toAccountId"))
-        transferItems(from, to, catalog.amount(args.required("amount"), from))
+private fun buildNew(operation: OperationArgs, catalog: Catalog): ChangeDraft {
+    val date = parseDate(operation.date.required("date"))
+    val items = if (operation.action == Action.CREATE_TRANSFER) {
+        val from = catalog.usableAccount(operation.fromAccountId.required("fromAccountId"))
+        val to = catalog.usableAccount(operation.toAccountId.required("toAccountId"))
+        transferItems(from, to, catalog.amount(operation.amount.required("amount"), from))
     } else {
-        val money = catalog.usableAccount(args.required("moneyAccountId"))
-        val budget = catalog.usableAccount(args.required("budgetAccountId"))
-        moneyBudgetItems(money, budget, catalog.amount(args.required("amount"), money), action == CREATE_INCOME)
+        val money = catalog.usableAccount(operation.moneyAccountId.required("moneyAccountId"))
+        val budget = catalog.usableAccount(operation.budgetAccountId.required("budgetAccountId"))
+        val amount = catalog.amount(operation.amount.required("amount"), money)
+        moneyBudgetItems(money, budget, amount, operation.action == Action.CREATE_INCOME)
     }
     val content = TransactionContent(
         id = Uuid.generate(),
         date = instantOf(date, null),
-        description = args.string("description").orEmpty(),
+        description = operation.description.orEmpty(),
         items = items,
-        flag = args.boolean("flag") ?: false,
+        flag = operation.flag ?: false,
     )
-    return ChangeDraft(null, content, comment)
+    return ChangeDraft(null, content, operation.comment)
 }
 
-private fun Session.buildUpdate(args: ToolArgs, catalog: Catalog, comment: String): ChangeDraft {
-    val id = args.required("transactionId")
+private fun Session.buildUpdate(operation: OperationArgs, catalog: Catalog): ChangeDraft {
+    val id = operation.transactionId.required("transactionId")
     val before = transactionDao.getById(Uuid(id))
         ?: throw ToolError("Нет операции с id '$id', id операций даёт list_transactions")
-    val items = if (structureFields.any { args.has(it) }) updatedItems(before, args, catalog) else before.items
+    val items = if (operation.changesItems) updatedItems(before, operation, catalog) else before.items
     val after = before.copy(
-        date = args.string("date")?.let { instantOf(parseDate(it), before.date) } ?: before.date,
-        description = args.string("description") ?: before.description,
+        date = operation.date?.let { instantOf(parseDate(it), before.date) } ?: before.date,
+        description = operation.description ?: before.description,
         items = items,
-        flag = args.boolean("flag") ?: before.flag,
-        deleted = args.boolean("deleted") ?: before.deleted,
+        flag = operation.flag ?: before.flag,
+        deleted = operation.deleted ?: before.deleted,
     )
     if (after == before) throw ToolError("Изменение ничего не меняет в операции")
-    return ChangeDraft(before, after, comment)
+    return ChangeDraft(before, after, operation.comment)
 }
 
 private fun updatedItems(
     before: TransactionContent,
-    args: ToolArgs,
+    operation: OperationArgs,
     catalog: Catalog,
 ): List<TransactionContentItem> {
     val oldType = OperationType.calculate(before.items, catalog.accountHolders)
@@ -140,39 +158,40 @@ private fun updatedItems(
         "У операции тип $oldType: можно менять только дату, описание, пометку и удаление. " +
                 "Не заменяй её удалением и новой операцией, а сообщи пользователю, что нужно исправить"
     )
-    val type = args.string("type")?.let { name ->
-        simpleTypes.firstOrNull { it.name == name }
-            ?: throw ToolError("type: нужно одно из ${simpleTypes.joinToString()}")
-    } ?: oldType
-    val extra = (if (type == OperationType.TRANSFER) moneyBudgetFields else transferFields).filter { args.has(it) }
+    val type = operation.type?.type ?: oldType
+    val extra = if (type == OperationType.TRANSFER) {
+        listOf("moneyAccountId" to operation.moneyAccountId, "budgetAccountId" to operation.budgetAccountId)
+    } else {
+        listOf("fromAccountId" to operation.fromAccountId, "toAccountId" to operation.toAccountId)
+    }.filter { it.second != null }.map { it.first }
     if (extra.isNotEmpty()) throw ToolError("Для типа $type не нужны: ${extra.joinToString()}")
 
     val old = before.items.associateBy { catalog.account(it.account.uuid) }
 
     // the account from the request, or the account which had the same role in the old operation
-    fun account(param: String, oldAccount: AccountContent?): AccountContent {
-        val requested = args.string(param)
-            ?: return oldAccount ?: throw ToolError("Тип операции меняется, укажи $param")
+    fun account(param: String, requested: String?, oldAccount: AccountContent?): AccountContent {
+        if (requested == null) return oldAccount ?: throw ToolError("Тип операции меняется, укажи $param")
         return if (oldAccount?.id?.uuid?.id == requested) oldAccount else catalog.usableAccount(requested)
     }
 
     fun amount(mainAccount: AccountContent): RawMoney {
-        args.string("amount")?.let { return catalog.amount(it, mainAccount) }
+        operation.amount?.let { return catalog.amount(it, mainAccount) }
         val (oldAccount, oldItem) = old.entries.first()
         if (oldAccount.currency != mainAccount.currency) throw ToolError("Валюта меняется, укажи amount")
         return RawMoney(abs(oldItem.money.value))
     }
 
+    val wasTransfer = oldType == OperationType.TRANSFER
     val items = if (type == OperationType.TRANSFER) {
-        val wasTransfer = oldType == OperationType.TRANSFER
-        val from = account("fromAccountId", old.entries.firstOrNull { wasTransfer && it.value.money.value < 0 }?.key)
-        val to = account("toAccountId", old.entries.firstOrNull { wasTransfer && it.value.money.value > 0 }?.key)
+        val oldFrom = old.entries.firstOrNull { wasTransfer && it.value.money.value < 0 }?.key
+        val oldTo = old.entries.firstOrNull { wasTransfer && it.value.money.value > 0 }?.key
+        val from = account("fromAccountId", operation.fromAccountId, oldFrom)
+        val to = account("toAccountId", operation.toAccountId, oldTo)
         transferItems(from, to, amount(from))
     } else {
-        val wasTransfer = oldType == OperationType.TRANSFER
         fun ofKind(kind: AccountKind) = if (wasTransfer) null else old.keys.firstOrNull { it.kind == kind }
-        val money = account("moneyAccountId", ofKind(AccountKind.MONEY))
-        val budget = account("budgetAccountId", ofKind(AccountKind.BUDGET))
+        val money = account("moneyAccountId", operation.moneyAccountId, ofKind(AccountKind.MONEY))
+        val budget = account("budgetAccountId", operation.budgetAccountId, ofKind(AccountKind.BUDGET))
         moneyBudgetItems(money, budget, amount(money), type == OperationType.INCOME)
     }
     return keepItemDetails(before.items, items, catalog)

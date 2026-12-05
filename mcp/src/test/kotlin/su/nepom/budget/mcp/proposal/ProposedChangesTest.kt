@@ -35,7 +35,7 @@ import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
-import su.nepom.budget.mcp.tool.ToolArgs
+import su.nepom.budget.mcp.framework.ToolArgs
 import su.nepom.budget.mcp.tool.changeTools
 import su.nepom.budget.mcp.tool.getBalancesTool
 import su.nepom.budget.mcp.util.ToolError

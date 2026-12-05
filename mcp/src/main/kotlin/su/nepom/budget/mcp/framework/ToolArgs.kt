@@ -1,4 +1,4 @@
-package su.nepom.budget.mcp.tool
+package su.nepom.budget.mcp.framework
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -13,7 +13,7 @@ import su.nepom.budget.mcp.util.ToolError
  * Arguments of a tool call.
  */
 internal class ToolArgs(
-    private val values: JsonObject,
+    val values: JsonObject,
     // name and version of the client which calls the tool, empty if unknown
     val client: String = "",
 ) {
@@ -31,8 +31,6 @@ internal class ToolArgs(
     fun has(name: String): Boolean = value(name) != null
 
     fun string(name: String): String? = value(name)?.let { asString(name, it) }
-
-    fun required(name: String): String = string(name) ?: throw ToolError("Нужен параметр $name")
 
     fun strings(name: String): List<String> = value(name)?.let { element ->
         if (element !is JsonArray) throw ToolError("Параметр $name должен быть списком строк")

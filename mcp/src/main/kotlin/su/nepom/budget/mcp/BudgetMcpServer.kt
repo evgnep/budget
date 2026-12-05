@@ -23,9 +23,9 @@ import kotlinx.serialization.json.JsonObject
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
 import su.nepom.budget.mcp.proposal.ProposalStore
-import su.nepom.budget.mcp.tool.BudgetTool
+import su.nepom.budget.mcp.framework.BudgetTool
 import su.nepom.budget.mcp.tool.SERVER_INSTRUCTIONS
-import su.nepom.budget.mcp.tool.ToolArgs
+import su.nepom.budget.mcp.framework.ToolArgs
 import su.nepom.budget.mcp.tool.changeTools
 import su.nepom.budget.mcp.tool.getBalancesTool
 import su.nepom.budget.mcp.tool.getGuideTool

@@ -1,15 +1,19 @@
+@file:Suppress("UNUSED_PARAMETER")
+
 package su.nepom.budget.mcp.tool
 
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.addJsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import su.nepom.budget.event.TransactionContent
+import su.nepom.budget.mcp.framework.BudgetTool
+import su.nepom.budget.mcp.framework.Description
+import su.nepom.budget.mcp.framework.Unparsed
+import su.nepom.budget.mcp.framework.clientTool
+import su.nepom.budget.mcp.framework.typedTool
 import su.nepom.budget.mcp.proposal.ChangeType
+import su.nepom.budget.mcp.proposal.ListEnd
 import su.nepom.budget.mcp.proposal.ProposalStore
 import su.nepom.budget.mcp.proposal.ProposedChange
 import su.nepom.budget.mcp.util.ToolError
@@ -28,7 +32,29 @@ internal fun changeTools(store: ProposalStore): List<BudgetTool> = listOf(
     listChangesTool(store),
 )
 
-private fun proposeChangesTool(store: ProposalStore) = BudgetTool(
+@Serializable
+private class ProposeChangesArgs(
+    @Description("Операции, у каждой свой comment")
+    val operations: List<Unparsed<OperationArgs>>,
+)
+
+@Serializable
+private class ProposeChangesAnswer(
+    val changes: List<AddedChangeDto>,
+    val pending: Int,
+    val note: String,
+)
+
+@Serializable
+private class AddedChangeDto(
+    // position of the operation in the request
+    val index: Int,
+    val no: Int,
+    val summary: String,
+    val warnings: List<String>,
+)
+
+private fun proposeChangesTool(store: ProposalStore) = clientTool(
     name = "propose_changes",
     description = "Предложить изменения операций: новые приходы, расходы, переводы и изменения существующих. " +
             "Они не сохраняются, пока пользователь не примет их в приложении. Если хотя бы в одной операции " +
@@ -36,18 +62,16 @@ private fun proposeChangesTool(store: ProposalStore) = BudgetTool(
             "для create_income и create_expense - date, amount, moneyAccountId, budgetAccountId; " +
             "для create_transfer - date, amount, fromAccountId, toAccountId; " +
             "для update - transactionId и хотя бы одно изменяемое поле. Прежде прочитай get_guide.",
-    params = listOf(objectsParam("operations", "Операции, у каждой свой comment", operationSchema)),
     readOnly = false,
-) { args ->
+) { args: ProposeChangesArgs, client ->
     store.checkNotLocked()
-    val requested = args.objects("operations")
-    if (requested.isEmpty()) throw ToolError("Нужен непустой список operations")
+    if (args.operations.isEmpty()) throw ToolError("Нужен непустой список operations")
     val catalog = Catalog(this)
     val pending = store.state.value.changes
     val errors = mutableListOf<String>()
-    val drafts = requested.mapIndexedNotNull { index, operation ->
+    val drafts = args.operations.mapIndexedNotNull { index, operation ->
         try {
-            buildDraft(ToolArgs(operation), catalog)
+            buildDraft(operation, catalog)
         } catch (e: ToolError) {
             errors += "operations[$index]: ${e.message}"
             null
@@ -60,20 +84,20 @@ private fun proposeChangesTool(store: ProposalStore) = BudgetTool(
 
     // before adding: the numbers of the changes of this request are not known yet
     val warnings = drafts.map { similarWarnings(it, pending, catalog) }
-    val added = store.add(drafts.map { it.copy(client = args.client) })
-    buildJsonObject {
-        putJsonArray("changes") {
-            added.forEachIndexed { index, change ->
-                addJsonObject {
-                    put("index", index)
-                    val others = added.filter { it.no < change.no }
-                    putAdded(change, warnings[index] + similarInRequest(change, others), catalog)
-                }
-            }
-        }
-        put("pending", store.state.value.changes.size)
-        put("note", ACCEPT_HINT)
-    }.toString()
+    val added = store.add(drafts.map { it.copy(client = client) })
+    ProposeChangesAnswer(
+        changes = added.mapIndexed { index, change ->
+            val others = added.filter { it.no < change.no }
+            AddedChangeDto(
+                index = index,
+                no = change.no,
+                summary = summary(change, catalog),
+                warnings = warnings[index] + similarInRequest(change, others),
+            )
+        },
+        pending = store.state.value.changes.size,
+        note = ACCEPT_HINT,
+    )
 }
 
 private fun similarInRequest(change: ProposedChange, earlier: List<ProposedChange>): List<String> =
@@ -83,87 +107,131 @@ private fun similarInRequest(change: ProposedChange, earlier: List<ProposedChang
                 other.after.items.toSet() == change.after.items.toSet()
     }.map { "Такое же изменение есть в этом запросе: №${it.no}" }
 
-private fun updateChangeTool(store: ProposalStore) = BudgetTool(
+@Serializable
+private class UpdateChangeArgs(
+    @Description("Номер изменения")
+    val no: Int,
+    @Description("Новая операция")
+    val operation: Unparsed<OperationArgs>,
+)
+
+@Serializable
+private class UpdateChangeAnswer(
+    val no: Int,
+    val summary: String,
+    val warnings: List<String>,
+    val pending: Int,
+    val note: String,
+)
+
+private fun updateChangeTool(store: ProposalStore) = clientTool(
     name = "update_change",
     description = "Заменить предложенное изменение другим, номер сохраняется. Операция задаётся целиком, " +
             "как в propose_changes. Прежде прочитай get_guide.",
-    params = listOf(
-        intParam("no", "Номер изменения", required = true),
-        objectParam("operation", "Новая операция", operationSchema),
-    ),
     readOnly = false,
-) { args ->
+) { args: UpdateChangeArgs, client ->
     store.checkNotLocked()
-    val no = args.int("no") ?: throw ToolError("Нужен параметр no")
     val catalog = Catalog(this)
-    val draft = buildDraft(ToolArgs(args.requiredObject("operation")), catalog)
-    val warnings = similarWarnings(draft, store.state.value.changes.filter { it.no != no }, catalog)
-    val change = store.replace(no, draft.copy(client = args.client))
-    buildJsonObject {
-        putAdded(change, warnings, catalog)
-        put("pending", store.state.value.changes.size)
-        put("note", ACCEPT_HINT)
-    }.toString()
+    val draft = buildDraft(args.operation, catalog)
+    val warnings = similarWarnings(draft, store.state.value.changes.filter { it.no != args.no }, catalog)
+    val change = store.replace(args.no, draft.copy(client = client))
+    UpdateChangeAnswer(change.no, summary(change, catalog), warnings, store.state.value.changes.size, ACCEPT_HINT)
 }
 
-private fun withdrawChangesTool(store: ProposalStore) = BudgetTool(
+@Serializable
+private class WithdrawChangesArgs(
+    @Description("Номера изменений")
+    val nos: List<Int>,
+)
+
+@Serializable
+private class WithdrawChangesAnswer(
+    val withdrawn: List<Int>,
+    val pending: Int,
+)
+
+private fun withdrawChangesTool(store: ProposalStore) = typedTool(
     name = "withdraw_changes",
     description = "Убрать предложенные изменения по номерам. Прежде прочитай get_guide.",
-    params = listOf(intsParam("nos", "Номера изменений", required = true)),
     readOnly = false,
-) { args ->
+) { args: WithdrawChangesArgs ->
     store.checkNotLocked()
-    val nos = args.ints("nos").toSet()
+    val nos = args.nos.toSet()
     if (nos.isEmpty()) throw ToolError("Нужен непустой список nos")
     store.withdraw(nos)
-    buildJsonObject {
-        putJsonArray("withdrawn") { nos.forEach { add(it) } }
-        put("pending", store.state.value.changes.size)
-    }.toString()
+    WithdrawChangesAnswer(nos.toList(), store.state.value.changes.size)
 }
 
-private fun listChangesTool(store: ProposalStore) = BudgetTool(
+@Serializable
+private class ListChangesArgs
+
+@Serializable
+private class ListChangesAnswer(
+    val locked: Boolean,
+    val previousList: PreviousListDto?,
+    val changes: List<ChangeDto>,
+)
+
+@Serializable
+private class PreviousListDto(
+    val result: ListResult,
+    val date: LocalDate,
+    val at: Instant,
+    val count: Int,
+)
+
+@Serializable
+private enum class ListResult {
+    @SerialName("accepted")
+    ACCEPTED,
+
+    @SerialName("rejected")
+    REJECTED,
+}
+
+@Serializable
+private class ChangeDto(
+    val no: Int,
+    val type: ChangeType,
+    val comment: String,
+    val stale: Boolean,
+    // not written for changes which are not stale
+    val staleReason: String? = null,
+    val before: TransactionDto?,
+    val after: TransactionDto,
+)
+
+private fun listChangesTool(store: ProposalStore) = typedTool(
     name = "list_changes",
     description = "Предложенные изменения, которые пользователь ещё не принял, блокировка списка и то, чем " +
             "закончился прошлый список. Прежде прочитай get_guide.",
-    params = emptyList(),
-) { _ ->
+) { _: ListChangesArgs ->
     val state = store.state.value
     val catalog = Catalog(this)
     val stale = staleReasons(state.changes)
-    buildJsonObject {
-        put("locked", state.locked)
-        val previous = state.previousList
-        if (previous == null) put("previousList", JsonNull)
-        else putJsonObject("previousList") {
-            put("result", if (previous.accepted) "accepted" else "rejected")
-            put("date", previous.at.toLocalDate().toString())
-            put("at", previous.at.toString())
-            put("count", previous.count)
-        }
-        putJsonArray("changes") {
-            state.changes.forEach { change ->
-                addJsonObject {
-                    put("no", change.no)
-                    put("type", change.type.name)
-                    put("comment", change.comment)
-                    put("stale", change.no in stale)
-                    stale[change.no]?.let { put("staleReason", it) }
-                    val before = change.before
-                    if (before == null) put("before", JsonNull)
-                    else putJsonObject("before") { putTransaction(before, catalog) }
-                    putJsonObject("after") { putTransaction(change.after, catalog) }
-                }
-            }
-        }
-    }.toString()
+    ListChangesAnswer(
+        locked = state.locked,
+        previousList = state.previousList?.toDto(),
+        changes = state.changes.map { it.toDto(stale[it.no], catalog) },
+    )
 }
 
-private fun JsonObjectBuilder.putAdded(change: ProposedChange, warnings: List<String>, catalog: Catalog) {
-    put("no", change.no)
-    put("summary", summary(change, catalog))
-    putJsonArray("warnings") { warnings.forEach { add(it) } }
-}
+private fun ListEnd.toDto() = PreviousListDto(
+    result = if (accepted) ListResult.ACCEPTED else ListResult.REJECTED,
+    date = at.toLocalDate(),
+    at = at,
+    count = count,
+)
+
+private fun ProposedChange.toDto(staleReason: String?, catalog: Catalog) = ChangeDto(
+    no = no,
+    type = type,
+    comment = comment,
+    stale = staleReason != null,
+    staleReason = staleReason,
+    before = before?.toDto(catalog),
+    after = after.toDto(catalog),
+)
 
 private fun summary(change: ProposedChange, catalog: Catalog): String {
     val type = when (change.type) {
