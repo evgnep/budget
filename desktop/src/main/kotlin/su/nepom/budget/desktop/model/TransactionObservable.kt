@@ -7,7 +7,7 @@ import su.nepom.budget.desktop.util.db.ObservableEntity
 import su.nepom.budget.desktop.util.db.ObservableEntityBuilder
 import su.nepom.budget.desktop.util.db.ObservableEntityFactory
 import su.nepom.budget.desktop.util.db.SimpleObjectWithIdProperty
-import su.nepom.budget.desktop.util.toEndOfDayInstant
+import su.nepom.budget.utils.toEndOfDayInstant
 import su.nepom.budget.desktop.util.toLocalDate
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem

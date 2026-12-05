@@ -18,7 +18,7 @@ import kotlinx.datetime.Instant
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.dao.EventDao
 import su.nepom.budget.desktop.service.DbService
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.account.AccountDetailController
 import su.nepom.budget.desktop.ui.common.PagerController
 import su.nepom.budget.desktop.ui.conflict.JsonDetailController
@@ -36,8 +36,8 @@ import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.desktop.util.fx.WeakListeners
 import su.nepom.budget.desktop.util.fx.enableCopySelectionToClipboard
 import su.nepom.budget.desktop.util.fx.runAndShowError
-import su.nepom.budget.desktop.util.toEndOfDayInstant
-import su.nepom.budget.desktop.util.toStartOfDayInstant
+import su.nepom.budget.utils.toEndOfDayInstant
+import su.nepom.budget.utils.toStartOfDayInstant
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.ActualEvent
 import su.nepom.budget.event.CurrencyContent
@@ -51,7 +51,7 @@ import kotlin.math.ceil
 @Suppress("unused")
 class EventsController @Inject constructor(
     private val dbService: DbService,
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, StageAwareController, Disposable {
 
     private companion object {
@@ -104,8 +104,8 @@ class EventsController @Inject constructor(
         setupFilterPanel()
         setupListTable()
         showDetail(null)
-        windowStateService.bindSplitPane(stage, NAME, eventsSplitter)
-        windowStateService.bindTableColumns(NAME, eventsTable)
+        localSettingsService.bindSplitPane(stage, NAME, eventsSplitter)
+        localSettingsService.bindTableColumns(NAME, eventsTable)
 
         weakListeners.addListenerAndCallNow(dbService.sessionProperty) { _, _, session ->
             if (session != null) {

@@ -8,6 +8,6 @@ build
 /logs
 /desktop/logs
 /install.bat
-/settings.json
+settings.json
 /budget.sqlite
 /local.properties

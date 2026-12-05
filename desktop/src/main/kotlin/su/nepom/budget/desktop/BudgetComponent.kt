@@ -10,7 +10,7 @@ import su.nepom.budget.desktop.service.DashboardService
 import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.EventStoreService
 import su.nepom.budget.desktop.service.SettingsService
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.UiModule
 import su.nepom.budget.desktop.ui.WindowManager
 import su.nepom.budget.desktop.ui.about.AboutDialog
@@ -47,7 +47,7 @@ interface BudgetComponent {
 
     fun settingsService(): SettingsService
 
-    fun windowStateService(): WindowStateService
+    fun localSettingsService(): LocalSettingsService
 
     fun currencyView(): CurrencyView
 

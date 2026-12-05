@@ -12,7 +12,7 @@ import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
 import javafx.stage.Stage
 import su.nepom.budget.desktop.service.DbService
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.account.AccountDetailController
 import su.nepom.budget.desktop.ui.currency.CurrencyDetailController
 import su.nepom.budget.desktop.ui.transaction.detail.TransactionDetailController
@@ -32,7 +32,7 @@ import java.util.*
 @Suppress("unused")
 class HistoryController @Inject constructor(
     private val dbService: DbService,
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, Initializable, StageAwareController {
 
     private companion object {
@@ -77,8 +77,8 @@ class HistoryController @Inject constructor(
     }
 
     override fun initialize(stage: Stage) {
-        windowStateService.bindSplitPane(stage, NAME, historySplitter)
-        windowStateService.bindTableColumns(NAME, eventsTable)
+        localSettingsService.bindSplitPane(stage, NAME, historySplitter)
+        localSettingsService.bindTableColumns(NAME, eventsTable)
     }
 
     private fun loadEvents() {

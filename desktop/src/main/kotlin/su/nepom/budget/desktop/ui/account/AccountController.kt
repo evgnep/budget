@@ -19,7 +19,7 @@ import su.nepom.budget.desktop.model.AccountObservable
 import su.nepom.budget.desktop.model.CurrencyObservable
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.history.History
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.MasterDetailFormDriver
@@ -35,7 +35,7 @@ class AccountController @Inject constructor(
     private val accountService: AccountService,
     private val currencyService: CurrencyService,
     private val history: History,
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, Initializable, StageAwareController {
 
     private companion object {
@@ -162,8 +162,8 @@ class AccountController @Inject constructor(
     }
 
     override fun initialize(stage: Stage) {
-        windowStateService.bindSplitPane(stage, NAME, accountsSplitter)
-        windowStateService.bindTableColumns(NAME, accountsTableView)
+        localSettingsService.bindSplitPane(stage, NAME, accountsSplitter)
+        localSettingsService.bindTableColumns(NAME, accountsTableView)
     }
 
     private fun updateFilter() {

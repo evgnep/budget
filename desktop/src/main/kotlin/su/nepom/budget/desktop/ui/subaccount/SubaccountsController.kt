@@ -23,7 +23,7 @@ import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.SubaccountService
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.Disposable
 import su.nepom.budget.desktop.util.fx.MasterDetailFormDriver
@@ -45,7 +45,7 @@ class SubaccountsController @Inject constructor(
     private val subaccountService: SubaccountService,
     private val accountService: AccountService,
     private val currencyService: CurrencyService,
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, Initializable, StageAwareController, Disposable {
 
     private var accountId: AccountId? = null
@@ -135,8 +135,8 @@ class SubaccountsController @Inject constructor(
     }
 
     override fun initialize(stage: Stage) {
-        windowStateService.bindSplitPane(stage, NAME, subaccountsSplitter)
-        windowStateService.bindTableColumns(NAME, subaccountsTableView)
+        localSettingsService.bindSplitPane(stage, NAME, subaccountsSplitter)
+        localSettingsService.bindTableColumns(NAME, subaccountsTableView)
     }
 
     override fun dispose() {

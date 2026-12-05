@@ -31,7 +31,7 @@ import su.nepom.budget.desktop.model.TransactionObservable
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.DbService
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.balance.AccountRestsController
 import su.nepom.budget.desktop.ui.common.CsvExportController
 import su.nepom.budget.desktop.ui.common.CsvExportSpec
@@ -56,9 +56,9 @@ import su.nepom.budget.desktop.util.fx.enableCopySelectionToClipboard
 import su.nepom.budget.desktop.util.fx.exportColumns
 import su.nepom.budget.desktop.util.fx.runAndShowError
 import su.nepom.budget.desktop.util.fx.setClipboardValue
-import su.nepom.budget.desktop.util.toEndOfDayInstant
+import su.nepom.budget.utils.toEndOfDayInstant
 import su.nepom.budget.desktop.util.toLocalDate
-import su.nepom.budget.desktop.util.toStartOfDayInstant
+import su.nepom.budget.utils.toStartOfDayInstant
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItemAndTransaction
 import su.nepom.budget.model.AccountId
@@ -79,7 +79,7 @@ class TransactionController @Inject constructor(
     private val accountService: AccountService,
     private val currencyService: CurrencyService,
     private val accountPicker: AccountPicker,
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, StageAwareController, Disposable {
 
     companion object {
@@ -180,9 +180,9 @@ class TransactionController @Inject constructor(
         wireDetail()
         wireCsvExport()
         applyInitialFilter()
-        windowStateService.bindSplitPane(stage, NAME, masterDetailSplitter)
-        windowStateService.bindSplitPane(stage, NAME, detailRestsSplitter)
-        windowStateService.bindTableColumns(NAME, transactionsTable)
+        localSettingsService.bindSplitPane(stage, NAME, masterDetailSplitter)
+        localSettingsService.bindSplitPane(stage, NAME, detailRestsSplitter)
+        localSettingsService.bindTableColumns(NAME, transactionsTable)
 
         weakListeners.addListenerAndCallNow(dbService.sessionProperty) { _, _, session ->
             if (session != null) {

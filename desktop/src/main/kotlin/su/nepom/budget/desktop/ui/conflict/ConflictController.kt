@@ -11,7 +11,7 @@ import javafx.scene.control.Tab
 import javafx.scene.control.TabPane
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.account.AccountDetailController
 import su.nepom.budget.desktop.ui.currency.CurrencyDetailController
 import su.nepom.budget.desktop.ui.transaction.detail.TransactionDetailController
@@ -31,7 +31,7 @@ import java.util.*
 @Suppress("unused")
 class ConflictController @Inject constructor(
     private val fxmlService: FxmlService,
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, Initializable, StageAwareController {
 
     private companion object {
@@ -90,8 +90,8 @@ class ConflictController @Inject constructor(
     }
 
     override fun initialize(stage: Stage) {
-        windowStateService.bindWindowBounds(stage, NAME)
-        windowStateService.bindSplitPane(stage, NAME, conflictSplitter)
+        localSettingsService.bindWindowBounds(stage, NAME)
+        localSettingsService.bindSplitPane(stage, NAME, conflictSplitter)
     }
 
     private fun loadDetail(path: String, collect: (Any) -> Unit): Parent =

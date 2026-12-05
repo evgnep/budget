@@ -23,7 +23,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import su.nepom.budget.desktop.service.GLOBAL_SETTINGS
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.util.buildCsvText
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.Disposable
@@ -54,7 +54,7 @@ class CsvExportSpec(
  * capture the host's current filter state.
  */
 class CsvExportController @Inject constructor(
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, Disposable {
     @FXML private lateinit var exportButton: Button
     @FXML private lateinit var progressBox: HBox
@@ -120,11 +120,11 @@ class CsvExportController @Inject constructor(
             title = "Сохранить CSV"
             initialFileName = suggestedFileName
             extensionFilters.add(FileChooser.ExtensionFilter("CSV файлы", "*.csv"))
-            windowStateService.getString(GLOBAL_SETTINGS, "lastExportFolder")
+            localSettingsService.getString(GLOBAL_SETTINGS, "lastExportFolder")
                 ?.let { File(it) }?.takeIf { it.isDirectory }?.let { initialDirectory = it }
         }
         val file = chooser.showSaveDialog(stage) ?: return
-        windowStateService.setString(GLOBAL_SETTINGS, "lastExportFolder", file.parentFile?.absolutePath)
+        localSettingsService.setString(GLOBAL_SETTINGS, "lastExportFolder", file.parentFile?.absolutePath)
         runCatching { file.writeText(content, Charsets.UTF_8) }
             .onFailure {
                 Alert(Alert.AlertType.ERROR, "Не удалось сохранить файл: ${it.message}", ButtonType.OK)

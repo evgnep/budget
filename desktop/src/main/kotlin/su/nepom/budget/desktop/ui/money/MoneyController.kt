@@ -24,7 +24,7 @@ import su.nepom.budget.db.dao.TransactionDao
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.DbService
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.filter.BooleanFilterWidget
 import su.nepom.budget.desktop.ui.filter.FiltersPaneController
 import su.nepom.budget.desktop.ui.filter.TagsFilterWidget
@@ -37,7 +37,7 @@ import su.nepom.budget.desktop.util.fx.WeakListeners
 import su.nepom.budget.desktop.util.fx.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow
 import su.nepom.budget.desktop.util.fx.enableCopySelectionToClipboard
 import su.nepom.budget.desktop.util.fx.setClipboardValue
-import su.nepom.budget.desktop.util.toEndOfDayInstant
+import su.nepom.budget.utils.toEndOfDayInstant
 import su.nepom.budget.desktop.util.toLocalDate
 import su.nepom.budget.event.CurrenciesExchangeRatesContent
 import su.nepom.budget.model.AccountId
@@ -65,7 +65,7 @@ class MoneyController @Inject constructor(
     private val dbService: DbService,
     private val accountService: AccountService,
     private val currencyService: CurrencyService,
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, Initializable, StageAwareController, Disposable {
 
     // plain snapshots of the account/currency data actually needed for the calculation - taken on the
@@ -159,7 +159,7 @@ class MoneyController @Inject constructor(
 
 
     override fun initialize(stage: Stage) {
-        windowStateService.bindSplitPane(stage, NAME, chartSplitter)
+        localSettingsService.bindSplitPane(stage, NAME, chartSplitter)
     }
 
     override fun dispose() {

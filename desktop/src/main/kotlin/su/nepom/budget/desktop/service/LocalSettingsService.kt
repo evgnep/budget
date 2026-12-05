@@ -68,7 +68,7 @@ private data class Settings(
  * When a window has no saved state, its current (default) bounds are left untouched.
  */
 @Singleton
-class WindowStateService @Inject constructor() {
+class LocalSettingsService @Inject constructor() {
     private val path = Path.of("./settings.json").toAbsolutePath().normalize()
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
 

@@ -9,7 +9,7 @@ import javafx.fxml.Initializable
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
 import javafx.stage.Stage
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.events.EventStoreReader
@@ -19,7 +19,7 @@ import java.nio.file.Path
 import java.util.*
 
 class EventsInfoController @Inject constructor(
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, Initializable, StageAwareController {
 
     private companion object {
@@ -45,11 +45,11 @@ class EventsInfoController @Inject constructor(
         eventsTableView.items = FXCollections.observableArrayList(items)
         eventPlaceColumn.setCellValueFactory { it.value.place }
         eventCountColumn.setCellValueFactory { it.value.count }
-        windowStateService.bindTableColumns(NAME, eventsTableView)
+        localSettingsService.bindTableColumns(NAME, eventsTableView)
     }
 
     override fun initialize(stage: Stage) {
-        windowStateService.bindWindowBounds(stage, NAME)
+        localSettingsService.bindWindowBounds(stage, NAME)
     }
 
     private class EventInfo(place: String, count: Int) {

@@ -14,7 +14,7 @@ import javafx.scene.control.TableView
 import javafx.stage.Stage
 import su.nepom.budget.desktop.model.CurrencyObservable
 import su.nepom.budget.desktop.service.CurrencyService
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.history.History
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.MasterDetailFormDriver
@@ -28,7 +28,7 @@ import java.util.*
 class CurrencyController @Inject constructor(
     private val currencyService: CurrencyService,
     private val history: History,
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, Initializable, StageAwareController {
 
     private companion object {
@@ -107,7 +107,7 @@ class CurrencyController @Inject constructor(
     }
 
     override fun initialize(stage: Stage) {
-        windowStateService.bindSplitPane(stage, NAME, currencySplitter)
-        windowStateService.bindTableColumns(NAME, currenciesTableView)
+        localSettingsService.bindSplitPane(stage, NAME, currencySplitter)
+        localSettingsService.bindTableColumns(NAME, currenciesTableView)
     }
 }

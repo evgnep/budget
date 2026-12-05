@@ -9,7 +9,7 @@ import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.scene.layout.BorderPane
 import javafx.stage.Stage
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.history.HistoryController
 import su.nepom.budget.desktop.ui.subaccount.SubaccountsController
 import su.nepom.budget.desktop.ui.transaction.AccountPicker
@@ -29,7 +29,7 @@ import su.nepom.budget.model.Uuid
 @Singleton
 class WindowManager @Inject constructor(
     private val fxmlService: FxmlService,
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
     private val accountPicker: AccountPicker,
 ) {
     private class OpenWindow(val stage: Stage, val titleBase: String)
@@ -132,7 +132,7 @@ class WindowManager @Inject constructor(
         val stage = Stage()
         stage.title = nextTitle(titleBase)
         stage.scene = Scene(buildRoot(stage) { if (it is Disposable) disposables += it })
-        if (stateKey != null) windowStateService.bindWindowBounds(stage, stateKey)
+        if (stateKey != null) localSettingsService.bindWindowBounds(stage, stateKey)
         val window = OpenWindow(stage, titleBase)
         openWindows += window
         stage.setOnHidden {

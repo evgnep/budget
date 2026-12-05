@@ -2,7 +2,6 @@ package su.nepom.budget.desktop.ui.balance
 
 import jakarta.inject.Inject
 import javafx.animation.PauseTransition
-import javafx.application.Platform
 import javafx.beans.property.SimpleStringProperty
 import javafx.collections.transformation.FilteredList
 import javafx.css.PseudoClass
@@ -23,7 +22,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
 import kotlinx.datetime.plus
 import kotlinx.datetime.toKotlinLocalDate
-import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
 import su.nepom.budget.desktop.model.AccountObservable
 import su.nepom.budget.desktop.model.CurrencyObservable
@@ -31,44 +29,41 @@ import su.nepom.budget.desktop.model.SubaccountObservable
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.DbService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.service.SubaccountService
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.ui.WindowManager
 import su.nepom.budget.desktop.ui.filter.BooleanFilterWidget
 import su.nepom.budget.desktop.ui.filter.CurrencyFilterWidget
 import su.nepom.budget.desktop.ui.filter.DateRangeFilterWidget
-import su.nepom.budget.desktop.ui.filter.DateRangePreset
 import su.nepom.budget.desktop.ui.filter.FiltersPaneController
 import su.nepom.budget.desktop.ui.filter.TagFilterWidget
 import su.nepom.budget.desktop.ui.filter.TextFilterWidget
-import su.nepom.budget.event.AccountRevisionStateContent
-import su.nepom.budget.utils.ReservedAmount
-import su.nepom.budget.utils.calculateDailyBalance
-import su.nepom.budget.utils.format
-import su.nepom.budget.utils.lastScheduledOnOrBefore
-import su.nepom.budget.utils.nextScheduledAfter
+import su.nepom.budget.desktop.ui.transaction.TransactionController
+import su.nepom.budget.desktop.util.formatDate
+import su.nepom.budget.desktop.util.formatDateTime
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.Disposable
 import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.desktop.util.fx.WeakListeners
+import su.nepom.budget.desktop.util.fx.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow
 import su.nepom.budget.desktop.util.fx.confirmAndMarkRevisionChecked
 import su.nepom.budget.desktop.util.fx.confirmAndUndoRevisionChecked
 import su.nepom.budget.desktop.util.fx.runAndShowError
-import su.nepom.budget.desktop.ui.WindowManager
-import su.nepom.budget.desktop.ui.transaction.TransactionController
-import su.nepom.budget.desktop.util.formatDate
-import su.nepom.budget.desktop.util.formatDateTime
-import su.nepom.budget.desktop.util.fx.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow
-import su.nepom.budget.desktop.util.toEndOfDayInstant
-import su.nepom.budget.desktop.util.toLocalDate
-import su.nepom.budget.desktop.util.toStartOfDayInstant
+import su.nepom.budget.event.AccountRevisionStateContent
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.RawTurnover
+import su.nepom.budget.utils.ReservedAmount
+import su.nepom.budget.utils.calculateDailyBalance
+import su.nepom.budget.utils.format
+import su.nepom.budget.utils.nextScheduledAfter
+import su.nepom.budget.utils.toEndOfDayInstant
+import su.nepom.budget.utils.toStartOfDayInstant
 import java.net.URL
 import java.time.LocalDate
-import java.util.ResourceBundle
+import java.util.*
 
 @Suppress("unused")
 class BalanceController @Inject constructor(
@@ -77,7 +72,7 @@ class BalanceController @Inject constructor(
     private val currencyService: CurrencyService,
     private val subaccountService: SubaccountService,
     private val windowManager: WindowManager,
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, Initializable, StageAwareController, Disposable {
 
     private class BalanceRow(
@@ -147,7 +142,7 @@ class BalanceController @Inject constructor(
     }
 
     override fun initialize(stage: Stage) {
-        windowStateService.bindTreeTableColumns(NAME, balancesTable)
+        localSettingsService.bindTreeTableColumns(NAME, balancesTable)
     }
 
     override fun dispose() {

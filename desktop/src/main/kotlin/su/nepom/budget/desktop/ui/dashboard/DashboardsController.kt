@@ -15,7 +15,7 @@ import javafx.scene.control.TextField
 import javafx.stage.Stage
 import su.nepom.budget.desktop.model.DashboardObservable
 import su.nepom.budget.desktop.service.DashboardService
-import su.nepom.budget.desktop.service.WindowStateService
+import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.MasterDetailFormDriver
 import su.nepom.budget.desktop.util.fx.StageAwareController
@@ -26,7 +26,7 @@ import java.util.*
 @Suppress("unused")
 class DashboardsController @Inject constructor(
     private val dashboardService: DashboardService,
-    private val windowStateService: WindowStateService,
+    private val localSettingsService: LocalSettingsService,
 ) : Controller, Initializable, StageAwareController {
 
     private companion object {
@@ -99,8 +99,8 @@ class DashboardsController @Inject constructor(
     }
 
     override fun initialize(stage: Stage) {
-        windowStateService.bindSplitPane(stage, NAME, dashboardsSplitter)
-        windowStateService.bindTableColumns(NAME, dashboardsTableView)
+        localSettingsService.bindSplitPane(stage, NAME, dashboardsSplitter)
+        localSettingsService.bindTableColumns(NAME, dashboardsTableView)
         // dashboardDetailController is a nested fx:include controller - FxmlService.load only
         // calls initialize(stage) on the root controller of the loaded fxml, so it has to be
         // forwarded explicitly here.
