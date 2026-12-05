@@ -52,6 +52,7 @@ import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
 import su.nepom.budget.event.aiRulesDao
+import su.nepom.budget.mcp.proposal.ProposalStore
 import su.nepom.budget.model.AccountCode
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind

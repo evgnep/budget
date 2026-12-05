@@ -1,8 +1,9 @@
-package su.nepom.budget.mcp
+package su.nepom.budget.mcp.tool
 
 import su.nepom.budget.db.Session
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.CurrencyContent
+import su.nepom.budget.mcp.util.ToolError
 import su.nepom.budget.model.ContentHolder
 import su.nepom.budget.model.Uuid
 

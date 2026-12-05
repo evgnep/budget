@@ -7,7 +7,7 @@ import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import su.nepom.budget.desktop.BuildInfo
 import su.nepom.budget.mcp.BudgetMcpServer
-import su.nepom.budget.mcp.ProposalStore
+import su.nepom.budget.mcp.proposal.ProposalStore
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.security.SecureRandom

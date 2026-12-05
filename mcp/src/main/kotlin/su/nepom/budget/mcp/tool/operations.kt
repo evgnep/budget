@@ -1,4 +1,4 @@
-package su.nepom.budget.mcp
+package su.nepom.budget.mcp.tool
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
@@ -15,6 +15,13 @@ import su.nepom.budget.db.dao.TransactionDao
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
+import su.nepom.budget.mcp.proposal.ChangeDraft
+import su.nepom.budget.mcp.proposal.ProposedChange
+import su.nepom.budget.mcp.util.ToolError
+import su.nepom.budget.mcp.util.formatAmount
+import su.nepom.budget.mcp.util.parseAmount
+import su.nepom.budget.mcp.util.parseDate
+import su.nepom.budget.mcp.proposal.simpleTypes
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.OperationType
 import su.nepom.budget.model.RawMoney

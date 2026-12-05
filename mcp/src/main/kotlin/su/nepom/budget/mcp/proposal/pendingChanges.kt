@@ -1,10 +1,11 @@
-package su.nepom.budget.mcp
+package su.nepom.budget.mcp.proposal
 
 import kotlinx.datetime.Instant
 import su.nepom.budget.accountrevision.invalidateRevisions
 import su.nepom.budget.db.Session
 import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.TransactionContent
+import su.nepom.budget.mcp.tool.Catalog
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.OperationType
 import su.nepom.budget.model.RawMoney

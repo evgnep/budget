@@ -1,4 +1,4 @@
-package su.nepom.budget.mcp
+package su.nepom.budget.mcp.util
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.http.HttpHeaders

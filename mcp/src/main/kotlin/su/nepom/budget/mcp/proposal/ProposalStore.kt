@@ -1,4 +1,4 @@
-package su.nepom.budget.mcp
+package su.nepom.budget.mcp.proposal
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.datetime.Instant
 import su.nepom.budget.event.TransactionContent
+import su.nepom.budget.mcp.util.ToolError
 import su.nepom.budget.utils.SecondsClock
 
 private val logger = KotlinLogging.logger {}

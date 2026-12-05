@@ -1,4 +1,4 @@
-package su.nepom.budget.mcp
+package su.nepom.budget.mcp.util
 
 import kotlinx.datetime.LocalDate
 import su.nepom.budget.model.RawMoney

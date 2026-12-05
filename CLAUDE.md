@@ -83,11 +83,14 @@ folder of JSON files. SQLite is a materialized projection of the events.
   on `common`, tests use `db-sqlite`). Setup of clients and the user flow are described in `docs/mcp.md`.
   - `BudgetMcpServer` - starts the server over a `Db` with its own `createEvents = false` session; all
     tool calls go through `coroDbOp` and one common logging wrapper.
-  - Tools are `BudgetTool` values (`guide.kt`, `accountTools.kt`, `transactionTools.kt`,
-    `changeTools.kt`). Errors for the agent are `ToolError`. Texts for agents are in Russian; keep
+  - Packages: `BudgetMcpServer` is in the root one, `tool/` - tools with their arguments and
+    operation building, `proposal/` - proposed changes, `util/` - HTTP security, formats and `ToolError`.
+  - Tools are `BudgetTool` values (`tool/guide.kt`, `tool/accountTools.kt`, `tool/transactionTools.kt`,
+    `tool/changeTools.kt`). Errors for the agent are `ToolError`. Texts for agents are in Russian; keep
     `src/main/resources/guide.md`, tool descriptions and `SERVER_INSTRUCTIONS` in line with behaviour.
-  - Agents never write to the DB: changes wait in the in-memory `ProposalStore` until the user accepts
-    them in desktop, then `applyChanges` saves them in one transaction with `AiOrigin` in the events.
+  - Agents never write to the DB: changes wait in the in-memory `proposal/ProposalStore` until the user
+    accepts them in desktop, then `applyChanges` (`proposal/pendingChanges.kt`) saves them in one
+    transaction with `AiOrigin` in the events.
   - Exchange format: amounts are decimal strings (extra digits are an error, no rounding), dates are
     ISO local dates.
 

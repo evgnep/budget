@@ -1,4 +1,4 @@
-package su.nepom.budget.mcp
+package su.nepom.budget.mcp.tool
 
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.add
@@ -11,6 +11,11 @@ import su.nepom.budget.accountrevision.currentRevisionState
 import su.nepom.budget.db.Session
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.AccountRevisionStateContent
+import su.nepom.budget.mcp.proposal.ProposalStore
+import su.nepom.budget.mcp.proposal.balanceDeltas
+import su.nepom.budget.mcp.util.formatAmount
+import su.nepom.budget.mcp.util.parseDate
+import su.nepom.budget.mcp.proposal.staleReasons
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.RawMoney

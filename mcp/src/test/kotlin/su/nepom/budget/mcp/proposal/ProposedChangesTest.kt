@@ -1,4 +1,4 @@
-package su.nepom.budget.mcp
+package su.nepom.budget.mcp.proposal
 
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
@@ -27,6 +27,7 @@ import su.nepom.budget.accountrevision.applyRevisionState
 import su.nepom.budget.accountrevision.currentRevisionState
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
+import su.nepom.budget.db.dao.TransactionDao
 import su.nepom.budget.db.sqlite.createSqliteDatabase
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.AccountRevisionStateContent
@@ -34,6 +35,10 @@ import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
+import su.nepom.budget.mcp.tool.ToolArgs
+import su.nepom.budget.mcp.tool.changeTools
+import su.nepom.budget.mcp.tool.getBalancesTool
+import su.nepom.budget.mcp.util.ToolError
 import su.nepom.budget.model.AccountCode
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
@@ -92,7 +97,7 @@ class ProposedChangesTest {
 
         assertThat(answer.getValue("changes").jsonArray.map { it.jsonObject.getValue("no").jsonPrimitive.int })
             .containsExactly(1, 2)
-        assertThat(session.transactionDao.countByFilter(su.nepom.budget.db.dao.TransactionDao.Filter())).isZero()
+        assertThat(session.transactionDao.countByFilter(TransactionDao.Filter())).isZero()
         val (expense, transfer) = store.state.value.changes
         assertThat(expense.after.items).containsExactly(item(card, -10050), item(food, -10050))
         assertThat(expense.after.date).isEqualTo(jan10.toEndOfDayInstant())

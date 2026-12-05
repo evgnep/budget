@@ -1,4 +1,4 @@
-package su.nepom.budget.mcp
+package su.nepom.budget.mcp.tool
 
 import su.nepom.budget.Global
 import su.nepom.budget.db.Session

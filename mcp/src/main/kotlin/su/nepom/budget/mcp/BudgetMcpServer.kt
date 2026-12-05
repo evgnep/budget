@@ -22,6 +22,17 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
+import su.nepom.budget.mcp.proposal.ProposalStore
+import su.nepom.budget.mcp.tool.BudgetTool
+import su.nepom.budget.mcp.tool.SERVER_INSTRUCTIONS
+import su.nepom.budget.mcp.tool.ToolArgs
+import su.nepom.budget.mcp.tool.changeTools
+import su.nepom.budget.mcp.tool.getBalancesTool
+import su.nepom.budget.mcp.tool.getGuideTool
+import su.nepom.budget.mcp.tool.listAccountsTool
+import su.nepom.budget.mcp.tool.listTransactionsTool
+import su.nepom.budget.mcp.util.ToolError
+import su.nepom.budget.mcp.util.bearerAuth
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.TimeSource
 

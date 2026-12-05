@@ -1,4 +1,4 @@
-package su.nepom.budget.mcp
+package su.nepom.budget.mcp.tool
 
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -8,8 +8,13 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import su.nepom.budget.db.Session
 import su.nepom.budget.event.TransactionContent
+import su.nepom.budget.mcp.proposal.ChangeType
+import su.nepom.budget.mcp.proposal.ProposalStore
+import su.nepom.budget.mcp.proposal.ProposedChange
+import su.nepom.budget.mcp.util.ToolError
+import su.nepom.budget.mcp.util.formatAmount
+import su.nepom.budget.mcp.proposal.staleReasons
 import su.nepom.budget.model.OperationType
 import su.nepom.budget.utils.toLocalDate
 
