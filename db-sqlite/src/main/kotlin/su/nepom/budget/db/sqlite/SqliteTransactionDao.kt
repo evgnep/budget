@@ -104,7 +104,8 @@ internal class SqliteTransactionDao(override val session: SqliteSession) : Trans
     val transactionUuids = fromTransactions()
       .selectDistinct(Transactions.uuid)
       .where(query.filter)
-      .orderBy(query)
+      // uuid keeps pages stable when dates are equal
+      .orderBy(query.orderByExpr(), if (query.sortBy.asc) Transactions.uuid.asc() else Transactions.uuid.desc())
       .limit(query)
       .map { it.getString(1)!! }
     if (transactionUuids.isEmpty()) emptyList()

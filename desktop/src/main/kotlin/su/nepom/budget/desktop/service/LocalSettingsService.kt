@@ -59,12 +59,22 @@ private data class WindowSettings(
 )
 
 @Serializable
+data class McpSettings(
+    val enabled: Boolean = false,
+    // 0 - the port is not chosen yet
+    val port: Int = 0,
+    val token: String = "",
+)
+
+@Serializable
 private data class Settings(
     val windows: MutableMap<String, WindowSettings> = mutableMapOf(),
+    var mcp: McpSettings = McpSettings(),
 )
 
 /**
- * Keeps size and position of windows and other settings in `settings.json` next to the app.
+ * Keeps settings of this computer (size and position of windows, MCP server and so on) in
+ * `settings.json` next to the app.
  * When a window has no saved state, its current (default) bounds are left untouched.
  */
 @Singleton
@@ -95,6 +105,14 @@ class LocalSettingsService @Inject constructor() {
             logger.error(e) { "Can't write $path" }
         }
     }
+
+    // saved at once, without debounce: MCP clients depend on these values
+    var mcp: McpSettings
+        get() = settings.mcp
+        set(value) {
+            settings.mcp = value
+            save()
+        }
 
     /**
      * Apply the saved bounds for [window] to [stage] and start tracking its changes.

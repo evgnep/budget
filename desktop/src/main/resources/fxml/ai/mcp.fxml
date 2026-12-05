@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox spacing="10.0" prefWidth="720.0" prefHeight="620.0" xmlns="http://javafx.com/javafx/17.0.12"
+      xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.ai.McpController">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+
+    <Label wrapText="true" minHeight="-Infinity"
+           text="Через MCP сервер AI-агенты на этом компьютере читают бюджет, например для сверки с банковской выпиской. Изменить данные они не могут. Всё, что агент прочитал, уходит провайдеру его модели."/>
+
+    <CheckBox fx:id="enabledCheckBox" mnemonicParsing="false" text="Включить MCP сервер"/>
+
+    <GridPane hgap="8.0" vgap="8.0">
+        <columnConstraints>
+            <ColumnConstraints hgrow="NEVER" minWidth="-Infinity"/>
+            <ColumnConstraints hgrow="ALWAYS"/>
+            <ColumnConstraints hgrow="NEVER" minWidth="-Infinity"/>
+            <ColumnConstraints hgrow="NEVER" minWidth="-Infinity"/>
+        </columnConstraints>
+        <Label text="Порт"/>
+        <TextField fx:id="portTextField" maxWidth="100.0" GridPane.columnIndex="1"/>
+        <Label text="Токен" GridPane.rowIndex="1"/>
+        <TextField fx:id="tokenTextField" editable="false" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+        <Button fx:id="copyTokenButton" mnemonicParsing="false" text="Копировать" GridPane.columnIndex="2"
+                GridPane.rowIndex="1"/>
+        <Button fx:id="regenerateButton" mnemonicParsing="false" text="Перегенерировать" GridPane.columnIndex="3"
+                GridPane.rowIndex="1"/>
+        <Label text="Статус" GridPane.rowIndex="2"/>
+        <Label fx:id="statusLabel" wrapText="true" minHeight="-Infinity" GridPane.columnIndex="1"
+               GridPane.columnSpan="3" GridPane.rowIndex="2"/>
+    </GridPane>
+
+    <HBox spacing="10.0" alignment="CENTER_LEFT">
+        <Button fx:id="applyButton" mnemonicParsing="false" minWidth="-Infinity" text="Применить"/>
+        <Label wrapText="true" minHeight="-Infinity" HBox.hgrow="ALWAYS"
+               text="После изменения порта или токена обновите настройки клиентов."/>
+    </HBox>
+
+    <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <Tab text="Claude Code">
+            <VBox spacing="8.0">
+                <padding>
+                    <Insets top="8.0" right="8.0" bottom="8.0" left="8.0"/>
+                </padding>
+                <Label wrapText="true" minHeight="-Infinity"
+                       text="Выполните команду в терминале. Если сервер уже добавлен, сначала удалите его: claude mcp remove --scope user budget. Проверка: команда /mcp в Claude Code."/>
+                <TextArea fx:id="claudeCodeTextArea" editable="false" wrapText="true" VBox.vgrow="ALWAYS"
+                          style="-fx-font-family: monospace;"/>
+                <Button fx:id="copyClaudeCodeButton" mnemonicParsing="false" text="Копировать"/>
+            </VBox>
+        </Tab>
+        <Tab text="Claude Desktop">
+            <VBox spacing="8.0">
+                <padding>
+                    <Insets top="8.0" right="8.0" bottom="8.0" left="8.0"/>
+                </padding>
+                <Label wrapText="true" minHeight="-Infinity"
+                       text="Нужен Node.js. Добавьте в claude_desktop_config.json (Settings - Developer - Edit Config) и перезапустите Claude Desktop. Мост mcp-remote - сторонний npm-пакет, через него идут токен и все данные."/>
+                <TextArea fx:id="claudeDesktopTextArea" editable="false" VBox.vgrow="ALWAYS"
+                          style="-fx-font-family: monospace;"/>
+                <Button fx:id="copyClaudeDesktopButton" mnemonicParsing="false" text="Копировать"/>
+            </VBox>
+        </Tab>
+        <Tab text="Codex">
+            <VBox spacing="8.0">
+                <padding>
+                    <Insets top="8.0" right="8.0" bottom="8.0" left="8.0"/>
+                </padding>
+                <Label wrapText="true" minHeight="-Infinity"
+                       text="Добавьте в файл .codex/config.toml в домашней папке и перезапустите Codex."/>
+                <TextArea fx:id="codexTextArea" editable="false" VBox.vgrow="ALWAYS"
+                          style="-fx-font-family: monospace;"/>
+                <Button fx:id="copyCodexButton" mnemonicParsing="false" text="Копировать"/>
+            </VBox>
+        </Tab>
+    </TabPane>
+
+    <ButtonBar>
+        <buttons>
+            <Button fx:id="closeButton" cancelButton="true" mnemonicParsing="false" text="Закрыть"/>
+        </buttons>
+    </ButtonBar>
+</VBox>

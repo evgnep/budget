@@ -60,7 +60,7 @@ class BudgetApplication : Application() {
         stage.scene = Scene(buildRoot())
         stage.width = 900.0
         stage.height = 640.0
-        budgetComponent.windowStateService().bindWindowBounds(stage, "main")
+        budgetComponent.localSettingsService().bindWindowBounds(stage, "main")
         // closing the main window quits the app, even if detached windows are still open
         stage.setOnHidden { Platform.exit() }
         stage.show()
@@ -69,6 +69,7 @@ class BudgetApplication : Application() {
     }
 
     override fun stop() {
+        budgetComponent.mcpService().onStop()
         budgetComponent.eventStoreService().onStop()
         budgetComponent.currenciesExchangeRatesAppService().onStop()
         budgetComponent.accountRevisionAppService().onStop()
@@ -183,7 +184,8 @@ class BudgetApplication : Application() {
 
         val settingsItem = menuItem("Настройки...") { budgetComponent.configurationDialog().show() }
         val exitItem = menuItem("Выход") { Platform.exit() }
-        val fileMenu = Menu("Файл", null, settingsItem, SeparatorMenuItem(), exitItem)
+        val mcpItem = menuItem("MCP сервер...") { budgetComponent.mcpDialog().show() }
+        val fileMenu = Menu("Файл", null, settingsItem, mcpItem, SeparatorMenuItem(), exitItem)
 
         val accountsItem = menuItem("Счета") { activeDashboardId = null; showAccounts() }
         val currenciesItem = menuItem("Валюты") { activeDashboardId = null; showCurrencies() }
@@ -267,6 +269,7 @@ class BudgetApplication : Application() {
         budgetComponent.settingsService()
         budgetComponent.currenciesExchangeRatesAppService()
         budgetComponent.accountRevisionAppService()
+        budgetComponent.mcpService()
     }
 }
 

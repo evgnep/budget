@@ -1,0 +1,110 @@
+package su.nepom.budget.mcp
+
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+import su.nepom.budget.accountrevision.currentRevisionState
+import su.nepom.budget.db.Session
+import su.nepom.budget.event.AccountContent
+import su.nepom.budget.event.AccountRevisionStateContent
+import su.nepom.budget.model.AccountId
+import su.nepom.budget.model.ObjectKind
+import su.nepom.budget.model.RawMoney
+import su.nepom.budget.utils.SecondsClock
+import su.nepom.budget.utils.toEndOfDayInstant
+import su.nepom.budget.utils.toLocalDate
+
+internal val listAccountsTool = BudgetTool(
+    name = "list_accounts",
+    description = "Счета бюджета: id, имя, группа, вид (MONEY - деньги, BUDGET - статья бюджета), валюта, " +
+            "владелец, описание, пояснения для агентов (aiDescription) и ревизия - последняя проверка остатка. " +
+            "Прежде прочитай get_guide.",
+    params = listOf(booleanParam("includeHidden", "Показать и скрытые счета, по умолчанию false")),
+) { args ->
+    val catalog = Catalog(this)
+    val includeHidden = args.boolean("includeHidden") ?: false
+    val accounts = catalog.sorted(catalog.accounts.values.filter { includeHidden || !it.hidden })
+    buildJsonObject {
+        putJsonArray("accounts") {
+            accounts.forEach { account ->
+                val currency = catalog.currencyOf(account)
+                addJsonObject {
+                    put("id", account.id.uuid.id)
+                    put("name", account.name)
+                    putJsonArray("group") { account.groupPath.forEach { add(it) } }
+                    put("kind", account.kind.name)
+                    putJsonObject("currency") {
+                        put("id", currency.id.uuid.id)
+                        put("code", currency.officialCode)
+                        put("name", currency.name)
+                    }
+                    put("owner", account.owner)
+                    put("hidden", account.hidden)
+                    put("description", account.description)
+                    put("aiDescription", account.aiDescription)
+                    put("revision", revisionOf(account))
+                }
+            }
+        }
+    }.toString()
+}
+
+private fun Session.revisionOf(account: AccountContent): JsonElement {
+    val dao = simpleObjectDao<AccountRevisionStateContent>(ObjectKind.ACCOUNT_REVISION_STATE)
+    val state = currentRevisionState(dao, account.id) ?: return JsonNull
+    val checkedAt = state.checkedAt
+    // events are sorted from the newest one
+    val date = checkedAt
+        ?: eventDao.getEventsForObject(account.id.uuid, ObjectKind.ACCOUNT_REVISION_STATE)
+            .firstNotNullOfOrNull { (it.content as? AccountRevisionStateContent)?.checkedAt }
+        ?: return JsonNull
+    return buildJsonObject {
+        put("date", date.toLocalDate().toString())
+        put("valid", checkedAt != null)
+    }
+}
+
+internal val getBalancesTool = BudgetTool(
+    name = "get_balances",
+    description = "Остатки счетов на конец заданных дней. Операции более поздних дней в остаток не входят. " +
+            "Прежде прочитай get_guide.",
+    params = listOf(
+        stringsParam("accountIds", "id счетов из list_accounts; по умолчанию все не скрытые"),
+        stringsParam("dates", "Даты ГГГГ-ММ-ДД; по умолчанию сегодня"),
+    ),
+) { args ->
+    val catalog = Catalog(this)
+    val accounts = catalog.accountsOrAllVisible(args.strings("accountIds"))
+    val dates: List<LocalDate> = args.strings("dates").map(::parseDate)
+        .ifEmpty { listOf(SecondsClock.now().toLocalDate()) }
+        .distinct()
+    val ids: Set<AccountId> = accounts.mapTo(mutableSetOf()) { it.id }
+    val rests: Map<LocalDate, Map<AccountId, RawMoney>> = dates.associateWith { date ->
+        // empty set means "all accounts" for the dao
+        if (ids.isEmpty()) emptyMap() else transactionDao.accountRest(ids, date.toEndOfDayInstant())
+    }
+    buildJsonObject {
+        putJsonArray("accounts") {
+            accounts.forEach { account ->
+                addJsonObject {
+                    put("id", account.id.uuid.id)
+                    put("name", account.name)
+                    put("kind", account.kind.name)
+                    put("currency", catalog.currencyOf(account).officialCode)
+                    putJsonObject("balances") {
+                        dates.forEach { date ->
+                            val rest = rests.getValue(date)[account.id] ?: RawMoney.ZERO
+                            put(date.toString(), formatAmount(rest, catalog.digitsOf(account)))
+                        }
+                    }
+                }
+            }
+        }
+    }.toString()
+}

@@ -11,11 +11,13 @@ import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.EventStoreService
 import su.nepom.budget.desktop.service.SettingsService
 import su.nepom.budget.desktop.service.LocalSettingsService
+import su.nepom.budget.desktop.service.McpService
 import su.nepom.budget.desktop.ui.UiModule
 import su.nepom.budget.desktop.ui.WindowManager
 import su.nepom.budget.desktop.ui.about.AboutDialog
 import su.nepom.budget.desktop.ui.account.AccountView
 import su.nepom.budget.desktop.ui.ai.AiRulesView
+import su.nepom.budget.desktop.ui.ai.McpDialog
 import su.nepom.budget.desktop.ui.configuration.ConfigurationDialog
 import su.nepom.budget.desktop.ui.currency.CurrencyView
 import su.nepom.budget.desktop.ui.dashboard.DashboardView
@@ -34,6 +36,10 @@ interface BudgetComponent {
     fun configurationDialog(): ConfigurationDialog
 
     fun aboutDialog(): AboutDialog
+
+    fun mcpDialog(): McpDialog
+
+    fun mcpService(): McpService
 
     fun mainStage(): Stage
 

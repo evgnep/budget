@@ -19,6 +19,33 @@
         </encoder>
     </appender>
 
+    <appender name="MCP" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>logs/mcp.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>10</maxHistory>
+            <totalSizeCap>200MB</totalSizeCap>
+            <fileNamePattern>logs/mcp-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="su.nepom.budget.mcp" level="info" additivity="false">
+        <appender-ref ref="CONSOLE" />
+        <appender-ref ref="MCP" />
+    </logger>
+    <logger name="su.nepom.budget.desktop.service.McpService" level="info">
+        <appender-ref ref="MCP" />
+    </logger>
+    <!-- debug logs of these libraries can contain request headers with the token -->
+    <logger name="io.ktor" level="info" />
+    <logger name="io.modelcontextprotocol" level="info">
+        <appender-ref ref="MCP" />
+    </logger>
+
     <root level="debug">
         <appender-ref ref="CONSOLE" />
         <appender-ref ref="FILE" />

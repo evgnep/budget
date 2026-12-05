@@ -29,4 +29,5 @@ include(
     "db-sqlite",
     "desktop",
     "events",
+    "mcp",
 )
