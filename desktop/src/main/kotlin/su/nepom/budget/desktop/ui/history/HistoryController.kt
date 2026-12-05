@@ -15,6 +15,8 @@ import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.account.AccountDetailController
 import su.nepom.budget.desktop.ui.currency.CurrencyDetailController
+import su.nepom.budget.desktop.ui.event.agentName
+import su.nepom.budget.desktop.ui.event.showAgentComment
 import su.nepom.budget.desktop.ui.transaction.detail.TransactionDetailController
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.StageAwareController
@@ -48,7 +50,9 @@ class HistoryController @Inject constructor(
     @FXML private lateinit var noColumn: TableColumn<ActualEvent, String>
     @FXML private lateinit var creatorColumn: TableColumn<ActualEvent, String>
     @FXML private lateinit var dateColumn: TableColumn<ActualEvent, String>
+    @FXML private lateinit var agentColumn: TableColumn<ActualEvent, String>
 
+    @FXML private lateinit var agentCommentLabel: Label
     @FXML private lateinit var placeholderLabel: Label
     @FXML private lateinit var currencyDetail: Node
     @FXML private lateinit var currencyDetailController: CurrencyDetailController
@@ -64,7 +68,8 @@ class HistoryController @Inject constructor(
 
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         eventsTable.items = events
-        listOf(placeColumn, noColumn, creatorColumn, dateColumn).forEach { it.isSortable = false }
+        listOf(placeColumn, noColumn, creatorColumn, dateColumn, agentColumn).forEach { it.isSortable = false }
+        agentColumn.setCellValueFactory { SimpleStringProperty(it.value.agentName()) }
         placeColumn.setCellValueFactory { SimpleStringProperty(it.value.coords.source.code) }
         noColumn.setCellValueFactory { SimpleStringProperty(it.value.coords.no.toString()) }
         creatorColumn.setCellValueFactory { SimpleStringProperty(it.value.creator) }
@@ -90,6 +95,7 @@ class HistoryController @Inject constructor(
 
     private fun showDetail(event: ActualEvent?) {
         val content = event?.content
+        agentCommentLabel.showAgentComment(event)
         setVisible(placeholderLabel, content == null)
         setVisible(currencyDetail, content is CurrencyContent)
         setVisible(accountDetail, content is AccountContent)

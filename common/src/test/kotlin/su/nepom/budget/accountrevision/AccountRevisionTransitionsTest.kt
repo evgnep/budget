@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 import su.nepom.budget.db.Session
 import su.nepom.budget.db.dao.SimpleObjectDao
 import su.nepom.budget.event.AccountRevisionStateContent
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.Uuid
 
@@ -19,7 +20,7 @@ class AccountRevisionTransitionsTest {
         override fun getAll(withHidden: Boolean): List<AccountRevisionStateContent> = store.values.toList()
         override fun getById(id: Uuid): AccountRevisionStateContent? = store[id]
         override fun count(): Int = store.size
-        override fun save(entity: AccountRevisionStateContent): AccountRevisionStateContent {
+        override fun save(entity: AccountRevisionStateContent, ai: AiOrigin?): AccountRevisionStateContent {
             store[entity.id.uuid] = entity
             return entity
         }

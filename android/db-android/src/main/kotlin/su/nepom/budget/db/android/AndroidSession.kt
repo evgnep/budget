@@ -15,6 +15,7 @@ import su.nepom.budget.db.android.room.BudgetRoomDb
 import su.nepom.budget.db.dao.SimpleObjectDao
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.ActualVersionContent
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.event.Event
 import su.nepom.budget.event.EventType
@@ -177,7 +178,7 @@ internal class AndroidSession(
 
   // returns the created event so callers can denormalize its created/creator elsewhere (e.g. a
   // transaction's own "modified at/by" columns) without a separate event-table query
-  fun saveEvent(entity: ActualVersionContent, eventType: EventType): Event<ActualVersionContent>? {
+  fun saveEvent(entity: ActualVersionContent, eventType: EventType, ai: AiOrigin?): Event<ActualVersionContent>? {
     beforeAnyOperation()
     when (entity) {
       is CurrencyContent -> db.currencyCache.setInTransaction(entity.id, entity)
@@ -195,6 +196,7 @@ internal class AndroidSession(
       eventType,
       basedOn,
       entity,
+      ai = ai,
     )
     eventDao.save(event)
     return event

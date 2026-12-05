@@ -16,9 +16,21 @@ data class Event<out T: ObjectWithId>(
     val content: T,
     val conflictResolve: List<EventCoords>? = null,
     val importedId: String? = null,
+    // null for changes of the user
+    val ai: AiOrigin? = null,
 ) {
     val uuid: Uuid get() = content.id.uuid
 }
+
+/**
+ * The change was proposed by an AI agent and accepted by the user.
+ */
+@Serializable
+data class AiOrigin(
+    val comment: String = "",
+    // name and version of the MCP client
+    val client: String = "",
+)
 
 enum class EventType {
     NEW,

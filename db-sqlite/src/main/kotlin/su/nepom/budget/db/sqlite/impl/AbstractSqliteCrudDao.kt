@@ -13,6 +13,7 @@ import su.nepom.budget.db.dao.CrudDao
 import su.nepom.budget.db.sqlite.SqliteSession
 import su.nepom.budget.db.sqlite.utils.DatabaseHolder
 import su.nepom.budget.event.ActualVersionContent
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.EventType
 import su.nepom.budget.model.Uuid
 
@@ -47,15 +48,15 @@ internal abstract class AbstractSqliteCrudDao<
         sequence.count()
     }
 
-    override fun save(entity: Content): Content = session.doWriteOp {
+    override fun save(entity: Content, ai: AiOrigin?): Content = session.doWriteOp {
         val current = sequence.find { idPredicate(it, entity.id.uuid) }?.toContent()
         if (current == null) {
             validateNew(entity)
-            session.saveEvent(entity, EventType.NEW)
+            session.saveEvent(entity, EventType.NEW, ai)
             sequence.add(entity.toEntity())
         } else {
             validateUpdate(current, entity)
-            session.saveEvent(entity, EventType.UPDATE)
+            session.saveEvent(entity, EventType.UPDATE, ai)
             sequence.update(entity.toEntity())
         }
         entity

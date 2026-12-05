@@ -3,6 +3,7 @@ package su.nepom.budget.db.android.dao
 import su.nepom.budget.db.android.AndroidSession
 import su.nepom.budget.db.dao.CrudDao
 import su.nepom.budget.event.ActualVersionContent
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.EventType
 import su.nepom.budget.model.Uuid
 
@@ -24,15 +25,15 @@ internal abstract class AbstractAndroidCrudDao<C : ActualVersionContent>(
 
   override fun count(): Int = session.doReadOp { readCount() }
 
-  override fun save(entity: C): C = session.doWriteOp {
+  override fun save(entity: C, ai: AiOrigin?): C = session.doWriteOp {
     val current = readById(entity.id.uuid)
     if (current == null) {
       validateNew(entity)
-      session.saveEvent(entity, EventType.NEW)
+      session.saveEvent(entity, EventType.NEW, ai)
       write(entity)
     } else {
       validateUpdate(current, entity)
-      session.saveEvent(entity, EventType.UPDATE)
+      session.saveEvent(entity, EventType.UPDATE, ai)
       write(entity)
     }
     entity

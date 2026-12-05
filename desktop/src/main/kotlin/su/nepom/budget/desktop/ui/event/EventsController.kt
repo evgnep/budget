@@ -75,6 +75,7 @@ class EventsController @Inject constructor(
     private lateinit var contentPartFilterWidget: TextFilterWidget
     private lateinit var uidFilterWidget: TextFilterWidget
 
+    @FXML private lateinit var agentCommentLabel: Label
     @FXML private lateinit var placeholderLabel: Label
     @FXML private lateinit var currencyDetail: Node
     @FXML private lateinit var currencyDetailController: CurrencyDetailController
@@ -99,6 +100,7 @@ class EventsController @Inject constructor(
     @FXML private lateinit var typeColumn: TableColumn<ActualEvent, String>
     @FXML private lateinit var kindColumn: TableColumn<ActualEvent, String>
     @FXML private lateinit var uidColumn: TableColumn<ActualEvent, String>
+    @FXML private lateinit var agentColumn: TableColumn<ActualEvent, String>
 
     override fun initialize(stage: Stage) {
         setupFilterPanel()
@@ -181,7 +183,9 @@ class EventsController @Inject constructor(
     private fun setupListTable() {
         eventsTable.items = rows
         eventsTable.enableCopySelectionToClipboard()
-        listOf(creatorColumn, placeColumn, noColumn, typeColumn, kindColumn, uidColumn).forEach { it.isSortable = false }
+        listOf(creatorColumn, placeColumn, noColumn, typeColumn, kindColumn, uidColumn, agentColumn)
+            .forEach { it.isSortable = false }
+        agentColumn.setCellValueFactory { SimpleStringProperty(it.value.agentName()) }
         setupDateSort()
         dateColumn.setCellValueFactory { SimpleStringProperty(it.value.created.formatDateTime()) }
         creatorColumn.setCellValueFactory { SimpleStringProperty(it.value.creator) }
@@ -201,6 +205,7 @@ class EventsController @Inject constructor(
     private fun showDetail(event: ActualEvent?) {
         val content = event?.content
         val isJson = content != null && content !is CurrencyContent && content !is AccountContent && content !is TransactionContent
+        agentCommentLabel.showAgentComment(event)
         setVisible(placeholderLabel, content == null)
         setVisible(currencyDetail, content is CurrencyContent)
         setVisible(accountDetail, content is AccountContent)

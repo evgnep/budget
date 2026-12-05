@@ -5,6 +5,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import su.nepom.budget.event.AccountContentV1
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.CurrencyContentV1
 import su.nepom.budget.event.Event
 import su.nepom.budget.event.EventType
@@ -80,6 +81,11 @@ internal class FileContentSerializationTest {
             SerdeArg("accountV1 one event", BASE_EVENT.copy(content = ACCOUNT_CONTENT)),
             SerdeArg("transactionV1 one event", BASE_EVENT.copy(content = TRANSACTION_CONTENT)),
             SerdeArg("two event", listOf(BASE_EVENT, BASE_EVENT.copy(content = TRANSACTION_CONTENT))),
+            // old versions of the app can read events of the user only while there is no such field
+            SerdeArg("event of the user has no ai field", BASE_EVENT) { assertThat(it).doesNotContain("\"ai\"") },
+            SerdeArg("event of an agent", BASE_EVENT.copy(ai = AiOrigin("из выписки", "agent 1.0"))) {
+                assertThat(it).contains("\"ai\"", "из выписки", "agent 1.0")
+            },
         )
     }
 }

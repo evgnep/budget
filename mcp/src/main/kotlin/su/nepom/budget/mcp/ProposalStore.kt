@@ -23,6 +23,8 @@ data class ProposedChange(
     val comment: String,
     // grows with every added or replaced change, so the app can mark what is new
     val revision: Long,
+    // name and version of the client which proposed the change
+    val client: String = "",
 ) {
     val type: ChangeType
         get() = when {
@@ -36,6 +38,7 @@ internal data class ChangeDraft(
     val before: TransactionContent?,
     val after: TransactionContent,
     val comment: String,
+    val client: String = "",
 )
 
 /**
@@ -77,7 +80,7 @@ class ProposalStore {
         val changes = current.changes.toMutableList()
         val added = drafts.map { draft ->
             checkNoOtherChange(changes, draft, null)
-            ProposedChange(++lastNo, draft.before, draft.after, draft.comment, ++lastRevision)
+            ProposedChange(++lastNo, draft.before, draft.after, draft.comment, ++lastRevision, draft.client)
                 .also { changes += it }
         }
         val previous = if (current.changes.isEmpty()) null else current.previousList
@@ -90,7 +93,7 @@ class ProposalStore {
         checkNotLocked()
         checkExists(listOf(no))
         checkNoOtherChange(current.changes, draft, no)
-        val change = ProposedChange(no, draft.before, draft.after, draft.comment, ++lastRevision)
+        val change = ProposedChange(no, draft.before, draft.after, draft.comment, ++lastRevision, draft.client)
         stateBacked.value = current.copy(changes = current.changes.map { if (it.no == no) change else it })
         return change
     }

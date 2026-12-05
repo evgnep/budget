@@ -3,6 +3,7 @@ package su.nepom.budget.mcp
 import kotlinx.datetime.Instant
 import su.nepom.budget.accountrevision.invalidateRevisions
 import su.nepom.budget.db.Session
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.OperationType
@@ -50,7 +51,7 @@ fun Session.applyChanges(changes: List<ProposedChange>) = inTransaction {
     check(stale.isEmpty()) {
         stale.entries.joinToString("; ", prefix = "Есть устаревшие изменения: ") { "№${it.key} - ${it.value}" }
     }
-    changes.forEach { transactionDao.save(it.after) }
+    changes.forEach { transactionDao.save(it.after, AiOrigin(it.comment, it.client)) }
     // here, because errors of db listeners are only logged
     invalidateRevisions(this, changes.flatMap { listOfNotNull(it.before, it.after) })
 }

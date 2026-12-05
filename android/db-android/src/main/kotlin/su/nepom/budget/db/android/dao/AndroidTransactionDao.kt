@@ -14,6 +14,7 @@ import su.nepom.budget.db.android.mapping.uuidCode
 import su.nepom.budget.db.android.room.AccountRestRow
 import su.nepom.budget.db.dao.TransactionDao
 import su.nepom.budget.db.model.AccountRest
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.Event
 import su.nepom.budget.event.EventType
 import su.nepom.budget.event.TransactionContent
@@ -52,10 +53,10 @@ internal class AndroidTransactionDao(override val session: AndroidSession) : Tra
     room.rows("SELECT count(*) FROM `transaction`") { it.getInt(0) }.first()
   }
 
-  override fun save(entity: TransactionContent): TransactionContent = session.doWriteOp {
+  override fun save(entity: TransactionContent, ai: AiOrigin?): TransactionContent = session.doWriteOp {
     validate(entity)
     val old = readRecordById(entity.id.uuid)?.transaction
-    val event = session.saveEvent(entity, if (old == null) EventType.NEW else EventType.UPDATE)
+    val event = session.saveEvent(entity, if (old == null) EventType.NEW else EventType.UPDATE, ai)
     val (created, creator) = event?.let { it.created to it.creator }
       ?: (SecondsClock.now() to Global.currentUser)
     if (old != null) {

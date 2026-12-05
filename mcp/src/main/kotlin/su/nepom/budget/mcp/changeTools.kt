@@ -55,7 +55,7 @@ private fun proposeChangesTool(store: ProposalStore) = BudgetTool(
 
     // before adding: the numbers of the changes of this request are not known yet
     val warnings = drafts.map { similarWarnings(it, pending, catalog) }
-    val added = store.add(drafts)
+    val added = store.add(drafts.map { it.copy(client = args.client) })
     buildJsonObject {
         putJsonArray("changes") {
             added.forEachIndexed { index, change ->
@@ -93,7 +93,7 @@ private fun updateChangeTool(store: ProposalStore) = BudgetTool(
     val catalog = Catalog(this)
     val draft = buildDraft(ToolArgs(args.requiredObject("operation")), catalog)
     val warnings = similarWarnings(draft, store.state.value.changes.filter { it.no != no }, catalog)
-    val change = store.replace(no, draft)
+    val change = store.replace(no, draft.copy(client = args.client))
     buildJsonObject {
         putAdded(change, warnings, catalog)
         put("pending", store.state.value.changes.size)
@@ -176,5 +176,7 @@ private fun describe(transaction: TransactionContent, catalog: Catalog): String 
         "${account.name} ${formatAmount(item.money, catalog.digitsOf(account))} " +
                 catalog.currencyOf(account).officialCode
     }
-    return "${transaction.date.toLocalDate()} $operation: $items"
+    val description = if (transaction.description.isEmpty()) "" else " \"${transaction.description}\""
+    val flag = if (transaction.flag) " (с пометкой)" else ""
+    return "${transaction.date.toLocalDate()} $operation$description$flag: $items"
 }

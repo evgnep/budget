@@ -11,7 +11,11 @@ import kotlinx.serialization.json.intOrNull
 /**
  * Arguments of a tool call.
  */
-internal class ToolArgs(private val values: JsonObject) {
+internal class ToolArgs(
+    private val values: JsonObject,
+    // name and version of the client which calls the tool, empty if unknown
+    val client: String = "",
+) {
 
     fun checkNames(allowed: Set<String>) {
         val unknown = values.keys - allowed

@@ -23,6 +23,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -244,6 +245,30 @@ class BudgetMcpServerTest {
         val accepted = initialize(TOKEN)
         assertThat(accepted.status.value).isEqualTo(200)
         assertThat(accepted.bodyAsText()).contains("serverInfo")
+    }
+
+    @Test
+    fun `proposed change knows the client which proposed it`() {
+        val proposals = ProposalStore()
+        server.close()
+        server = BudgetMcpServer.start(db, 0, TOKEN, "1.0", proposals)
+
+        withClient { client ->
+            client.text("propose_changes") {
+                putJsonArray("operations") {
+                    addJsonObject {
+                        put("action", "create_expense")
+                        put("comment", "из выписки")
+                        put("date", jan10.toString())
+                        put("moneyAccountId", card.id.uuid.id)
+                        put("budgetAccountId", food.id.uuid.id)
+                        put("amount", "1")
+                    }
+                }
+            }
+        }
+
+        assertThat(proposals.state.value.changes.single().client).isEqualTo("test-client 1.0")
     }
 
     @Test

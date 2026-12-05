@@ -14,6 +14,7 @@ import su.nepom.budget.db.sqlite.mapping.simpleObjects
 import su.nepom.budget.db.sqlite.mapping.toSimpleObjectEntity
 import su.nepom.budget.db.sqlite.utils.DatabaseHolder
 import su.nepom.budget.event.ActualVersionContent
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.EventType
 import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.Uuid
@@ -43,14 +44,14 @@ internal class SqliteSimpleObjectDao<T : ActualVersionContent>(
         simpleObjects.count { it.kind eq kind.name }
     }
 
-    override fun save(entity: T): T = session.doWriteOp {
+    override fun save(entity: T, ai: AiOrigin?): T = session.doWriteOp {
         require(entity.objectKind == kind) { "Expected kind $kind, but got ${entity.objectKind}" }
         kind.validator(entity, session)
         if (findInDb(entity.uuid) == null) {
-            session.saveEvent(entity, EventType.NEW)
+            session.saveEvent(entity, EventType.NEW, ai)
             simpleObjects.add(entity.toSimpleObjectEntity())
         } else {
-            session.saveEvent(entity, EventType.UPDATE)
+            session.saveEvent(entity, EventType.UPDATE, ai)
             simpleObjects.update(entity.toSimpleObjectEntity())
         }
         cache.setInTransaction(kind, entity)

@@ -5,6 +5,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.assertj.core.data.Index
 import org.junit.jupiter.api.Test
 import su.nepom.budget.Global
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.EventType
 import su.nepom.budget.model.CurrencyId
 import su.nepom.budget.model.ObjectKind
@@ -73,6 +74,17 @@ internal class SqliteCurrencyDaoTest : AbstractDbTest() {
         // then
         assertThat(dao.getAll()).hasSize(2)
         assertThat(eventDao.getLastEventCoords()).containsExactlyInAnyOrderEntriesOf(mapOf(Global.currentPlace to 2))
+    }
+
+    @Test
+    fun `event keeps the origin of a change made by an agent`() {
+        val currency = createCurrency("rub", "rubles")
+        val ai = AiOrigin("new currency", "agent 1.0")
+        dao.save(currency, ai)
+        dao.save(currency.copy(name = "other"))
+        session.commit()
+        // then
+        assertThat(eventDao.getEventsForSourceFrom(Global.currentPlace, 1).map { it.ai }).containsExactly(ai, null)
     }
 
     @Test

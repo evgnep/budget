@@ -56,6 +56,7 @@ import su.nepom.budget.db.sqlite.utils.insert
 import su.nepom.budget.db.sqlite.utils.insertBatch
 import su.nepom.budget.db.sqlite.utils.toTimestamp
 import su.nepom.budget.db.sqlite.utils.uuidCode
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.Event
 import su.nepom.budget.event.EventType
 import su.nepom.budget.event.TransactionContent
@@ -85,10 +86,10 @@ internal class SqliteTransactionDao(override val session: SqliteSession) : Trans
     from(Transactions).select(org.ktorm.dsl.count()).map { it.getInt(1) }.single()
   }
 
-  override fun save(entity: TransactionContent): TransactionContent = session.doWriteOp {
+  override fun save(entity: TransactionContent, ai: AiOrigin?): TransactionContent = session.doWriteOp {
     validate(entity)
     val oldEntity = getById(entity.id)
-    val event = session.saveEvent(entity, if (oldEntity == null) EventType.NEW else EventType.UPDATE)
+    val event = session.saveEvent(entity, if (oldEntity == null) EventType.NEW else EventType.UPDATE, ai)
       ?: session.eventDao.getLastEventForObject(entity.id, entity.objectKind)
     if (oldEntity != null) {
       delete(Transactions) { Transactions.uuid eq oldEntity.uuidCode() }

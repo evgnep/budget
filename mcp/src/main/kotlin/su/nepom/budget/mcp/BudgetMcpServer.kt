@@ -73,17 +73,18 @@ class BudgetMcpServer private constructor(
         val id = session.sessionId
         logger.info { "[$id] New connection" }
         session.onInitialized {
-            logger.info { "[$id] Initialized by ${session.clientName()}" }
+            logger.info { "[$id] Initialized by ${session.clientName().orUnknown()}" }
         }
         session.setRequestHandler<ListToolsRequest>(Method.Defined.ToolsList) { _, _ ->
-            logger.info { "[$id] ${session.clientName()} asked for the list of tools" }
+            logger.info { "[$id] ${session.clientName().orUnknown()} asked for the list of tools" }
             ListToolsResult(tools = tools.values.map { it.tool })
         }
         session.onClose { logger.info { "[$id] Connection closed" } }
     }
 
-    private fun ServerSession.clientName(): String =
-        clientVersion?.let { "${it.name} ${it.version}" } ?: "unknown client"
+    private fun ServerSession.clientName(): String? = clientVersion?.let { "${it.name} ${it.version}" }
+
+    private fun String?.orUnknown() = this ?: "unknown client"
 
     private fun Server.add(tool: BudgetTool) {
         addTool(
@@ -97,9 +98,9 @@ class BudgetMcpServer private constructor(
             ),
         ) { request ->
             val client = sessions.values.firstOrNull { it.sessionId == sessionId }?.clientName()
-            logged("[$sessionId] $client, tool ${tool.name}", request.arguments) {
+            logged("[$sessionId] ${client.orUnknown()}, tool ${tool.name}", request.arguments) {
                 dbSession.coroDbOp {
-                    val args = ToolArgs(request.arguments ?: JsonObject(emptyMap()))
+                    val args = ToolArgs(request.arguments ?: JsonObject(emptyMap()), client.orEmpty())
                     args.checkNames(tool.params.mapTo(mutableSetOf()) { it.name })
                     tool.run(this, args)
                 }

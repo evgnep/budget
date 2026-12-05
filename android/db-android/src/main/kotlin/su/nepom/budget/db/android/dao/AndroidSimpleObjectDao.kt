@@ -5,6 +5,7 @@ import su.nepom.budget.db.android.mapping.toContent
 import su.nepom.budget.db.android.mapping.toSimpleObjectRow
 import su.nepom.budget.db.dao.SimpleObjectDao
 import su.nepom.budget.event.ActualVersionContent
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.EventType
 import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.Uuid
@@ -29,13 +30,13 @@ internal class AndroidSimpleObjectDao<T : ActualVersionContent>(
 
   override fun count(): Int = session.doReadOp { dao.countOfKind(kind.name) }
 
-  override fun save(entity: T): T = session.doWriteOp {
+  override fun save(entity: T, ai: AiOrigin?): T = session.doWriteOp {
     require(entity.objectKind == kind) { "Expected kind $kind, but got ${entity.objectKind}" }
     kind.validator(entity, session)
     if (findInDb(entity.uuid) == null) {
-      session.saveEvent(entity, EventType.NEW)
+      session.saveEvent(entity, EventType.NEW, ai)
     } else {
-      session.saveEvent(entity, EventType.UPDATE)
+      session.saveEvent(entity, EventType.UPDATE, ai)
     }
     dao.upsert(entity.toSimpleObjectRow())
     cache.setInTransaction(kind, entity)

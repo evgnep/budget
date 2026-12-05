@@ -22,17 +22,27 @@
                 <TableColumn fx:id="noColumn" editable="false" prefWidth="70.0" text="Номер" />
                 <TableColumn fx:id="creatorColumn" editable="false" prefWidth="120.0" text="Автор" />
                 <TableColumn fx:id="dateColumn" editable="false" prefWidth="140.0" text="Дата" />
+                <TableColumn fx:id="agentColumn" editable="false" prefWidth="120.0" text="Агент" />
               </columns>
             </TableView>
          </children>
       </VBox>
-      <StackPane>
+      <VBox spacing="5.0">
          <children>
-            <Label fx:id="placeholderLabel" text="Выберите событие" />
-            <fx:include fx:id="currencyDetail" source="../currency/currencyDetail.fxml" />
-            <fx:include fx:id="accountDetail" source="../account/accountDetail.fxml" />
-            <fx:include fx:id="transactionDetail" source="../transaction/transactionDetail.fxml" />
+            <Label fx:id="agentCommentLabel" wrapText="true">
+               <padding>
+                  <Insets left="5.0" right="5.0" top="5.0" />
+               </padding>
+            </Label>
+            <StackPane VBox.vgrow="ALWAYS">
+               <children>
+                  <Label fx:id="placeholderLabel" text="Выберите событие" />
+                  <fx:include fx:id="currencyDetail" source="../currency/currencyDetail.fxml" />
+                  <fx:include fx:id="accountDetail" source="../account/accountDetail.fxml" />
+                  <fx:include fx:id="transactionDetail" source="../transaction/transactionDetail.fxml" />
+               </children>
+            </StackPane>
          </children>
-      </StackPane>
+      </VBox>
    </items>
 </SplitPane>

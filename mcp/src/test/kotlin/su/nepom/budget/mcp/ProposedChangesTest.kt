@@ -30,6 +30,7 @@ import su.nepom.budget.db.Session
 import su.nepom.budget.db.sqlite.createSqliteDatabase
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.AccountRevisionStateContent
+import su.nepom.budget.event.AiOrigin
 import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
@@ -45,6 +46,8 @@ import su.nepom.budget.model.Uuid
 import su.nepom.budget.utils.toEndOfDayInstant
 import su.nepom.budget.utils.toLocalDate
 import java.nio.file.Path
+
+private const val AGENT = "agent 1.0"
 
 class ProposedChangesTest {
     // sqlite files can be still locked on Windows when JUnit removes the folder
@@ -94,6 +97,19 @@ class ProposedChangesTest {
         assertThat(expense.after.items).containsExactly(item(card, -10050), item(food, -10050))
         assertThat(expense.after.date).isEqualTo(jan10.toEndOfDayInstant())
         assertThat(transfer.after.items).containsExactly(item(card, -500), item(cash, 500))
+    }
+
+    @Test
+    fun `summary shows description and flag of the operation`() {
+        val answer = propose(
+            { expense(jan10, "1"); put("description", "Магнум"); put("flag", true) },
+            { expense(jan12, "2") },
+        )
+
+        val (full, plain) = answer.getValue("changes").jsonArray
+            .map { it.jsonObject.getValue("summary").jsonPrimitive.content }
+        assertThat(full).startsWith("Новая операция: 2026-01-10 EXPENSE \"Магнум\" (с пометкой): ")
+        assertThat(plain).startsWith("Новая операция: 2026-01-12 EXPENSE: ")
     }
 
     @Test
@@ -288,6 +304,23 @@ class ProposedChangesTest {
     }
 
     @Test
+    fun `events of accepted changes keep comment and client of the agent`() {
+        val revisions = revisions()
+        applyRevisionState(revisions, card.id, jan12.toEndOfDayInstant())
+        propose({ expense(jan10, "1") })
+        val change = store.state.value.changes.single()
+
+        session.applyChanges(listOf(change))
+
+        assertThat(session.eventDao.getEventsForObject(change.after.id, ObjectKind.TRANSACTION).single().ai)
+            .isEqualTo(AiOrigin("из выписки", AGENT))
+        // the reset of the revision is made by the application
+        assertThat(session.eventDao.getEventsForObject(card.id.uuid, ObjectKind.ACCOUNT_REVISION_STATE))
+            .hasSize(2)
+            .allMatch { it.ai == null }
+    }
+
+    @Test
     fun `saves nothing if one of changes fails`() {
         val revisions = revisions()
         applyRevisionState(revisions, card.id, jan12.toEndOfDayInstant())
@@ -368,6 +401,6 @@ class ProposedChangesTest {
 
     private fun call(tool: String, args: JsonObjectBuilder.() -> Unit): JsonObject {
         val run = tools.getValue(tool).run
-        return Json.parseToJsonElement(session.run(ToolArgs(buildJsonObject(args)))).jsonObject
+        return Json.parseToJsonElement(session.run(ToolArgs(buildJsonObject(args), AGENT))).jsonObject
     }
 }
