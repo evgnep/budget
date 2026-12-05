@@ -30,9 +30,10 @@ class AndroidDbMigrationTest : AndroidDbTestBase() {
     }
   }
 
-  // makes the account table look like it was before ai_description appeared
+  // makes the database look like it was before ai_description and the unique currency code appeared
   private fun downgradeToVersion1(path: String) {
     SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+      db.execSQL("DROP INDEX index_currency_official_code")
       val createSql = db.rawQuery("SELECT sql FROM sqlite_master WHERE name = 'account'", null).use {
         it.moveToFirst()
         it.getString(0)

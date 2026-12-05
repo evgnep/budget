@@ -77,8 +77,15 @@ internal class AndroidSession(
   fun <T> doWriteOp(dontCommit: Boolean = false, block: () -> T): T {
     beforeAnyOperation()
     db.checkAndStartTransaction(this)
-    val result = block()
-    if (autoCommit && !dontCommit && !explicitTransaction) commit()
+    val ownCommit = autoCommit && !dontCommit && !explicitTransaction
+    val result = try {
+      block()
+    } catch (e: Throwable) {
+      // else the event of the failed operation is saved by the next commit
+      if (ownCommit) rollback()
+      throw e
+    }
+    if (ownCommit) commit()
     return result
   }
 

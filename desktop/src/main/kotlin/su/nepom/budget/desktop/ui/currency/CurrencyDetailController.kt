@@ -72,7 +72,9 @@ class CurrencyDetailController @Inject constructor(
                 { it?.content?.officialCode ?: "" },
                 { officialCode = it }) {
                 withMethod {
-                    if (codeTextField.text.isEmpty()) it.error("Код не должен быть пустым")
+                    val code = codeTextField.text
+                    if (code.isEmpty()) it.error("Код не должен быть пустым")
+                    else if (isCodeUsed(code)) it.error("Валюта с таким кодом уже есть")
                 }.immediateClear()
             }
             .field(
@@ -101,6 +103,10 @@ class CurrencyDetailController @Inject constructor(
                 { it?.content?.hidden ?: false },
                 { hidden = it })
             .build()
+    }
+
+    private fun isCodeUsed(code: String) = currencyService.currencies.any {
+        it.uuid.id != idTextField.text && it.content.officialCode.equals(code, ignoreCase = true)
     }
 
     // show a past version of a currency (from the history form), view only

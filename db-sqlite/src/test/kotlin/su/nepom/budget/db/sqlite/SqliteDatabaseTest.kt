@@ -133,7 +133,7 @@ internal class SqliteDatabaseTest: AbstractDbTest() {
             session.currencyDao.save(createCurrency("rub", "1-1"))
             latch1.countDown()
             latch2.await()
-            session.currencyDao.save(createCurrency("rub", "1-1"))
+            session.currencyDao.save(createCurrency("usd", "1-2"))
             Thread.sleep(100)
             session.commit()
             session.close()

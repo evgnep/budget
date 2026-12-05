@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     PropertyRow::class,
     SimpleObjectRow::class,
   ],
-  version = 2,
+  version = 3,
   exportSchema = false,
 )
 internal abstract class BudgetRoomDb : RoomDatabase() {
@@ -45,6 +45,11 @@ internal val MIGRATIONS: Array<Migration> = arrayOf(
       db.execSQL("ALTER TABLE account ADD COLUMN ai_description TEXT NOT NULL DEFAULT ''")
     }
   },
+  object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+      db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_currency_official_code ON currency (official_code)")
+    }
+  },
 )
 
 @Dao
@@ -58,8 +63,12 @@ internal interface CurrencyRoomDao {
   @Query("SELECT count(*) FROM currency")
   fun count(): Int
 
-  @Insert(onConflict = OnConflictStrategy.REPLACE)
-  fun upsert(row: CurrencyRow)
+  // no REPLACE here, it deletes another currency with the same code
+  @Insert
+  fun insert(row: CurrencyRow)
+
+  @Update
+  fun update(row: CurrencyRow)
 }
 
 @Dao

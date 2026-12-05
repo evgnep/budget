@@ -9,7 +9,7 @@ import androidx.room.PrimaryKey
 // own database lineage, so the schema starts here at version 1 in its final shape.
 // Later changes are in MIGRATIONS.
 
-@Entity(tableName = "currency")
+@Entity(tableName = "currency", indices = [Index("official_code", unique = true)])
 internal data class CurrencyRow(
   @PrimaryKey val uuid: String,
   val name: String,

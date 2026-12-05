@@ -54,8 +54,15 @@ internal class SqliteSession(
             db.database.transactionManager.newTransaction()
             logger.info { "Started transaction" }
         }
-        val result = block()
-        if (autoCommit && !dontCommit && !explicitTransaction) commit()
+        val ownCommit = autoCommit && !dontCommit && !explicitTransaction
+        val result = try {
+            block()
+        } catch (e: Throwable) {
+            // else the event of the failed operation is saved by the next commit
+            if (ownCommit) rollback()
+            throw e
+        }
+        if (ownCommit) commit()
         return result
     }
 

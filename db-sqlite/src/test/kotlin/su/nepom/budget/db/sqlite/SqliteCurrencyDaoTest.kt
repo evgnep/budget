@@ -1,11 +1,14 @@
 package su.nepom.budget.db.sqlite
 
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.assertj.core.data.Index
 import org.junit.jupiter.api.Test
 import su.nepom.budget.Global
 import su.nepom.budget.event.EventType
+import su.nepom.budget.model.CurrencyId
 import su.nepom.budget.model.ObjectKind
+import su.nepom.budget.model.Uuid
 import su.nepom.budget.model.no
 import java.util.function.Consumer
 
@@ -42,6 +45,34 @@ internal class SqliteCurrencyDaoTest : AbstractDbTest() {
                 assertThat(it.type).isEqualTo(EventType.NEW)
                 assertThat(it.content).isEqualTo(currency)
             })
+    }
+
+    @Test
+    fun `code of currency is unique`() {
+        val currency = createCurrency("rub", "rubles")
+        dao.save(currency)
+        session.commit()
+        // when
+        val other = currency.copy(id = CurrencyId(Uuid.generate()), name = "other")
+        assertThatThrownBy { dao.save(other) }.hasStackTraceContaining("UNIQUE constraint failed")
+        session.rollback()
+        // then
+        assertThat(dao.getAll()).containsExactly(currency)
+        assertThat(eventDao.getLastEventCoords()).containsExactlyInAnyOrderEntriesOf(mapOf(Global.currentPlace to 1))
+    }
+
+    @Test
+    fun `failed save in autocommit session leaves no event`() {
+        val currency = createCurrency("rub", "rubles")
+        db.createSession("autocommit", autoCommit = true).use {
+            it.currencyDao.save(currency)
+            assertThatThrownBy { it.currencyDao.save(currency.copy(id = CurrencyId(Uuid.generate()))) }
+                .hasStackTraceContaining("UNIQUE constraint failed")
+            it.currencyDao.save(createCurrency("kzt", "tenge"))
+        }
+        // then
+        assertThat(dao.getAll()).hasSize(2)
+        assertThat(eventDao.getLastEventCoords()).containsExactlyInAnyOrderEntriesOf(mapOf(Global.currentPlace to 2))
     }
 
     @Test

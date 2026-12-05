@@ -18,7 +18,10 @@ internal class AndroidCurrencyDao(session: AndroidSession) :
 
   override fun readCount(): Int = dao.count()
 
-  override fun write(entity: CurrencyContent) = dao.upsert(entity.toRow())
+  override fun write(entity: CurrencyContent) {
+    val row = entity.toRow()
+    if (dao.getById(row.uuid) == null) dao.insert(row) else dao.update(row)
+  }
 
   override fun validateNew(new: CurrencyContent) {
     require(new.digitsAfterPoint >= 0) { "Digits after point must be non-negative" }

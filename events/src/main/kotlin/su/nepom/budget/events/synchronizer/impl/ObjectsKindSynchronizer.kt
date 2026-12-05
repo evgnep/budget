@@ -5,6 +5,7 @@ import su.nepom.budget.Global
 import su.nepom.budget.db.Session
 import su.nepom.budget.event.ActualEvent
 import su.nepom.budget.event.ActualVersionContent
+import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.event.Event
 import su.nepom.budget.event.EventType
 import su.nepom.budget.events.synchronizer.ConflictResolver
@@ -36,11 +37,25 @@ internal class ObjectsKindSynchronizer(
             val heads = findHeads(if (ourDbLastEvent == null) events else (events + ourDbLastEvent))
             val mergedHead = heads.singleOrNull() ?: resolveConflict(heads)
             session.coroDbOp {
+                checkCurrencyCodeIsFree(mergedHead.content)
                 events.forEach { eventDao.save(it) }
                 if (heads.size > 1) eventDao.save(mergedHead)
                 save(mergedHead.content)
             }
             result.imported += events.size
+        }
+
+        // the database checks it too, but its error says nothing to the user
+        private fun Session.checkCurrencyCodeIsFree(content: ActualVersionContent) {
+            if (content !is CurrencyContent) return
+            val other = currencyDao.getAll()
+                .firstOrNull { it.officialCode == content.officialCode && it.id.uuid != content.id.uuid }
+                ?: return
+            error(
+                "Валюта с кодом ${content.officialCode} уже есть (\"${other.name}\"). Измените код у одной " +
+                        "из этих валют и повторите синхронизацию. Если код уже изменён на другом компьютере, " +
+                        "сначала сохраните там события."
+            )
         }
 
         private suspend fun resolveConflict(heads: List<ActualEvent>): ActualEvent {
