@@ -24,6 +24,7 @@ import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyCode
 import su.nepom.budget.model.CurrencyId
+import su.nepom.budget.model.InterestRole
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.RestMark
 import su.nepom.budget.model.Uuid
@@ -76,6 +77,7 @@ internal fun AccountRow.toContent() = AccountContent(
   json.decodeFromString<RevisionSchedule>(revisionSchedule),
   owner,
   aiDescription,
+  InterestRole.valueOf(interestRole),
 )
 
 internal fun AccountContent.toRow() = AccountRow(
@@ -95,6 +97,7 @@ internal fun AccountContent.toRow() = AccountRow(
   revisionSchedule = json.encodeToString(revisionSchedule),
   owner = owner,
   aiDescription = aiDescription,
+  interestRole = interestRole.name,
 )
 
 internal fun Set<String>.tagsToDb(): String = joinToString(separator = " ") {

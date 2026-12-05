@@ -19,6 +19,7 @@ import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyCode
 import su.nepom.budget.model.CurrencyId
+import su.nepom.budget.model.InterestRole
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.RestMark
 import su.nepom.budget.model.Uuid
@@ -41,6 +42,7 @@ internal object Accounts : Table<AccountEntity>("account") {
     val revisionSchedule = varchar("revision_schedule").bindTo { it.revisionSchedule }
     val owner = varchar("owner").bindTo { it.owner }
     val aiDescription = varchar("ai_description").bindTo { it.aiDescription }
+    val interestRole = varchar("interest_role").bindTo { it.interestRole }
 }
 
 internal interface AccountEntity : Entity<AccountEntity> {
@@ -60,6 +62,7 @@ internal interface AccountEntity : Entity<AccountEntity> {
     var revisionSchedule: String
     var owner: String?
     var aiDescription: String
+    var interestRole: String
 
     companion object : Entity.Factory<AccountEntity>()
 
@@ -80,6 +83,7 @@ internal interface AccountEntity : Entity<AccountEntity> {
         Json.decodeFromString<RevisionSchedule>(revisionSchedule),
         owner,
         aiDescription,
+        InterestRole.valueOf(interestRole),
     )
 }
 
@@ -101,6 +105,7 @@ internal fun AccountContent.toEntity() = AccountEntity {
     revisionSchedule = Json.encodeToString(s.revisionSchedule)
     owner = s.owner
     aiDescription = s.aiDescription
+    interestRole = s.interestRole.name
 }
 
 internal val Database.accounts get() = this.sequenceOf(Accounts)

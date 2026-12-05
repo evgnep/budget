@@ -9,6 +9,7 @@ import su.nepom.budget.db.dao.AccountDao.CurrencyExchangeAccount
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyId
+import su.nepom.budget.model.InterestRole
 import su.nepom.budget.model.Uuid
 import su.nepom.budget.model.uuidCode
 
@@ -51,12 +52,20 @@ internal class AndroidAccountDao(session: AndroidSession) :
 
   override fun validateNew(new: AccountContent) {
     validatePairCurrency(new)
+    validateInterestRole(new)
   }
 
   override fun validateUpdate(old: AccountContent, new: AccountContent) {
     require(new.currency.uuid == old.currency.uuid) { "You can't change currency" }
     require(new.kind == old.kind) { "You can't change kind" }
     validatePairCurrency(new)
+    validateInterestRole(new)
+  }
+
+  private fun validateInterestRole(content: AccountContent) {
+    require(content.interestRole == InterestRole.NONE || content.kind == AccountKind.BUDGET) {
+      "interestRole is only allowed for BUDGET accounts"
+    }
   }
 
   private fun validatePairCurrency(content: AccountContent) {

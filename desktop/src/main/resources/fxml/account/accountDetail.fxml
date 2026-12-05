@@ -65,6 +65,12 @@
             <CheckBox fx:id="hiddenCheckbox" mnemonicParsing="false" text="Скрытый" />
             <Label text="Пометка остатка" />
             <ComboBox fx:id="restMarkComboBox" />
+            <HBox fx:id="interestRoleBox" alignment="CENTER_LEFT" spacing="5.0">
+               <children>
+                  <Label text="Проценты" />
+                  <ComboBox fx:id="interestRoleComboBox" />
+               </children>
+            </HBox>
          </children>
       </HBox>
       <Label text="Владелец" GridPane.rowIndex="8" />

@@ -16,6 +16,7 @@ import su.nepom.budget.event.Reserve
 import su.nepom.budget.event.RevisionPeriod
 import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.model.AccountKind
+import su.nepom.budget.model.InterestRole
 import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.no
@@ -61,6 +62,24 @@ internal class SqliteAccountsDaoTest : AbstractDbTest() {
                 requireNotNull(it)
                 assertThat(it.coords).isEqualTo(Global.currentPlace no eventNo + 1)
             })
+    }
+
+    @Test
+    fun `interest role is saved`() {
+        val account = createAccount("account", currency1)
+            .copy(kind = AccountKind.BUDGET, interestRole = InterestRole.TARGET)
+        session.accountDao.save(account)
+        session.commit()
+        // then
+        assertThat(session.accountDao.getById(account.uuid)?.interestRole).isEqualTo(InterestRole.TARGET)
+    }
+
+    @Test
+    fun `interest role is not allowed for money accounts`() {
+        val account = createAccount("account", currency1)
+            .copy(kind = AccountKind.MONEY, interestRole = InterestRole.SOURCE)
+        assertThatThrownBy { session.accountDao.save(account) }
+            .hasMessageContaining("interestRole is only allowed for BUDGET accounts")
     }
 
     @Test

@@ -16,6 +16,7 @@ import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyId
+import su.nepom.budget.model.InterestRole
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.RestMark
 import su.nepom.budget.model.Uuid
@@ -48,6 +49,7 @@ class AccountObservable(
   val revisionSchedule = contentProperty.map { it.revisionSchedule }
   val owner = contentProperty.map { it.owner }
   val aiDescription = contentProperty.map { it.aiDescription }
+  val interestRole = contentProperty.map { it.interestRole }
   val rest = Bindings.createObjectBinding(
     { restProperty.get().toBigDecimal(currency.get()) },
     restProperty, currency
@@ -55,7 +57,7 @@ class AccountObservable(
 
   override fun properties(): Array<Observable> =
     arrayOf(uuidObservable, name, description, currency, currencyName, kind, tags, orderNo, hidden, budget,
-      groupPath, restMark, creditLimit, pairCurrency, revisionSchedule, owner, aiDescription, rest)
+      groupPath, restMark, creditLimit, pairCurrency, revisionSchedule, owner, aiDescription, interestRole, rest)
 
   class Builder(source: AccountObservable) : ObservableEntityBuilder<AccountObservable> {
     private val id = source.content.id
@@ -74,10 +76,11 @@ class AccountObservable(
     var revisionSchedule: RevisionSchedule = source.content.revisionSchedule
     var owner: String? = source.content.owner
     var aiDescription: String = source.content.aiDescription
+    var interestRole: InterestRole = source.content.interestRole
 
     override fun buildContent() =
       AccountContent(id, name, description, currency, kind, tags, orderNo, hidden, budget, groupPath,
-        restMark, creditLimit, pairCurrency, revisionSchedule, owner, aiDescription)
+        restMark, creditLimit, pairCurrency, revisionSchedule, owner, aiDescription, interestRole)
 
     override fun saveAndUpdate(session: Session, target: AccountObservable) {
       val content = buildContent()

@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
+import su.nepom.budget.model.InterestRole
 
 class AndroidDbMigrationTest : AndroidDbTestBase() {
 
@@ -26,11 +27,12 @@ class AndroidDbMigrationTest : AndroidDbTestBase() {
       migrated.createSession("read").use {
         assertThat(it.accountDao.getById(account.uuid)?.name).isEqualTo("cash")
         assertThat(it.accountDao.getById(account.uuid)?.aiDescription).isEmpty()
+        assertThat(it.accountDao.getById(account.uuid)?.interestRole).isEqualTo(InterestRole.NONE)
       }
     }
   }
 
-  // makes the database look like it was before ai_description and the unique currency code appeared
+  // makes the database look like it was before new account columns and the unique currency code appeared
   private fun downgradeToVersion1(path: String) {
     SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
       db.execSQL("DROP INDEX index_currency_official_code")
@@ -38,8 +40,9 @@ class AndroidDbMigrationTest : AndroidDbTestBase() {
         it.moveToFirst()
         it.getString(0)
       }
-      val oldSql = createSql.replace(Regex(",\\s*`ai_description`[^,)]*"), "")
-      check(oldSql != createSql) { "Column not found in: $createSql" }
+      val oldSql = listOf("ai_description", "interest_role").fold(createSql) { sql, column ->
+        sql.replace(Regex(",\\s*`$column`[^,)]*"), "").also { check(it != sql) { "$column not found in: $sql" } }
+      }
       val columns = "uuid, name, description, currency_uuid, kind, tags, order_no, hidden, budget, " +
           "group_path, rest_mark, credit_limit, pair_currency, revision_schedule, owner"
       db.execSQL("ALTER TABLE account RENAME TO account_new")

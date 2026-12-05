@@ -12,6 +12,7 @@ import su.nepom.budget.model.AccountCode
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyId
+import su.nepom.budget.model.InterestRole
 import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.RestMark
@@ -46,6 +47,8 @@ data class AccountContentV1(
   val owner: String? = null,
   // free text that helps AI agents, e.g. which bank accounts are merged into this one
   val aiDescription: String = "",
+  // only for BUDGET accounts, see docs/interest.md
+  val interestRole: InterestRole = InterestRole.NONE,
 ) : StorableContent, ActualVersionContent {
   override val objectKind: ObjectKind get() = ObjectKind.ACCOUNT
 

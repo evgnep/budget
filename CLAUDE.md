@@ -199,6 +199,8 @@ folder of JSON files. SQLite is a materialized projection of the events.
   used for imported/seed data.
 - Account budgeting ("остаток на день" for `AccountKind.BUDGET` accounts) is specified in
   `docs/budget.md` - read it before touching that feature.
+- Distribution of interest between budget accounts (`AccountContent.interestRole`, `desktop` `ui/interest`)
+  is specified in `docs/interest.md`.
 
 ## Conventions
 

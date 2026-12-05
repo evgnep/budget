@@ -37,6 +37,7 @@ internal data class AccountRow(
   @ColumnInfo(name = "revision_schedule") val revisionSchedule: String = "{}",
   val owner: String? = null,
   @ColumnInfo(name = "ai_description") val aiDescription: String = "",
+  @ColumnInfo(name = "interest_role") val interestRole: String = "NONE",
 )
 
 @Entity(tableName = "account_rest")

@@ -1,0 +1,1 @@
+ALTER TABLE account ADD COLUMN interest_role TEXT NOT NULL DEFAULT 'NONE';

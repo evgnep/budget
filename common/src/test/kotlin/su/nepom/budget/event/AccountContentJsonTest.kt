@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyId
+import su.nepom.budget.model.InterestRole
 import su.nepom.budget.model.Uuid
 import java.util.UUID
 
@@ -26,6 +27,17 @@ class AccountContentJsonTest {
     val string = Json.encodeToString(account as StorableContent)
     val readAccount = Json.decodeFromString<StorableContent>(string)
     assertThat(readAccount).isEqualTo(account)
+  }
+
+  @Test
+  fun `interest role is kept and old events have no role`() {
+    val source = account.copy(interestRole = InterestRole.SOURCE)
+    val string = Json.encodeToString(source as StorableContent)
+    assertThat(Json.decodeFromString<StorableContent>(string)).isEqualTo(source)
+
+    val old = string.replace(",\"interestRole\":\"SOURCE\"", "")
+    assertThat(old).isNotEqualTo(string)
+    assertThat(Json.decodeFromString<StorableContent>(old)).isEqualTo(account)
   }
 
   @Test

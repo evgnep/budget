@@ -42,6 +42,7 @@ import su.nepom.budget.event.RevisionPeriod
 import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyId
+import su.nepom.budget.model.InterestRole
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.RestMark
 import su.nepom.budget.model.Uuid
@@ -110,6 +111,12 @@ class AccountDetailController @Inject constructor(
 
     @FXML
     private lateinit var restMarkComboBox: ComboBox<RestMark>
+
+    @FXML
+    private lateinit var interestRoleBox: HBox
+
+    @FXML
+    private lateinit var interestRoleComboBox: ComboBox<InterestRole>
 
     @FXML
     private lateinit var tagsEditorBox: VBox
@@ -249,6 +256,11 @@ class AccountDetailController @Inject constructor(
         override fun fromString(string: String?): RestMark? = null
     }
 
+    private val interestRoleConverter = object : StringConverter<InterestRole>() {
+        override fun toString(role: InterestRole?) = role?.label ?: ""
+        override fun fromString(string: String?): InterestRole? = null
+    }
+
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         currencyComboBox.items = visibleCurrencies
         currencyComboBox.converter = currencyConverter
@@ -262,6 +274,7 @@ class AccountDetailController @Inject constructor(
         setupBudgetEditor()
         setupRevisionEditor()
         setupPairCurrencyEditor()
+        setupInterestRoleEditor()
         localSettingsService.bindTableColumns(NAME, allowancesTable)
         localSettingsService.bindTableColumns(NAME, reservesTable)
 
@@ -329,6 +342,12 @@ class AccountDetailController @Inject constructor(
                 restMarkComboBox.valueProperty(),
                 { it?.content?.restMark ?: RestMark.OFF },
                 { restMark = it ?: RestMark.OFF })
+            .field(
+                "interestRole",
+                interestRoleComboBox,
+                interestRoleComboBox.valueProperty(),
+                { it?.content?.interestRole ?: InterestRole.NONE },
+                { interestRole = it ?: InterestRole.NONE })
             .field(
                 "groupPath",
                 groupPathField,
@@ -623,6 +642,24 @@ class AccountDetailController @Inject constructor(
             AccountDao.CurrencyExchangeAccount.Failure.NO_PAIR -> "Нет парного счёта с обратной настройкой"
             AccountDao.CurrencyExchangeAccount.Failure.TOO_MANY_PAIRS -> "Настроено больше одной пары для этих валют"
         }
+    }
+
+    // --- role in the distribution of interest, BUDGET accounts only, see docs/interest.md ---
+
+    private fun setupInterestRoleEditor() {
+        interestRoleComboBox.items = FXCollections.observableArrayList(*InterestRole.entries.toTypedArray())
+        interestRoleComboBox.converter = interestRoleConverter
+        kindComboBox.valueProperty().addListener { _, _, kind ->
+            updateInterestRoleVisibility(kind)
+            if (kind != AccountKind.BUDGET) interestRoleComboBox.value = InterestRole.NONE
+        }
+        updateInterestRoleVisibility(kindComboBox.value)
+    }
+
+    private fun updateInterestRoleVisibility(kind: AccountKind?) {
+        val show = kind == AccountKind.BUDGET
+        interestRoleBox.isVisible = show
+        interestRoleBox.isManaged = show
     }
 
     private fun setupPeriodColumns(

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="5.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.interest.DistributionBlockController">
+   <children>
+      <Label fx:id="titleLabel" style="-fx-font-weight: bold;" />
+      <HBox alignment="CENTER_LEFT" spacing="5.0">
+         <children>
+            <Label text="Распределить" />
+            <TextField fx:id="amountField" prefWidth="120.0" />
+            <Label text="Период с" />
+            <DatePicker fx:id="fromDatePicker" prefWidth="130.0" />
+            <Label text="по" />
+            <DatePicker fx:id="toDatePicker" prefWidth="130.0" />
+         </children>
+      </HBox>
+      <TableView fx:id="table" editable="true">
+         <columns>
+            <TableColumn fx:id="includedColumn" prefWidth="35.0" text="" />
+            <TableColumn fx:id="nameColumn" editable="false" prefWidth="250.0" text="Счёт" />
+            <TableColumn fx:id="averageColumn" editable="false" prefWidth="140.0" style="-fx-alignment: CENTER-RIGHT;" text="Средний остаток" />
+            <TableColumn fx:id="percentColumn" editable="false" prefWidth="70.0" style="-fx-alignment: CENTER-RIGHT;" text="Доля" />
+            <TableColumn fx:id="amountColumn" prefWidth="140.0" style="-fx-alignment: CENTER-RIGHT;" text="Сумма" />
+         </columns>
+      </TableView>
+      <Label fx:id="totalLabel" />
+      <Label fx:id="messageLabel" wrapText="true" />
+      <HBox alignment="CENTER_LEFT" spacing="5.0">
+         <children>
+            <Label text="Описание" />
+            <TextField fx:id="descriptionField" HBox.hgrow="ALWAYS" />
+            <Button fx:id="resetButton" mnemonicParsing="false" text="Сбросить правки" />
+            <Button fx:id="createButton" mnemonicParsing="false" text="Создать проводку" />
+         </children>
+      </HBox>
+   </children>
+</VBox>

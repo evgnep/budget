@@ -11,6 +11,7 @@ import su.nepom.budget.desktop.ui.currency.CurrencyModule
 import su.nepom.budget.desktop.ui.dashboard.DashboardModule
 import su.nepom.budget.desktop.ui.event.EventModule
 import su.nepom.budget.desktop.ui.history.HistoryModule
+import su.nepom.budget.desktop.ui.interest.InterestModule
 import su.nepom.budget.desktop.ui.money.MoneyModule
 import su.nepom.budget.desktop.ui.subaccount.SubaccountsModule
 import su.nepom.budget.desktop.ui.sync.SyncModule
@@ -32,6 +33,7 @@ import su.nepom.budget.desktop.ui.transaction.TransactionModule
         EventModule::class,
         SyncModule::class,
         SubaccountsModule::class,
+        InterestModule::class,
     ]
 )
 interface UiModule
