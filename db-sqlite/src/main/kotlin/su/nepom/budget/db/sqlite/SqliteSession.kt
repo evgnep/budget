@@ -29,6 +29,7 @@ internal class SqliteSession(
     private val lock = ReentrantLock()
     private var sessionThread: Thread? = null
     private var closed: Boolean = false
+    private var explicitTransaction = false
     private val singleThreadDispatcher = lazy {
         Executors.newSingleThreadExecutor { Thread(it).also { t -> t.name = "SqliteDatabase-coro-$name" } }
             .asCoroutineDispatcher()
@@ -54,7 +55,7 @@ internal class SqliteSession(
             logger.info { "Started transaction" }
         }
         val result = block()
-        if (autoCommit && !dontCommit) commit()
+        if (autoCommit && !dontCommit && !explicitTransaction) commit()
         return result
     }
 
@@ -119,6 +120,22 @@ internal class SqliteSession(
         }
         db.finishTransaction(this, false)
         logger.info { "Transaction rollback" }
+    }
+
+    override fun <T> inTransaction(block: () -> T): T {
+        beforeAnyOperation()
+        check(!explicitTransaction && !db.isSessionOwnsWriteTransaction(this)) { "$this already has a transaction" }
+        explicitTransaction = true
+        try {
+            val result = doWriteOp { block() }
+            commit()
+            return result
+        } catch (e: Throwable) {
+            rollback()
+            throw e
+        } finally {
+            explicitTransaction = false
+        }
     }
 
     override suspend fun <T> coroDbOp(block: suspend Session.() -> T): T =

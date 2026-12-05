@@ -7,6 +7,7 @@ import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import su.nepom.budget.desktop.BuildInfo
 import su.nepom.budget.mcp.BudgetMcpServer
+import su.nepom.budget.mcp.ProposalStore
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.security.SecureRandom
@@ -34,12 +35,18 @@ class McpService @Inject constructor(
 ) {
     private var server: BudgetMcpServer? = null
 
+    // lives longer than the server: changes stay when the server is restarted
+    val proposals = ProposalStore()
+
     private val statusBacked = ReadOnlyObjectWrapper<McpStatus>(McpStatus.Disabled)
 
     val status: ReadOnlyObjectProperty<McpStatus> = statusBacked.readOnlyProperty
 
     init {
-        dbService.sessionProperty.addListener { _, _, _ -> restart() }
+        dbService.sessionProperty.addListener { _, _, _ ->
+            proposals.clear()
+            restart()
+        }
         restart()
     }
 
@@ -85,7 +92,7 @@ class McpService @Inject constructor(
         }
         val settings = settings()
         try {
-            val started = BudgetMcpServer.start(db, settings.port, settings.token, BuildInfo.version)
+            val started = BudgetMcpServer.start(db, settings.port, settings.token, BuildInfo.version, proposals)
             server = started
             statusBacked.set(McpStatus.Running(started.url))
         } catch (e: Exception) {

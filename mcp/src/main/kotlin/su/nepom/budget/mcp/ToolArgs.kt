@@ -23,11 +23,28 @@ internal class ToolArgs(private val values: JsonObject) {
 
     private fun value(name: String): JsonElement? = values[name]?.takeIf { it !is JsonNull }
 
+    fun has(name: String): Boolean = value(name) != null
+
     fun string(name: String): String? = value(name)?.let { asString(name, it) }
+
+    fun required(name: String): String = string(name) ?: throw ToolError("Нужен параметр $name")
 
     fun strings(name: String): List<String> = value(name)?.let { element ->
         if (element !is JsonArray) throw ToolError("Параметр $name должен быть списком строк")
         element.map { asString(name, it) }
+    }.orEmpty()
+
+    fun ints(name: String): List<Int> = value(name)?.let { element ->
+        if (element !is JsonArray) throw ToolError("Параметр $name должен быть списком целых чисел")
+        element.map { asInt(name, it) }
+    }.orEmpty()
+
+    fun requiredObject(name: String): JsonObject =
+        value(name) as? JsonObject ?: throw ToolError("Нужен параметр $name - объект")
+
+    fun objects(name: String): List<JsonObject> = value(name)?.let { element ->
+        (element as? JsonArray)?.map { it as? JsonObject ?: throw ToolError("В списке $name нужны объекты") }
+            ?: throw ToolError("Параметр $name должен быть списком объектов")
     }.orEmpty()
 
     fun boolean(name: String): Boolean? = value(name)?.let {
@@ -35,10 +52,11 @@ internal class ToolArgs(private val values: JsonObject) {
             ?: throw ToolError("Параметр $name должен быть true или false")
     }
 
-    fun int(name: String): Int? = value(name)?.let {
-        (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.intOrNull
+    fun int(name: String): Int? = value(name)?.let { asInt(name, it) }
+
+    private fun asInt(name: String, element: JsonElement): Int =
+        (element as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
             ?: throw ToolError("Параметр $name должен быть целым числом")
-    }
 
     private fun asString(name: String, element: JsonElement): String =
         (element as? JsonPrimitive)?.takeIf { it.isString }?.content

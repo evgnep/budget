@@ -102,8 +102,13 @@ class BudgetMcpServerTest {
 
     @Test
     fun `lists tools and gives server instructions`() = withClient { client ->
-        assertThat(client.listTools().tools.map { it.name })
-            .containsExactlyInAnyOrder("get_guide", "list_accounts", "get_balances", "list_transactions")
+        val tools = client.listTools().tools
+        assertThat(tools.map { it.name }).containsExactlyInAnyOrder(
+            "get_guide", "list_accounts", "get_balances", "list_transactions",
+            "propose_changes", "update_change", "withdraw_changes", "list_changes",
+        )
+        assertThat(tools.filter { it.annotations?.readOnlyHint == false }.map { it.name })
+            .containsExactlyInAnyOrder("propose_changes", "update_change", "withdraw_changes")
         assertThat(client.serverInstructions).contains("get_guide")
     }
 

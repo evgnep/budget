@@ -9,6 +9,7 @@ import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.scene.layout.BorderPane
 import javafx.stage.Stage
+import javafx.stage.WindowEvent
 import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.history.HistoryController
 import su.nepom.budget.desktop.ui.subaccount.SubaccountsController
@@ -35,6 +36,23 @@ class WindowManager @Inject constructor(
     private class OpenWindow(val stage: Stage, val titleBase: String)
 
     private val openWindows = mutableListOf<OpenWindow>()
+
+    private var changesStage: Stage? = null
+
+    // the window with changes from AI is the only one which can't be opened twice
+    fun openChanges() {
+        changesStage?.let {
+            it.isIconified = false
+            it.toFront()
+            return
+        }
+        val stage = open("Изменения от AI", "changes") { stage, collect ->
+            stage.setIcon("app")
+            fxmlService.load<Parent>("ai/changes.fxml", stage, null, collect)
+        }
+        stage.addEventHandler(WindowEvent.WINDOW_HIDDEN) { changesStage = null }
+        changesStage = stage
+    }
 
     fun openTransactions(initialFilter: TransactionController.InitialFilter? = null) {
         val filter = initialFilter ?: run {
@@ -127,7 +145,7 @@ class WindowManager @Inject constructor(
         titleBase: String,
         stateKey: String?,
         buildRoot: (Stage, (Controller) -> Unit) -> Parent,
-    ) {
+    ): Stage {
         val disposables = mutableListOf<Disposable>()
         val stage = Stage()
         stage.title = nextTitle(titleBase)
@@ -140,6 +158,7 @@ class WindowManager @Inject constructor(
             disposables.forEach(Disposable::dispose)
         }
         stage.show()
+        return stage
     }
 
     private fun nextTitle(titleBase: String): String {

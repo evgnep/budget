@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox spacing="6.0" prefWidth="1100.0" prefHeight="760.0" xmlns="http://javafx.com/javafx/17.0.12"
+      xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.ai.ChangesController">
+    <padding>
+        <Insets top="6.0" right="6.0" bottom="6.0" left="6.0"/>
+    </padding>
+
+    <SplitPane fx:id="verticalSplitter" orientation="VERTICAL" dividerPositions="0.78" VBox.vgrow="ALWAYS">
+        <SplitPane fx:id="changesSplitter" dividerPositions="0.55">
+            <VBox spacing="5.0">
+                <padding>
+                    <Insets top="5.0" right="5.0" bottom="5.0" left="5.0"/>
+                </padding>
+                <TableView fx:id="changesTable" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="noColumn" editable="false" prefWidth="45.0" text="№"/>
+                        <TableColumn fx:id="typeColumn" editable="false" prefWidth="100.0" text="Тип"/>
+                        <TableColumn fx:id="dateColumn" editable="false" prefWidth="105.0" text="Дата"/>
+                        <TableColumn fx:id="accountsColumn" editable="false" prefWidth="170.0" text="Счета"/>
+                        <TableColumn fx:id="amountColumn" editable="false" prefWidth="130.0" text="Сумма"/>
+                        <TableColumn fx:id="commentColumn" editable="false" prefWidth="200.0" text="Комментарий агента"/>
+                    </columns>
+                    <placeholder>
+                        <Label text="Нет изменений"/>
+                    </placeholder>
+                </TableView>
+                <Button fx:id="removeButton" mnemonicParsing="false" text="Убрать"/>
+            </VBox>
+            <StackPane>
+                <Label fx:id="placeholderLabel" text="Выберите изменение"/>
+                <VBox fx:id="detailBox" spacing="5.0">
+                    <padding>
+                        <Insets top="5.0" right="5.0" bottom="5.0" left="5.0"/>
+                    </padding>
+                    <Label fx:id="commentLabel" wrapText="true" minHeight="-Infinity"/>
+                    <Label fx:id="staleLabel" wrapText="true" minHeight="-Infinity" style="-fx-text-fill: #c23b32;"/>
+                    <Label fx:id="differenceLabel" wrapText="true" minHeight="-Infinity"
+                           style="-fx-font-weight: bold;"/>
+                    <HBox fx:id="versionBox">
+                        <ToggleButton fx:id="afterButton" mnemonicParsing="false" styleClass="left-pill" text="Стало"/>
+                        <ToggleButton fx:id="beforeButton" mnemonicParsing="false" styleClass="right-pill" text="Было"/>
+                    </HBox>
+                    <fx:include fx:id="transactionDetail" source="../transaction/transactionDetail.fxml"
+                                VBox.vgrow="ALWAYS"/>
+                </VBox>
+            </StackPane>
+        </SplitPane>
+        <VBox spacing="5.0">
+            <padding>
+                <Insets top="5.0" right="5.0" bottom="5.0" left="5.0"/>
+            </padding>
+            <Label text="Влияние на остатки"/>
+            <TableView fx:id="effectsTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="effectAccountColumn" editable="false" prefWidth="300.0" text="Счет"/>
+                    <TableColumn fx:id="effectNowColumn" editable="false" prefWidth="180.0" text="Сейчас"/>
+                    <TableColumn fx:id="effectAfterColumn" editable="false" prefWidth="180.0" text="После принятия"/>
+                </columns>
+                <placeholder>
+                    <Label text="Остатки не меняются"/>
+                </placeholder>
+            </TableView>
+        </VBox>
+    </SplitPane>
+
+    <HBox spacing="10.0" alignment="CENTER_LEFT">
+        <Label fx:id="statusLabel" wrapText="true" minHeight="-Infinity" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+        <Button fx:id="lockButton" mnemonicParsing="false" minWidth="-Infinity" text="Зафиксировать список"/>
+        <Button fx:id="unlockButton" mnemonicParsing="false" minWidth="-Infinity" text="Разблокировать"/>
+        <Button fx:id="acceptButton" mnemonicParsing="false" minWidth="-Infinity" text="Принять всё"/>
+        <Button fx:id="rejectButton" mnemonicParsing="false" minWidth="-Infinity" text="Отклонить всё"/>
+    </HBox>
+</VBox>

@@ -1,6 +1,7 @@
 package su.nepom.budget.mcp
 
 import kotlinx.datetime.Instant
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -87,35 +88,41 @@ internal val listTransactionsTool = BudgetTool(
         put("offset", offset)
         putJsonArray("transactions") {
             transactions.forEach { transaction ->
-                addJsonObject {
-                    put("id", transaction.id.id)
-                    put("date", transaction.date.toLocalDate().toString())
-                    put("type", OperationType.calculate(transaction.items, catalog.accountHolders).name)
-                    put("description", transaction.description)
-                    put("flag", transaction.flag)
-                    put("deleted", transaction.deleted)
-                    putJsonArray("items") {
-                        transaction.items.forEach { item ->
-                            val account = catalog.account(item.account.uuid)
-                            val digits = catalog.digitsOf(account)
-                            addJsonObject {
-                                put("accountId", account.id.uuid.id)
-                                put("account", account.name)
-                                put("kind", account.kind.name)
-                                put("currency", catalog.currencyOf(account).officialCode)
-                                put("amount", formatAmount(item.money, digits))
-                                put("description", item.description)
-                                put("flag", item.flag)
-                                put("reservedUntil", item.reservedUntil?.toString())
-                                balances[transaction.id to item.account.uuid]
-                                    ?.let { put("balanceAfter", formatAmount(it, digits)) }
-                            }
-                        }
-                    }
-                }
+                addJsonObject { putTransaction(transaction, catalog, balances) }
             }
         }
     }.toString()
+}
+
+internal fun JsonObjectBuilder.putTransaction(
+    transaction: TransactionContent,
+    catalog: Catalog,
+    balances: Map<Pair<Uuid, Uuid>, RawMoney> = emptyMap(),
+) {
+    put("id", transaction.id.id)
+    put("date", transaction.date.toLocalDate().toString())
+    put("type", OperationType.calculate(transaction.items, catalog.accountHolders).name)
+    put("description", transaction.description)
+    put("flag", transaction.flag)
+    put("deleted", transaction.deleted)
+    putJsonArray("items") {
+        transaction.items.forEach { item ->
+            val account = catalog.account(item.account.uuid)
+            val digits = catalog.digitsOf(account)
+            addJsonObject {
+                put("accountId", account.id.uuid.id)
+                put("account", account.name)
+                put("kind", account.kind.name)
+                put("currency", catalog.currencyOf(account).officialCode)
+                put("amount", formatAmount(item.money, digits))
+                put("description", item.description)
+                put("flag", item.flag)
+                put("reservedUntil", item.reservedUntil?.toString())
+                balances[transaction.id to item.account.uuid]
+                    ?.let { put("balanceAfter", formatAmount(it, digits)) }
+            }
+        }
+    }
 }
 
 /**

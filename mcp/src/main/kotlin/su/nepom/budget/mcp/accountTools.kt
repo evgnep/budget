@@ -70,13 +70,17 @@ private fun Session.revisionOf(account: AccountContent): JsonElement {
     }
 }
 
-internal val getBalancesTool = BudgetTool(
+internal fun getBalancesTool(proposals: ProposalStore) = BudgetTool(
     name = "get_balances",
     description = "Остатки счетов на конец заданных дней. Операции более поздних дней в остаток не входят. " +
             "Прежде прочитай get_guide.",
     params = listOf(
         stringsParam("accountIds", "id счетов из list_accounts; по умолчанию все не скрытые"),
         stringsParam("dates", "Даты ГГГГ-ММ-ДД; по умолчанию сегодня"),
+        booleanParam(
+            "includePending",
+            "Остатки такие, какими они станут, если пользователь примет предложенные изменения; по умолчанию false"
+        ),
     ),
 ) { args ->
     val catalog = Catalog(this)
@@ -85,11 +89,23 @@ internal val getBalancesTool = BudgetTool(
         .ifEmpty { listOf(SecondsClock.now().toLocalDate()) }
         .distinct()
     val ids: Set<AccountId> = accounts.mapTo(mutableSetOf()) { it.id }
+    val includePending = args.boolean("includePending") ?: false
+    val pending = if (includePending) proposals.state.value.changes else emptyList()
+    val stale = staleReasons(pending)
+    val applied = pending.filterNot { it.no in stale }
     val rests: Map<LocalDate, Map<AccountId, RawMoney>> = dates.associateWith { date ->
+        val end = date.toEndOfDayInstant()
         // empty set means "all accounts" for the dao
-        if (ids.isEmpty()) emptyMap() else transactionDao.accountRest(ids, date.toEndOfDayInstant())
+        val saved = if (ids.isEmpty()) emptyMap() else transactionDao.accountRest(ids, end)
+        val deltas = balanceDeltas(applied, end)
+        ids.associateWith { RawMoney((saved[it]?.value ?: 0) + (deltas[it] ?: 0)) }
     }
     buildJsonObject {
+        if (includePending) {
+            putJsonArray("includedChanges") { applied.forEach { add(it.no) } }
+            // these changes can't be accepted, so they are not counted
+            putJsonArray("staleChanges") { stale.keys.forEach { add(it) } }
+        }
         putJsonArray("accounts") {
             accounts.forEach { account ->
                 addJsonObject {

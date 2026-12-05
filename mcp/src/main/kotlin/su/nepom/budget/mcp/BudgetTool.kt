@@ -16,6 +16,8 @@ internal class BudgetTool(
     val name: String,
     val description: String,
     val params: List<Param>,
+    // false for tools which change the list of proposed changes
+    val readOnly: Boolean = true,
     val run: Session.(ToolArgs) -> String,
 ) {
     class Param(
@@ -51,7 +53,28 @@ internal fun booleanParam(name: String, description: String) = BudgetTool.Param(
     put("description", description)
 }
 
-internal fun intParam(name: String, description: String) = BudgetTool.Param(name) {
-    put("type", "integer")
-    put("description", description)
-}
+internal fun intParam(name: String, description: String, required: Boolean = false) =
+    BudgetTool.Param(name, required) {
+        put("type", "integer")
+        put("description", description)
+    }
+
+internal fun intsParam(name: String, description: String, required: Boolean = false) =
+    BudgetTool.Param(name, required) {
+        put("type", "array")
+        putJsonObject("items") { put("type", "integer") }
+        put("description", description)
+    }
+
+internal fun objectParam(name: String, description: String, schema: JsonObjectBuilder.() -> Unit) =
+    BudgetTool.Param(name, required = true) {
+        schema()
+        put("description", description)
+    }
+
+internal fun objectsParam(name: String, description: String, itemSchema: JsonObjectBuilder.() -> Unit) =
+    BudgetTool.Param(name, required = true) {
+        put("type", "array")
+        putJsonObject("items", itemSchema)
+        put("description", description)
+    }

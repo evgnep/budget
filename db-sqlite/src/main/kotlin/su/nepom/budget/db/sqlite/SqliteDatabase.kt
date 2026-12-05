@@ -119,12 +119,13 @@ internal class SqliteDatabase(pathToDb: Path): FlywayShouldRunFirst(pathToDb), D
         if (!isSessionOwnsWriteTransaction(session)) {
             throw IllegalStateException("Session does not own active transaction")
         }
-        catalogCaches.values.forEach { if (commit) it.onTransactionCommit() else it.onTransactionRollback() }
-        if (commit) simpleObjectCache.onTransactionCommit() else simpleObjectCache.onTransactionRollback()
+        // the db goes first: if the commit fails, caches must not get the new data
         database.transactionManager.currentTransaction?.run {
             if (commit) commit() else rollback()
             if (!commit || closeTransaction) close()
         }
+        catalogCaches.values.forEach { if (commit) it.onTransactionCommit() else it.onTransactionRollback() }
+        if (commit) simpleObjectCache.onTransactionCommit() else simpleObjectCache.onTransactionRollback()
         if (commit) eventProcessor.onTransactionFinished()
         if (commit) eventsNotifier.onTransactionCommit() else eventsNotifier.onTransactionRollback()
         if (!commit || closeTransaction) sessionWithWriteTransaction = null

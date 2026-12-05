@@ -25,6 +25,10 @@ import javafx.scene.layout.FlowPane
 import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import su.nepom.budget.Global
 import su.nepom.budget.desktop.model.DashboardObservable
 import su.nepom.budget.desktop.ui.dashboard.WidgetController
@@ -48,6 +52,8 @@ class BudgetApplication : Application() {
     private val dashboardCardDisposables = mutableListOf<Disposable>()
     private var activeDashboardId: Uuid? = null
 
+    private val uiScope = CoroutineScope(Dispatchers.Default)
+
     override fun start(stage: Stage) {
         logger.info { "Starting budget desktop application" }
 
@@ -69,6 +75,7 @@ class BudgetApplication : Application() {
     }
 
     override fun stop() {
+        uiScope.cancel()
         budgetComponent.mcpService().onStop()
         budgetComponent.eventStoreService().onStop()
         budgetComponent.currenciesExchangeRatesAppService().onStop()
@@ -85,6 +92,20 @@ class BudgetApplication : Application() {
         }
         eventStoreService.hasEventsToSync.addListener { _, _, _ -> Platform.runLater(::refreshSyncBold) }
         refreshSyncBold()
+
+        val aiButton = Button("AI").apply {
+            maxWidth = Double.MAX_VALUE
+            setOnAction { budgetComponent.windowManager().openChanges() }
+        }
+
+        val proposals = budgetComponent.mcpService().proposals
+        uiScope.launch {
+            proposals.state.collect { state ->
+                Platform.runLater {
+                    aiButton.style = if (state.changes.isNotEmpty()) "-fx-font-weight: bold;" else ""
+                }
+            }
+        }
 
         val transactionsButton = Button("Операции").apply {
             maxWidth = Double.MAX_VALUE
@@ -109,7 +130,7 @@ class BudgetApplication : Application() {
         toolBar = ToolBar(
             Separator(),
             transactionsButton, balancesButton, moneyButton, eventsButton, Separator(),
-            syncButton, Separator()
+            syncButton, aiButton, Separator()
         ).apply {
             orientation = Orientation.VERTICAL
         }
@@ -197,7 +218,10 @@ class BudgetApplication : Application() {
         val openBalancesItem = menuItem("Остатки и обороты") { budgetComponent.windowManager().openBalances() }
         val openMoneyItem = menuItem("Деньги") { budgetComponent.windowManager().openMoney() }
         val openEventsItem = menuItem("События") { budgetComponent.windowManager().openEvents() }
-        val windowsMenu = Menu("Окна", null, openTransactionsItem, openBalancesItem, openMoneyItem, openEventsItem)
+        val openChangesItem = menuItem("Изменения от AI") { budgetComponent.windowManager().openChanges() }
+        val windowsMenu = Menu(
+            "Окна", null, openTransactionsItem, openBalancesItem, openMoneyItem, openEventsItem, openChangesItem
+        )
 
         val aboutItem = menuItem("О программе") { budgetComponent.aboutDialog().show() }
         val helpMenu = Menu("Справка", null, aboutItem)

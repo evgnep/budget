@@ -17,4 +17,9 @@ interface AiModule {
     @IntoMap
     @ClassKey(McpController::class)
     fun mcpController(v: McpController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(ChangesController::class)
+    fun changesController(v: ChangesController): Controller
 }

@@ -35,6 +35,7 @@ internal class AndroidSession(
   private val lock = ReentrantLock()
   private var sessionThread: Thread? = null
   private var closed = false
+  private var explicitTransaction = false
 
   val room: BudgetRoomDb get() = db.room
 
@@ -77,7 +78,7 @@ internal class AndroidSession(
     beforeAnyOperation()
     db.checkAndStartTransaction(this)
     val result = block()
-    if (autoCommit && !dontCommit) commit()
+    if (autoCommit && !dontCommit && !explicitTransaction) commit()
     return result
   }
 
@@ -124,6 +125,22 @@ internal class AndroidSession(
       return
     }
     db.finishTransaction(this, commit = false)
+  }
+
+  override fun <T> inTransaction(block: () -> T): T {
+    beforeAnyOperation()
+    check(!explicitTransaction && !db.isSessionOwnsWriteTransaction(this)) { "$this already has a transaction" }
+    explicitTransaction = true
+    try {
+      val result = doWriteOp { block() }
+      commit()
+      return result
+    } catch (e: Throwable) {
+      rollback()
+      throw e
+    } finally {
+      explicitTransaction = false
+    }
   }
 
   override suspend fun <T> coroDbOp(block: suspend Session.() -> T): T =

@@ -29,6 +29,12 @@ interface Session: AutoCloseable {
 
     fun rollback()
 
+    /**
+     * Runs [block] as one transaction, also in a session with autoCommit: there is one commit at the end,
+     * or a rollback if [block] throws. The session must not have a not committed transaction.
+     */
+    fun <T> inTransaction(block: () -> T): T
+
     @Suppress("UNCHECKED_CAST")
     fun dao(kind: ObjectKind): CrudDao<ActualVersionContent> = when {
         kind == ObjectKind.CURRENCY -> currencyDao as CrudDao<ActualVersionContent>

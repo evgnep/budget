@@ -30,11 +30,13 @@ private val logger = KotlinLogging.logger {}
 private const val SERVER_NAME = "budget"
 
 /**
- * MCP server (Streamable HTTP) which reads the budget. It listens to the local host only.
+ * MCP server (Streamable HTTP) which reads the budget and collects proposed changes. It listens to the
+ * local host only.
  */
 class BudgetMcpServer private constructor(
     private val dbSession: Session,
     private val version: String,
+    proposals: ProposalStore,
 ) : AutoCloseable {
     private lateinit var engine: EmbeddedServer<*, *>
 
@@ -43,7 +45,8 @@ class BudgetMcpServer private constructor(
 
     val url: String get() = url(port)
 
-    private val tools = listOf(getGuideTool, listAccountsTool, getBalancesTool, listTransactionsTool)
+    private val tools = listOf(getGuideTool, listAccountsTool, getBalancesTool(proposals), listTransactionsTool) +
+            changeTools(proposals)
 
     private fun listen(requestedPort: Int, token: String) {
         engine = embeddedServer(CIO, host = HOST, port = requestedPort) {
@@ -87,7 +90,11 @@ class BudgetMcpServer private constructor(
             name = tool.name,
             description = tool.description,
             inputSchema = tool.inputSchema,
-            toolAnnotations = ToolAnnotations(readOnlyHint = true, openWorldHint = false),
+            toolAnnotations = ToolAnnotations(
+                readOnlyHint = tool.readOnly,
+                destructiveHint = if (tool.readOnly) null else false,
+                openWorldHint = false,
+            ),
         ) { request ->
             val client = sessions.values.firstOrNull { it.sessionId == sessionId }?.clientName()
             logged("[$sessionId] $client, tool ${tool.name}", request.arguments) {
@@ -135,11 +142,18 @@ class BudgetMcpServer private constructor(
 
         /**
          * @param port 0 means any free port
+         * @param proposals gets changes which agents propose; it can live longer than the server
          * @throws Exception if the server can't listen to the port
          */
-        fun start(db: Db, port: Int, token: String, version: String): BudgetMcpServer {
+        fun start(
+            db: Db,
+            port: Int,
+            token: String,
+            version: String,
+            proposals: ProposalStore = ProposalStore(),
+        ): BudgetMcpServer {
             require(token.isNotBlank()) { "Token must not be empty" }
-            val server = BudgetMcpServer(db.createSession("MCP", createEvents = false), version)
+            val server = BudgetMcpServer(db.createSession("MCP", createEvents = false), version, proposals)
             try {
                 server.listen(port, token)
             } catch (e: Throwable) {

@@ -21,7 +21,7 @@ class AccountRevisionService {
             // Events from other places come from sync, in another thread. Their own place already
             // wrote the revision state events, and the session can be used only in its thread.
             val local = events.filter { it.coords.source == Global.currentPlace }
-            onTransactionEvents(session, local.mapNotNull { it.content as? TransactionContent })
+            invalidateRevisions(session, local.mapNotNull { it.content as? TransactionContent })
         }
     }
 
@@ -29,18 +29,22 @@ class AccountRevisionService {
         subscription?.unsubscribe()
         subscription = null
     }
+}
 
-    private fun onTransactionEvents(session: Session, transactions: List<TransactionContent>) {
-        if (transactions.isEmpty()) return
-        val affectedAccounts = transactions.flatMapTo(mutableSetOf<AccountId>()) { tx -> tx.items.map { it.account } }
-        val dao = session.simpleObjectDao<AccountRevisionStateContent>(ObjectKind.ACCOUNT_REVISION_STATE)
-        for (accountId in affectedAccounts) {
-            val state = currentRevisionState(dao, accountId) ?: continue
-            val checkedAt = state.checkedAt ?: continue
-            val invalidated = transactions.any { tx ->
-                tx.date < checkedAt && tx.items.any { it.account == accountId }
-            }
-            if (invalidated) applyRevisionState(dao, accountId, checkedAt = null)
+/**
+ * Invalidates revision checks of accounts which have one of [transactions] dated earlier than the check.
+ * For a changed transaction both versions should be given.
+ */
+fun invalidateRevisions(session: Session, transactions: Collection<TransactionContent>) {
+    if (transactions.isEmpty()) return
+    val affectedAccounts = transactions.flatMapTo(mutableSetOf<AccountId>()) { tx -> tx.items.map { it.account } }
+    val dao = session.simpleObjectDao<AccountRevisionStateContent>(ObjectKind.ACCOUNT_REVISION_STATE)
+    for (accountId in affectedAccounts) {
+        val state = currentRevisionState(dao, accountId) ?: continue
+        val checkedAt = state.checkedAt ?: continue
+        val invalidated = transactions.any { tx ->
+            tx.date < checkedAt && tx.items.any { it.account == accountId }
         }
+        if (invalidated) applyRevisionState(dao, accountId, checkedAt = null)
     }
 }
