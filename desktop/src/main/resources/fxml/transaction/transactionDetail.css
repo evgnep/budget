@@ -1,31 +1,9 @@
-/* ControlsFX's own customtextfield.css (used by SearchableComboBox's internal search field)
-   reads Modena-only variables (-fx-text-inner-color, -fx-control-inner-background,
-   -fx-text-box-border, -fx-focus-color, -fx-faint-focus-color, -fx-accent) that AtlantaFX
-   (PrimerLight) never defines, so JavaFX's CSS engine got an unresolved lookup / a raw string
-   where it expected a Color and logged warnings on every style pass - including the
-   ":focused"/"-fx-highlight-fill" rule, which is a likely reason the focus ring only caught up
-   after a key press instead of appearing as soon as the field got focus. Variable lookups walk up
-   the scene graph, so defining them here on the panel's own root re-points them at real AtlantaFX
-   tokens for every descendant, including the combo's internal text field. */
-.transaction-detail-root {
-    -fx-text-inner-color: -color-fg-default;
-    -fx-control-inner-background: -color-bg-default;
-    -fx-text-box-border: -color-border-default;
-    -fx-focus-color: -color-accent-emphasis;
-    -fx-faint-focus-color: -color-accent-muted;
-    -fx-accent: -color-accent-emphasis;
-}
-
 /* account combo, disabled (either the "history" read-only view, or the "allow editing" toggle
    which disables the whole itemsEditorBox and is inherited from there): JavaFX's default disabled
    styling dims the control via -fx-opacity, which - compounded through SearchableComboBox's
    internal delegate combo box (also independently :disabled) - washes the text out to
    near-invisibility. A child's own opacity cannot undo a parent's compositing dimming, so override
    -fx-opacity at both control levels, and force a readable text color. */
-/* -fx-control-inner-background is a Modena-only variable - AtlantaFX (PrimerLight) leaves it
-   unresolved, which made derive() hand JavaFX's CSS engine a raw string instead of a Color and
-   throw a ClassCastException on every style pass. -color-bg-subtle is AtlantaFX's own token and
-   always resolves to a real Color. */
 .searchable-combo-box:disabled,
 .searchable-combo-box:disabled .combo-box-base {
     -fx-opacity: 1;

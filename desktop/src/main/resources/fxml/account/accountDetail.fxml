@@ -71,6 +71,7 @@
                   <ComboBox fx:id="interestRoleComboBox" />
                </children>
             </HBox>
+            <CheckBox fx:id="coverOverspendCheckbox" mnemonicParsing="false" text="Покрывать перерасход при распределении" />
          </children>
       </HBox>
       <Label text="Владелец" GridPane.rowIndex="8" />

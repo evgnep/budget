@@ -25,6 +25,7 @@ import javafx.scene.layout.FlowPane
 import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
+import javafx.stage.Window
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -54,11 +55,24 @@ class BudgetApplication : Application() {
 
     private val uiScope = CoroutineScope(Dispatchers.Default)
 
+    // adds the stylesheet to every window which is shown later: main, detached ones, dialogs and popups
+    private fun addToAllWindows(resource: String) {
+        val url = requireNotNull(javaClass.getResource(resource)) { "No resource $resource" }.toExternalForm()
+        Window.getWindows().addListener(ListChangeListener { change ->
+            while (change.next()) {
+                change.addedSubList.forEach { window ->
+                    window.scene?.stylesheets?.let { if (url !in it) it.add(url) }
+                }
+            }
+        })
+    }
+
     override fun start(stage: Stage) {
         logger.info { "Starting budget desktop application" }
 
         mainStage = stage
         Application.setUserAgentStylesheet(PrimerLight().userAgentStylesheet)
+        addToAllWindows("/css/controlsfx-colors.css")
         createAndLoadComponents(stage)
 
         stage.title = "Budget!"
@@ -222,9 +236,12 @@ class BudgetApplication : Application() {
         val openInterestItem = menuItem("Распределение процентов") {
             budgetComponent.windowManager().openInterestDistribution()
         }
+        val openDistributionItem = menuItem("Распределение бюджета") {
+            budgetComponent.windowManager().openDistribution()
+        }
         val windowsMenu = Menu(
-            "Окна", null, openTransactionsItem, openBalancesItem, openMoneyItem, openInterestItem, openEventsItem,
-            openChangesItem
+            "Окна", null, openTransactionsItem, openBalancesItem, openMoneyItem, openInterestItem,
+            openDistributionItem, openEventsItem, openChangesItem
         )
 
         val aboutItem = menuItem("О программе") { budgetComponent.aboutDialog().show() }

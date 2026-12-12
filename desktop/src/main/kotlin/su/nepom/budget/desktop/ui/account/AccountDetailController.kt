@@ -113,6 +113,9 @@ class AccountDetailController @Inject constructor(
     private lateinit var restMarkComboBox: ComboBox<RestMark>
 
     @FXML
+    private lateinit var coverOverspendCheckbox: CheckBox
+
+    @FXML
     private lateinit var interestRoleBox: HBox
 
     @FXML
@@ -348,6 +351,12 @@ class AccountDetailController @Inject constructor(
                 interestRoleComboBox.valueProperty(),
                 { it?.content?.interestRole ?: InterestRole.NONE },
                 { interestRole = it ?: InterestRole.NONE })
+            .field(
+                "coverOverspend",
+                coverOverspendCheckbox,
+                coverOverspendCheckbox.selectedProperty(),
+                { it?.content?.coverOverspend ?: false },
+                { coverOverspend = it })
             .field(
                 "groupPath",
                 groupPathField,
@@ -651,7 +660,10 @@ class AccountDetailController @Inject constructor(
         interestRoleComboBox.converter = interestRoleConverter
         kindComboBox.valueProperty().addListener { _, _, kind ->
             updateInterestRoleVisibility(kind)
-            if (kind != AccountKind.BUDGET) interestRoleComboBox.value = InterestRole.NONE
+            if (kind != AccountKind.BUDGET) {
+                interestRoleComboBox.value = InterestRole.NONE
+                coverOverspendCheckbox.isSelected = false
+            }
         }
         updateInterestRoleVisibility(kindComboBox.value)
     }
@@ -660,6 +672,8 @@ class AccountDetailController @Inject constructor(
         val show = kind == AccountKind.BUDGET
         interestRoleBox.isVisible = show
         interestRoleBox.isManaged = show
+        coverOverspendCheckbox.isVisible = show
+        coverOverspendCheckbox.isManaged = show
     }
 
     private fun setupPeriodColumns(

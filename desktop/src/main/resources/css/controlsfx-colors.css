@@ -1,0 +1,11 @@
+/* ControlsFX styles (for example the search field of SearchableComboBox) use colors of the
+   standard JavaFX theme. AtlantaFX does not define them, so JavaFX logs ClassCastException
+   warnings. Here they point to AtlantaFX colors. */
+.root {
+    -fx-text-inner-color: -color-fg-default;
+    -fx-control-inner-background: -color-bg-default;
+    -fx-text-box-border: -color-border-default;
+    -fx-focus-color: -color-accent-emphasis;
+    -fx-faint-focus-color: -color-accent-muted;
+    -fx-accent: -color-accent-emphasis;
+}

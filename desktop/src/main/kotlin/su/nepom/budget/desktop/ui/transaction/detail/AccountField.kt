@@ -11,6 +11,7 @@ import org.controlsfx.control.SearchableComboBox
 import su.nepom.budget.desktop.model.AccountObservable
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
+import su.nepom.budget.desktop.util.fx.SearchableChoice
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyId
@@ -30,21 +31,11 @@ class AccountField(
   private val accountPicker: AccountPicker,
   private val stage: () -> Stage,
 ) {
-  val account = SimpleObjectProperty<AccountObservable?>(this, "account", null)
+  private val choice = SearchableChoice(combo)
+  val account: SimpleObjectProperty<AccountObservable?> = choice.value
   val pickButton: Button get() = button
   val removeButton: Button get() = clearButton
   val comboBox: ComboBox<AccountObservable> get() = combo
-
-  // guards against the combo's value-sync listener feeding back into account
-  private var applyingAccount = false
-
-  // after Enter/Tab the skin clears its internal search field, which rebuilds its internal
-  // filtered items list, resets its own selection and, via the bidirectional value binding,
-  // bounces our value back to null right after a real pick - and restoring it immediately,
-  // in the same listener call, retriggers the very same cascade synchronously (confirmed via
-  // logging: an endless null/restore ping-pong within one call stack). Coalesce reactions to
-  // a single deferred check on the next pulse instead, once the cascade has settled.
-  private var settlePending = false
 
   init {
     // keep Tab within the meaningful sequence of fields (date/accounts/amount/description/flag) -
@@ -67,37 +58,6 @@ class AccountField(
     // there corrupted an in-progress iteration over it (IndexOutOfBoundsException).
     combo.showingProperty().addListener { _, _, showing ->
       if (showing) Platform.runLater { combo.items.setAll(matchingAccounts()) }
-    }
-    combo.valueProperty().addListener { _, _, v ->
-      if (applyingAccount) return@addListener
-      if (v != null) {
-        account.set(v)
-        return@addListener
-      }
-      if (account.get() == null || settlePending) return@addListener
-      settlePending = true
-      Platform.runLater {
-        settlePending = false
-        val settled = combo.value
-        if (settled != null) {
-          if (settled !== account.get()) account.set(settled)
-        } else if (account.get() != null) {
-          applyingAccount = true
-          combo.value = account.get()
-          applyingAccount = false
-        }
-      }
-    }
-
-    account.addListener { _, _, v ->
-      // don't touch combo.items here - mutating it while a selection is still being
-      // committed (e.g. right after Enter/click, from the combo's own value listener
-      // above) made the library's internal filtered list lose the selection and bounce
-      // the value back to null. The item list only needs refreshing before the user
-      // opens the dropdown, which the focus listener above already covers.
-      applyingAccount = true
-      combo.value = v
-      applyingAccount = false
     }
     clearButton.disableProperty().bind(account.isNull)
     clearButton.setOnAction { account.set(null) }

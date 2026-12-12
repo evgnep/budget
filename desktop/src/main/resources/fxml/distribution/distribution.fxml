@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="780.0" prefWidth="1200.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.distribution.DistributionController">
+   <center>
+      <SplitPane fx:id="splitPane" dividerPositions="0.2">
+         <items>
+            <VBox spacing="5.0">
+               <children>
+                  <ListView fx:id="documentsList" VBox.vgrow="ALWAYS" />
+                  <FlowPane hgap="5.0" vgap="5.0">
+                     <children>
+                        <Button fx:id="newButton" mnemonicParsing="false" text="Новое" />
+                        <Button fx:id="copyButton" mnemonicParsing="false" text="Новое на основе выбранного" />
+                        <Button fx:id="deleteButton" mnemonicParsing="false" text="Удалить" />
+                     </children>
+                  </FlowPane>
+               </children>
+               <padding>
+                  <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+               </padding>
+            </VBox>
+            <BorderPane>
+               <center>
+                  <ScrollPane fx:id="editorScroll" fitToWidth="true">
+                     <content>
+                        <VBox fx:id="editorBox" spacing="12.0">
+                           <padding>
+                              <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
+                           </padding>
+                        </VBox>
+                     </content>
+                  </ScrollPane>
+               </center>
+               <bottom>
+                  <VBox spacing="5.0">
+                     <children>
+                        <Label fx:id="summaryLabel" wrapText="true" />
+                        <Label fx:id="messageLabel" wrapText="true" />
+                        <FlowPane hgap="5.0" vgap="5.0">
+                           <children>
+                              <Button fx:id="saveButton" mnemonicParsing="false" text="Сохранить" />
+                              <Button fx:id="cancelButton" mnemonicParsing="false" text="Отменить" />
+                              <Button fx:id="postButton" mnemonicParsing="false" text="Провести" />
+                              <Button fx:id="transactionsButton" mnemonicParsing="false" text="Операции" />
+                              <Button fx:id="refreshRatesButton" mnemonicParsing="false" text="Обновить курсы" />
+                              <Button fx:id="refreshPoolsButton" mnemonicParsing="false" text="Обновить остатки пулов" />
+                              <Button fx:id="clearMarksButton" mnemonicParsing="false" text="Снять отметки «проверить»" />
+                           </children>
+                        </FlowPane>
+                     </children>
+                     <padding>
+                        <Insets bottom="5.0" left="8.0" right="8.0" top="5.0" />
+                     </padding>
+                  </VBox>
+               </bottom>
+            </BorderPane>
+         </items>
+      </SplitPane>
+   </center>
+</BorderPane>

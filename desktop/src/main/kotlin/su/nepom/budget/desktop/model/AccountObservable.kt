@@ -50,6 +50,7 @@ class AccountObservable(
   val owner = contentProperty.map { it.owner }
   val aiDescription = contentProperty.map { it.aiDescription }
   val interestRole = contentProperty.map { it.interestRole }
+  val coverOverspend = contentProperty.map { it.coverOverspend }
   val rest = Bindings.createObjectBinding(
     { restProperty.get().toBigDecimal(currency.get()) },
     restProperty, currency
@@ -57,7 +58,7 @@ class AccountObservable(
 
   override fun properties(): Array<Observable> =
     arrayOf(uuidObservable, name, description, currency, currencyName, kind, tags, orderNo, hidden, budget,
-      groupPath, restMark, creditLimit, pairCurrency, revisionSchedule, owner, aiDescription, interestRole, rest)
+      groupPath, restMark, creditLimit, pairCurrency, revisionSchedule, owner, aiDescription, interestRole, coverOverspend, rest)
 
   class Builder(source: AccountObservable) : ObservableEntityBuilder<AccountObservable> {
     private val id = source.content.id
@@ -77,10 +78,11 @@ class AccountObservable(
     var owner: String? = source.content.owner
     var aiDescription: String = source.content.aiDescription
     var interestRole: InterestRole = source.content.interestRole
+    var coverOverspend: Boolean = source.content.coverOverspend
 
     override fun buildContent() =
       AccountContent(id, name, description, currency, kind, tags, orderNo, hidden, budget, groupPath,
-        restMark, creditLimit, pairCurrency, revisionSchedule, owner, aiDescription, interestRole)
+        restMark, creditLimit, pairCurrency, revisionSchedule, owner, aiDescription, interestRole, coverOverspend)
 
     override fun saveAndUpdate(session: Session, target: AccountObservable) {
       val content = buildContent()

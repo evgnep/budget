@@ -111,6 +111,13 @@ class WindowManager @Inject constructor(
         }
     }
 
+    fun openDistribution() {
+        open("Распределение бюджета", "distribution") { stage, collect ->
+            stage.setIcon("accounts")
+            fxmlService.load<Parent>("distribution/distribution.fxml", stage, null, collect)
+        }
+    }
+
     fun openEvents() {
         open("События", "events") { stage, collect ->
             stage.setIcon("history")

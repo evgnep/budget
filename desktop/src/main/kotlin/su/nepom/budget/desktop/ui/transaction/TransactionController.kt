@@ -92,7 +92,13 @@ class TransactionController @Inject constructor(
     }
 
     /** Filter to apply once when the window opens (e.g. from the balances window). */
-    class InitialFilter(val accounts: Set<AccountId>, val from: LocalDate?, val to: LocalDate?)
+    class InitialFilter(
+        val accounts: Set<AccountId>,
+        val from: LocalDate?,
+        val to: LocalDate?,
+        // if not empty, only these transactions are shown, and the user can't change it
+        val uuids: Set<Uuid> = emptySet(),
+    )
 
     // one calendar day's worth of table rows is a synthetic header (date + count + per-currency
     // subtotal) followed by its data rows - built client-side in buildDisplayRows(), no DB/SQL
@@ -676,6 +682,7 @@ class TransactionController @Inject constructor(
             descriptionLike = descriptionFilterWidget.conditionProperty.value.text.takeIf { it.isNotEmpty() }?.let { "%$it%" },
             flag = flagFilterWidget.conditionProperty.value.flag,
             currency = currencyFilterWidget.conditionProperty.value.currency,
+            uuids = initialFilter?.uuids.orEmpty(),
         )
     }
 
