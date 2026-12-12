@@ -53,6 +53,7 @@ internal class AndroidAccountDao(session: AndroidSession) :
   override fun validateNew(new: AccountContent) {
     validatePairCurrency(new)
     validateInterestRole(new)
+    validateCoverOverspend(new)
   }
 
   override fun validateUpdate(old: AccountContent, new: AccountContent) {
@@ -60,6 +61,13 @@ internal class AndroidAccountDao(session: AndroidSession) :
     require(new.kind == old.kind) { "You can't change kind" }
     validatePairCurrency(new)
     validateInterestRole(new)
+    validateCoverOverspend(new)
+  }
+
+  private fun validateCoverOverspend(content: AccountContent) {
+    require(!content.coverOverspend || content.kind == AccountKind.BUDGET) {
+      "coverOverspend is only allowed for BUDGET accounts"
+    }
   }
 
   private fun validateInterestRole(content: AccountContent) {

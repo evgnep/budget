@@ -343,6 +343,8 @@ internal class SqliteTransactionDao(override val session: SqliteSession) : Trans
       filter.descriptionLike?.let { conditions.add(Transactions.description like it) }
       filter.flag?.let { conditions.add(Transactions.flag eq it) }
       filter.currency?.let { conditions.add(TransactionItems.accountUuid inList accountUuidsByCurrency(it)) }
+      filter.uuids.takeIf { it.isNotEmpty() }
+        ?.let { conditions.add(Transactions.uuid inList it.map { u -> u.id }) }
     }
 
   // a plain select on Accounts alone (no join into the transactions query) - keeps the currency

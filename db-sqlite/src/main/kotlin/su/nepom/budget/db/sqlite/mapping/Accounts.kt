@@ -43,6 +43,7 @@ internal object Accounts : Table<AccountEntity>("account") {
     val owner = varchar("owner").bindTo { it.owner }
     val aiDescription = varchar("ai_description").bindTo { it.aiDescription }
     val interestRole = varchar("interest_role").bindTo { it.interestRole }
+    val coverOverspend = boolean("cover_overspend").bindTo { it.coverOverspend }
 }
 
 internal interface AccountEntity : Entity<AccountEntity> {
@@ -63,6 +64,7 @@ internal interface AccountEntity : Entity<AccountEntity> {
     var owner: String?
     var aiDescription: String
     var interestRole: String
+    var coverOverspend: Boolean
 
     companion object : Entity.Factory<AccountEntity>()
 
@@ -84,6 +86,7 @@ internal interface AccountEntity : Entity<AccountEntity> {
         owner,
         aiDescription,
         InterestRole.valueOf(interestRole),
+        coverOverspend,
     )
 }
 
@@ -106,6 +109,7 @@ internal fun AccountContent.toEntity() = AccountEntity {
     owner = s.owner
     aiDescription = s.aiDescription
     interestRole = s.interestRole.name
+    coverOverspend = s.coverOverspend
 }
 
 internal val Database.accounts get() = this.sequenceOf(Accounts)

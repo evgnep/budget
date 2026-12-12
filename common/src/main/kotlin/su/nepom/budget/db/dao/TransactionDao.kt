@@ -55,6 +55,7 @@ interface TransactionDao : CrudDao<TransactionContent> {
         val descriptionLike: String? = null,
         val flag: Boolean? = null,
         val currency: CurrencyId? = null,
+        val uuids: Set<Uuid> = setOf(), // if empty, then no filter
     )
 
     data class AmountFilter (

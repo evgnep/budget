@@ -49,6 +49,8 @@ data class AccountContentV1(
   val aiDescription: String = "",
   // only for BUDGET accounts, see docs/interest.md
   val interestRole: InterestRole = InterestRole.NONE,
+  // only for BUDGET accounts, see docs/distribution.md
+  val coverOverspend: Boolean = false,
 ) : StorableContent, ActualVersionContent {
   override val objectKind: ObjectKind get() = ObjectKind.ACCOUNT
 

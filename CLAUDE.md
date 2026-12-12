@@ -201,6 +201,8 @@ folder of JSON files. SQLite is a materialized projection of the events.
   `docs/budget.md` - read it before touching that feature.
 - Distribution of interest between budget accounts (`AccountContent.interestRole`, `desktop` `ui/interest`)
   is specified in `docs/interest.md`.
+- Distribution of the budget between articles (`ObjectKind.DISTRIBUTION`, `AccountContent.coverOverspend`,
+  `common` `utils/distribution*.kt`, `desktop` `ui/distribution`) is specified in `docs/distribution.md`.
 
 ## Conventions
 

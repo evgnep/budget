@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     PropertyRow::class,
     SimpleObjectRow::class,
   ],
-  version = 4,
+  version = 5,
   exportSchema = false,
 )
 internal abstract class BudgetRoomDb : RoomDatabase() {
@@ -53,6 +53,11 @@ internal val MIGRATIONS: Array<Migration> = arrayOf(
   object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
       db.execSQL("ALTER TABLE account ADD COLUMN interest_role TEXT NOT NULL DEFAULT 'NONE'")
+    }
+  },
+  object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+      db.execSQL("ALTER TABLE account ADD COLUMN cover_overspend INTEGER NOT NULL DEFAULT 0")
     }
   },
 )

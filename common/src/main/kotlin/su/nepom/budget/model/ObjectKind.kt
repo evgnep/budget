@@ -35,5 +35,6 @@ enum class ObjectKind(
   DASHBOARD("Дашборд", simpleObject = true),
   ACCOUNT_REVISION_STATE("Ревизия счёта", simpleObject = true, autoResolve = true),
   AI_RULES("Инструкции для AI", simpleObject = true),
+  DISTRIBUTION("Распределение бюджета", simpleObject = true),
   ;
 }

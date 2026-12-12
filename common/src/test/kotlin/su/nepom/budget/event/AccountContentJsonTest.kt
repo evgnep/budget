@@ -30,6 +30,17 @@ class AccountContentJsonTest {
   }
 
   @Test
+  fun `cover overspend is kept and old events do not cover`() {
+    val covering = account.copy(coverOverspend = true)
+    val string = Json.encodeToString(covering as StorableContent)
+    assertThat(Json.decodeFromString<StorableContent>(string)).isEqualTo(covering)
+
+    val old = string.replace(",\"coverOverspend\":true", "")
+    assertThat(old).isNotEqualTo(string)
+    assertThat(Json.decodeFromString<StorableContent>(old)).isEqualTo(account)
+  }
+
+  @Test
   fun `interest role is kept and old events have no role`() {
     val source = account.copy(interestRole = InterestRole.SOURCE)
     val string = Json.encodeToString(source as StorableContent)

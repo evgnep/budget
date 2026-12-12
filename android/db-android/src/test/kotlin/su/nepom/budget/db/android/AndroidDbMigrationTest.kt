@@ -28,6 +28,7 @@ class AndroidDbMigrationTest : AndroidDbTestBase() {
         assertThat(it.accountDao.getById(account.uuid)?.name).isEqualTo("cash")
         assertThat(it.accountDao.getById(account.uuid)?.aiDescription).isEmpty()
         assertThat(it.accountDao.getById(account.uuid)?.interestRole).isEqualTo(InterestRole.NONE)
+        assertThat(it.accountDao.getById(account.uuid)?.coverOverspend).isFalse()
       }
     }
   }
@@ -40,7 +41,7 @@ class AndroidDbMigrationTest : AndroidDbTestBase() {
         it.moveToFirst()
         it.getString(0)
       }
-      val oldSql = listOf("ai_description", "interest_role").fold(createSql) { sql, column ->
+      val oldSql = listOf("ai_description", "interest_role", "cover_overspend").fold(createSql) { sql, column ->
         sql.replace(Regex(",\\s*`$column`[^,)]*"), "").also { check(it != sql) { "$column not found in: $sql" } }
       }
       val columns = "uuid, name, description, currency_uuid, kind, tags, order_no, hidden, budget, " +

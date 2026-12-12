@@ -319,6 +319,10 @@ internal class AndroidTransactionDao(override val session: AndroidSession) : Tra
       clauses.add("i.account_uuid IN (SELECT uuid FROM account WHERE currency_uuid = ?)")
       args.add(it.uuidCode())
     }
+    if (filter.uuids.isNotEmpty()) {
+      clauses.add("t.uuid IN (${inClause(filter.uuids.size)})")
+      args.addAll(filter.uuids.map { it.id })
+    }
     val where = if (clauses.isEmpty()) "" else "WHERE " + clauses.joinToString(" AND ")
     return where to args.toTypedArray()
   }

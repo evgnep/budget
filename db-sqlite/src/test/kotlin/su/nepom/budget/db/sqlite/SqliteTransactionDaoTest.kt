@@ -516,6 +516,14 @@ internal class SqliteTransactionDaoTest : AbstractDbTest() {
             dynamicTest("currency2") {
                 testGetAndCountTr(Query(Filter(currency = currency2.id)), 0)
             },
+            dynamicTest("uuids") {
+                val uuids = dao.getByQuery(Query())
+                    .filter { (it.transaction.date - TIME_MOMENT).inWholeSeconds in 11..12 }
+                    .map { it.transaction.id.uuid }
+                    .toSet()
+                assertThat(uuids).hasSize(2)
+                testGetAndCountTr(Query(Filter(uuids = uuids)), 2, 12, 11)
+            },
             dynamicTest("sort asc") {
                 testGetAndCountTr(Query(sortBy = TransactionDao.Sort(asc = true)), 4, 10, 11, 12, 14)
             },

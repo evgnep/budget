@@ -1,0 +1,1 @@
+ALTER TABLE account ADD COLUMN cover_overspend BOOLEAN NOT NULL DEFAULT 0;

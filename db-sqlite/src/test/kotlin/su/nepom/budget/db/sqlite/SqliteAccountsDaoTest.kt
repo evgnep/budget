@@ -83,6 +83,22 @@ internal class SqliteAccountsDaoTest : AbstractDbTest() {
     }
 
     @Test
+    fun `cover overspend is saved`() {
+        val account = createAccount("account", currency1).copy(kind = AccountKind.BUDGET, coverOverspend = true)
+        session.accountDao.save(account)
+        session.commit()
+        // then
+        assertThat(session.accountDao.getById(account.uuid)?.coverOverspend).isTrue()
+    }
+
+    @Test
+    fun `cover overspend is not allowed for money accounts`() {
+        val account = createAccount("account", currency1).copy(kind = AccountKind.MONEY, coverOverspend = true)
+        assertThatThrownBy { session.accountDao.save(account) }
+            .hasMessageContaining("coverOverspend is only allowed for BUDGET accounts")
+    }
+
+    @Test
     fun getAllTags() {
         session.accountDao.save(createAccount("account1", currency1).copy(tags = setOf("food", "home")))
         session.accountDao.save(createAccount("account2", currency1).copy(tags = setOf("home", "car")))

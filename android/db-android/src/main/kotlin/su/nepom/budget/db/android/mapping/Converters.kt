@@ -78,6 +78,7 @@ internal fun AccountRow.toContent() = AccountContent(
   owner,
   aiDescription,
   InterestRole.valueOf(interestRole),
+  coverOverspend,
 )
 
 internal fun AccountContent.toRow() = AccountRow(
@@ -98,6 +99,7 @@ internal fun AccountContent.toRow() = AccountRow(
   owner = owner,
   aiDescription = aiDescription,
   interestRole = interestRole.name,
+  coverOverspend = coverOverspend,
 )
 
 internal fun Set<String>.tagsToDb(): String = joinToString(separator = " ") {

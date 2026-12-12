@@ -38,6 +38,7 @@ internal data class AccountRow(
   val owner: String? = null,
   @ColumnInfo(name = "ai_description") val aiDescription: String = "",
   @ColumnInfo(name = "interest_role") val interestRole: String = "NONE",
+  @ColumnInfo(name = "cover_overspend") val coverOverspend: Boolean = false,
 )
 
 @Entity(tableName = "account_rest")
