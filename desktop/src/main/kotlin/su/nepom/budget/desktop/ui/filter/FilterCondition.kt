@@ -18,6 +18,7 @@ data class YearRangeCondition(val from: Int?, val to: Int?) : FilterCondition
 data class IntRangeCondition(val from: Int?, val to: Int?) : FilterCondition
 data class SelectCondition<T>(val value: T?) : FilterCondition
 data class FlagCondition(val flag: Boolean?) : FilterCondition
+data class DateCondition(val date: LocalDate?) : FilterCondition
 
 enum class AmountFilterMode(val label: String) {
     ANY("любая"),

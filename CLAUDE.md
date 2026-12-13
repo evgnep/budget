@@ -205,6 +205,8 @@ folder of JSON files. SQLite is a materialized projection of the events.
   `common` `utils/distribution*.kt`, `desktop` `ui/distribution`) is specified in `docs/distribution.md`.
 - Tag groups (`ObjectKind.TAG_GROUP`, one value per group in `AccountContent.tags`, `desktop`
   `ui/taggroup`) are specified in `docs/tag-groups.md`.
+- The "Разрезы" window (money on a date split by currency, owner and tag groups; `common`
+  `utils/slices.kt`, `desktop` `ui/slices`) is specified in `docs/slices.md`.
 
 ## Conventions
 

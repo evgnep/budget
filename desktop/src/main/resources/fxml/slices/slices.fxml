@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TreeTableColumn?>
+<?import javafx.scene.control.TreeTableView?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox prefHeight="700.0" prefWidth="1000.0" spacing="5.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.slices.SlicesController">
+   <padding>
+      <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+   </padding>
+   <children>
+      <FlowPane fx:id="filtersFlowPane" hgap="10.0" vgap="6.0" />
+      <Label fx:id="warningLabel" managed="false" style="-fx-text-fill: #c62828;" visible="false" wrapText="true" />
+      <SplitPane fx:id="slicesSplitter" dividerPositions="0.55" orientation="VERTICAL" VBox.vgrow="ALWAYS">
+        <items>
+          <StackPane fx:id="chartHolder" />
+          <TreeTableView fx:id="tree" showRoot="false">
+            <columns>
+              <TreeTableColumn fx:id="nameColumn" prefWidth="300.0" sortable="false" text="Название" />
+              <TreeTableColumn fx:id="restColumn" prefWidth="160.0" sortable="false" style="-fx-alignment: CENTER-RIGHT;" text="Остаток" />
+              <TreeTableColumn fx:id="valueColumn" prefWidth="160.0" sortable="false" style="-fx-alignment: CENTER-RIGHT;" text="Сумма" />
+              <TreeTableColumn fx:id="shareTotalColumn" prefWidth="100.0" sortable="false" style="-fx-alignment: CENTER-RIGHT;" text="Доля" />
+              <TreeTableColumn fx:id="shareParentColumn" prefWidth="120.0" sortable="false" style="-fx-alignment: CENTER-RIGHT;" text="Доля в группе" />
+            </columns>
+          </TreeTableView>
+        </items>
+      </SplitPane>
+   </children>
+</VBox>

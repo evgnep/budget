@@ -104,6 +104,13 @@ class WindowManager @Inject constructor(
         }
     }
 
+    fun openSlices() {
+        open("Разрезы", "slices") { stage, collect ->
+            stage.setIcon("accounts")
+            fxmlService.load<Parent>("slices/slices.fxml", stage, null, collect)
+        }
+    }
+
     fun openInterestDistribution() {
         open("Распределение процентов", "interestDistribution") { stage, collect ->
             stage.setIcon("accounts")

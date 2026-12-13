@@ -133,6 +133,11 @@ class BudgetApplication : Application() {
             setOnAction { budgetComponent.windowManager().openBalances() }
         }
 
+        val slicesButton = Button("Разрезы").apply {
+            maxWidth = Double.MAX_VALUE
+            setOnAction { budgetComponent.windowManager().openSlices() }
+        }
+
         val moneyButton = Button("Деньги").apply {
             maxWidth = Double.MAX_VALUE
             setOnAction { budgetComponent.windowManager().openMoney() }
@@ -145,7 +150,7 @@ class BudgetApplication : Application() {
 
         toolBar = ToolBar(
             Separator(),
-            transactionsButton, balancesButton, moneyButton, eventsButton, Separator(),
+            transactionsButton, balancesButton, moneyButton, slicesButton, eventsButton, Separator(),
             syncButton, aiButton, Separator()
         ).apply {
             orientation = Orientation.VERTICAL
@@ -234,6 +239,7 @@ class BudgetApplication : Application() {
         val openTransactionsItem = menuItem("Список операций") { budgetComponent.windowManager().openTransactions() }
         val openBalancesItem = menuItem("Остатки и обороты") { budgetComponent.windowManager().openBalances() }
         val openMoneyItem = menuItem("Деньги") { budgetComponent.windowManager().openMoney() }
+        val openSlicesItem = menuItem("Разрезы") { budgetComponent.windowManager().openSlices() }
         val openEventsItem = menuItem("События") { budgetComponent.windowManager().openEvents() }
         val openChangesItem = menuItem("Изменения от AI") { budgetComponent.windowManager().openChanges() }
         val openInterestItem = menuItem("Распределение процентов") {
@@ -243,7 +249,7 @@ class BudgetApplication : Application() {
             budgetComponent.windowManager().openDistribution()
         }
         val windowsMenu = Menu(
-            "Окна", null, openTransactionsItem, openBalancesItem, openMoneyItem, openInterestItem,
+            "Окна", null, openTransactionsItem, openBalancesItem, openMoneyItem, openSlicesItem, openInterestItem,
             openDistributionItem, openEventsItem, openChangesItem
         )
 

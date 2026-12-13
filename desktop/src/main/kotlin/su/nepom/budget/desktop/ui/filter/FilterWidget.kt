@@ -56,7 +56,8 @@ abstract class AbstractFilterWidget<T : FilterCondition>(
         if (pause != null) pause.playFromStart() else publishedCondition.value = value
     }
 
-    protected fun setEnabled(value: Boolean) {
+    // a disabled widget is hidden by FiltersPaneController
+    fun setEnabled(value: Boolean) {
         enabled.value = value
     }
 
