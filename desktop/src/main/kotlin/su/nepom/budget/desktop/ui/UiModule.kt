@@ -16,6 +16,7 @@ import su.nepom.budget.desktop.ui.interest.InterestModule
 import su.nepom.budget.desktop.ui.money.MoneyModule
 import su.nepom.budget.desktop.ui.subaccount.SubaccountsModule
 import su.nepom.budget.desktop.ui.sync.SyncModule
+import su.nepom.budget.desktop.ui.taggroup.TagGroupModule
 import su.nepom.budget.desktop.ui.transaction.TransactionModule
 
 @Module(
@@ -26,6 +27,7 @@ import su.nepom.budget.desktop.ui.transaction.TransactionModule
         AccountModule::class,
         AiModule::class,
         DashboardModule::class,
+        TagGroupModule::class,
         ConflictModule::class,
         BalanceModule::class,
         MoneyModule::class,

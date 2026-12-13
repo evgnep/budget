@@ -3,6 +3,7 @@ package su.nepom.budget.desktop.util.db
 import javafx.application.Platform
 import javafx.beans.InvalidationListener
 import javafx.beans.property.ReadOnlyObjectProperty
+import javafx.beans.value.ObservableValue
 import javafx.collections.ModifiableObservableListBase
 import su.nepom.budget.db.Db
 import su.nepom.budget.db.Session
@@ -83,7 +84,9 @@ class ObservableEntitiesList<T : ObservableEntity<*>>(
   // re-report a change on the entity's own properties as a list "update", so bound UI
   // (e.g. TableView cells) refreshes without the entity being re-added
   private fun attachListener(element: T) {
-    val listener = InvalidationListener {
+    val listener = InvalidationListener { observable ->
+      // a binding reports invalidation only when it is valid, so read it to get the next change too
+      (observable as? ObservableValue<*>)?.value
       val idx = backing.indexOf(element)
       if (idx >= 0) {
         beginChange()
@@ -92,7 +95,10 @@ class ObservableEntitiesList<T : ObservableEntity<*>>(
       }
     }
     elementListeners[element] = listener
-    element.properties().forEach { it.addListener(listener) }
+    element.properties().forEach {
+      it.addListener(listener)
+      (it as? ObservableValue<*>)?.value
+    }
   }
 
   private fun detachListener(element: T) {

@@ -21,6 +21,7 @@ import su.nepom.budget.desktop.ui.ai.McpDialog
 import su.nepom.budget.desktop.ui.configuration.ConfigurationDialog
 import su.nepom.budget.desktop.ui.currency.CurrencyView
 import su.nepom.budget.desktop.ui.dashboard.DashboardView
+import su.nepom.budget.desktop.ui.taggroup.TagGroupView
 import su.nepom.budget.desktop.ui.sync.SyncView
 import su.nepom.budget.desktop.util.UtilModule
 import su.nepom.budget.desktop.util.fx.FxmlService
@@ -60,6 +61,8 @@ interface BudgetComponent {
     fun accountView(): AccountView
 
     fun dashboardView(): DashboardView
+
+    fun tagGroupView(): TagGroupView
 
     fun aiRulesView(): AiRulesView
 

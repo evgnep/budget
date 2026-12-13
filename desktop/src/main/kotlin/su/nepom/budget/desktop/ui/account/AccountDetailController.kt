@@ -1,6 +1,8 @@
 package su.nepom.budget.desktop.ui.account
 
 import jakarta.inject.Inject
+import javafx.beans.InvalidationListener
+import javafx.beans.WeakInvalidationListener
 import javafx.beans.property.Property
 import javafx.beans.property.SimpleObjectProperty
 import javafx.collections.FXCollections
@@ -18,8 +20,13 @@ import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
 import javafx.scene.control.TextArea
 import javafx.scene.control.TextField
+import javafx.scene.control.Tooltip
 import javafx.scene.control.cell.TextFieldTableCell
+import javafx.scene.layout.ColumnConstraints
+import javafx.scene.layout.GridPane
 import javafx.scene.layout.HBox
+import javafx.scene.layout.Priority
+import javafx.scene.layout.Region
 import javafx.scene.layout.VBox
 import javafx.util.StringConverter
 import kotlinx.datetime.DayOfWeek
@@ -28,6 +35,9 @@ import kotlinx.datetime.toKotlinLocalDate
 import su.nepom.budget.desktop.model.AccountObservable
 import su.nepom.budget.desktop.model.CurrencyObservable
 import su.nepom.budget.desktop.service.AccountService
+import su.nepom.budget.desktop.service.TagGroupService
+import su.nepom.budget.desktop.ui.filter.TagGroupFilterWidget
+import su.nepom.budget.event.TagGroupContent
 import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.LocalSettingsService
@@ -58,11 +68,13 @@ class AccountDetailController @Inject constructor(
     private val dbService: DbService,
     private val accountService: AccountService,
     private val currencyService: CurrencyService,
+    private val tagGroupService: TagGroupService,
     private val localSettingsService: LocalSettingsService,
 ) : Controller, Initializable {
 
     private companion object {
         const val NAME = "accountDetail"
+        const val NOT_SPECIFIED = ""
     }
 
     private val visibleCurrencies = FilteredList(currencyService.currencies) { !it.content.hidden }
@@ -123,6 +135,9 @@ class AccountDetailController @Inject constructor(
 
     @FXML
     private lateinit var tagsEditorBox: VBox
+
+    @FXML
+    private lateinit var tagGroupsGrid: GridPane
 
     @FXML
     private lateinit var tagsListView: ListView<String>
@@ -271,7 +286,6 @@ class AccountDetailController @Inject constructor(
         kindComboBox.converter = kindConverter
         restMarkComboBox.items = FXCollections.observableArrayList(*RestMark.entries.toTypedArray())
         restMarkComboBox.converter = restMarkConverter
-        tagInputComboBox.items = accountService.tags
 
         setupTagsEditor()
         setupBudgetEditor()
@@ -443,6 +457,7 @@ class AccountDetailController @Inject constructor(
         formDriver.showReadOnly(AccountObservable(content, RawMoney.ZERO, currencyService.currencies))
         // keep the tag list usable for selection/copy, just hide the editing controls
         tagsEditorBox.isDisable = false
+        tagGroupsGrid.isDisable = true
         listOf(
             tagInputComboBox, addTagButton, removeTagButton,
             addAllowanceButton, removeAllowanceButton, addReserveButton, removeReserveButton,
@@ -784,24 +799,109 @@ class AccountDetailController @Inject constructor(
         return problems.distinct()
     }
 
+    // --- tags: one ComboBox per tag group, the list shows tags without group (docs/tag-groups.md) ---
+
+    private class TagGroupRow(val group: TagGroupContent, val label: Label, val comboBox: ComboBox<String>, val warning: Label)
+
+    private var tagGroupRows: List<TagGroupRow> = emptyList()
+    private var syncingTags = false
+    private val tagGroupsListener = InvalidationListener { rebuildTagGroups() }
+
     private fun setupTagsEditor() {
-        tagsProperty.addListener { _, _, value ->
-            val wanted = value?.sorted() ?: emptyList()
-            if (tagsListView.items.toList() != wanted) tagsListView.items.setAll(wanted)
-        }
+        tagsProperty.addListener { _, _, _ -> showTags() }
+        kindComboBox.valueProperty().addListener { _, _, _ -> showTags() }
+        tagGroupService.groups.addListener(WeakInvalidationListener(tagGroupsListener))
+        tagInputComboBox.items = tagGroupService.ungroupedTags
+        rebuildTagGroups()
         addTagButton.setOnAction { addTag() }
         removeTagButton.setOnAction { removeTag() }
         tagInputComboBox.editor.setOnAction { addTag() }
     }
 
+    private fun groupedTags(): List<TagGroupContent> =
+        TagGroupFilterWidget.visibleSorted(tagGroupService.groups.map { it.content })
+
+    private fun rebuildTagGroups() {
+        tagGroupsGrid.children.clear()
+        tagGroupsGrid.columnConstraints.setAll(
+            ColumnConstraints().apply { minWidth = Region.USE_PREF_SIZE; hgrow = Priority.NEVER },
+            ColumnConstraints().apply { minWidth = 0.0; hgrow = Priority.ALWAYS },
+            ColumnConstraints().apply { minWidth = Region.USE_PREF_SIZE; hgrow = Priority.NEVER },
+        )
+        tagGroupRows = groupedTags().mapIndexed { index, group ->
+            val comboBox = ComboBox(FXCollections.observableArrayList(listOf(NOT_SPECIFIED) + group.tags)).apply {
+                converter = tagValueConverter
+                // a long value must not take the place of the group name
+                minWidth = 0.0
+                prefWidth = 100.0
+                maxWidth = Double.MAX_VALUE
+                valueProperty().addListener { _, _, value -> if (!syncingTags && value != null) setGroupValue(group, value) }
+            }
+            GridPane.setHgrow(comboBox, Priority.ALWAYS)
+            // labels keep their full width, the combo box takes what is left
+            val warning = Label("⚠").apply {
+                style = "-fx-text-fill: #c62828;"
+                minWidth = Region.USE_PREF_SIZE
+            }
+            val label = Label(group.name).apply { minWidth = Region.USE_PREF_SIZE }
+            tagGroupsGrid.addRow(index, label, comboBox, warning)
+            TagGroupRow(group, label, comboBox, warning)
+        }
+        showTags()
+    }
+
+    // shows tagsProperty in the group combos and in the list
+    private fun showTags() {
+        val tags = tagsProperty.get() ?: emptySet()
+        val kind = kindComboBox.value
+        syncingTags = true
+        try {
+            val shownGroupTags = mutableSetOf<String>()
+            tagGroupRows.forEach { row ->
+                val applies = kind == null || kind in row.group.accountKinds
+                listOf(row.label, row.comboBox).forEach {
+                    it.isVisible = applies
+                    it.isManaged = applies
+                }
+                val values = row.group.valuesOf(tags)
+                row.warning.isVisible = applies && values.size > 1
+                row.warning.isManaged = row.warning.isVisible
+                row.warning.tooltip = Tooltip("Два значения: ${values.joinToString()}. Выберите одно")
+                if (applies) {
+                    shownGroupTags += row.group.tags
+                    row.comboBox.value = values.firstOrNull() ?: NOT_SPECIFIED
+                }
+            }
+            val wanted = tags.filter { it !in shownGroupTags }.sorted()
+            if (tagsListView.items.toList() != wanted) tagsListView.items.setAll(wanted)
+        } finally {
+            syncingTags = false
+        }
+    }
+
+    private fun setGroupValue(group: TagGroupContent, value: String) {
+        val tags = (tagsProperty.get() ?: emptySet()).filterTo(sortedSetOf()) { it !in group.tags }
+        if (value != NOT_SPECIFIED) tags += value
+        tagsProperty.set(tags)
+    }
+
+    private fun TagGroupContent.valuesOf(tags: Set<String>) = this.tags.filter { it in tags }
+
+    private val tagValueConverter = object : StringConverter<String>() {
+        override fun toString(value: String?) = if (value.isNullOrEmpty()) "не указан" else value
+        override fun fromString(string: String?): String? = null
+    }
+
     private fun addTag() {
         val tag = (tagInputComboBox.value ?: tagInputComboBox.editor.text).trim()
         if (tag.isEmpty()) return
-        if (tag !in accountService.tags && !confirmNewTag()) return
-        if (tag !in tagsListView.items) tagsListView.items.add(tag)
+        val group = groupedTags().firstOrNull { tag in it.tags }
+        if (group == null && tag !in accountService.tags && !confirmNewTag()) return
         tagInputComboBox.editor.clear()
         tagInputComboBox.value = null
-        tagsProperty.set(tagsListView.items.toSortedSet())
+        // a value of a group replaces the other values of this group
+        if (group != null) setGroupValue(group, tag)
+        else tagsProperty.set((tagsProperty.get() ?: emptySet()).toSortedSet().apply { add(tag) })
     }
 
     private fun confirmNewTag(): Boolean =
@@ -810,8 +910,7 @@ class AccountDetailController @Inject constructor(
 
     private fun removeTag() {
         val selected = tagsListView.selectionModel.selectedItem ?: return
-        tagsListView.items.remove(selected)
-        tagsProperty.set(tagsListView.items.toSortedSet())
+        tagsProperty.set((tagsProperty.get() ?: emptySet()).filterTo(sortedSetOf()) { it != selected })
     }
 
     private fun parseGroupPath(text: String?): List<String> =

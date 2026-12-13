@@ -11,6 +11,7 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.RowConstraints?>
 
@@ -42,6 +43,7 @@
             </HBox>
             <HBox alignment="CENTER_RIGHT" spacing="5.0" GridPane.rowIndex="1">
                <children>
+                  <FlowPane fx:id="tagGroupFiltersPane" alignment="CENTER_LEFT" hgap="10.0" vgap="5.0" HBox.hgrow="ALWAYS" />
                   <CheckBox fx:id="showHiddenCheckbox" mnemonicParsing="false" text="Показывать скрытые" />
                   <Button fx:id="historyButton" mnemonicParsing="false" text="История" />
                   <Button fx:id="createNewButton" mnemonicParsing="false" text="Создать новый" />

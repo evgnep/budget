@@ -79,6 +79,7 @@
       <Label text="Теги" GridPane.rowIndex="9" GridPane.valignment="TOP" />
       <VBox fx:id="tagsEditorBox" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="9">
          <children>
+            <GridPane fx:id="tagGroupsGrid" hgap="5.0" vgap="5.0" />
             <ListView fx:id="tagsListView" prefHeight="90.0" />
             <HBox spacing="5.0">
                <children>

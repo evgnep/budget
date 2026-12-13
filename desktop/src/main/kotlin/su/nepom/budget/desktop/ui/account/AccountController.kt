@@ -1,6 +1,7 @@
 package su.nepom.budget.desktop.ui.account
 
 import jakarta.inject.Inject
+import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
 import javafx.collections.transformation.FilteredList
 import javafx.collections.transformation.SortedList
@@ -13,6 +14,7 @@ import javafx.scene.control.SplitPane
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
 import javafx.scene.control.TextField
+import javafx.scene.layout.FlowPane
 import javafx.stage.Stage
 import javafx.util.StringConverter
 import su.nepom.budget.desktop.model.AccountObservable
@@ -20,11 +22,15 @@ import su.nepom.budget.desktop.model.CurrencyObservable
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.LocalSettingsService
+import su.nepom.budget.desktop.service.TagGroupService
+import su.nepom.budget.desktop.ui.filter.SelectFilterWidget
+import su.nepom.budget.desktop.ui.filter.TagGroupFilterWidget
 import su.nepom.budget.desktop.ui.history.History
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.MasterDetailFormDriver
 import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.desktop.util.fx.table.CheckBoxTableCell
+import su.nepom.budget.event.TagGroupValueFilter
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.ObjectKind
 import java.net.URL
@@ -36,6 +42,7 @@ class AccountController @Inject constructor(
     private val currencyService: CurrencyService,
     private val history: History,
     private val localSettingsService: LocalSettingsService,
+    private val tagGroupService: TagGroupService,
 ) : Controller, Initializable, StageAwareController {
 
     private companion object {
@@ -98,6 +105,28 @@ class AccountController @Inject constructor(
     @FXML
     private lateinit var resetFilterButton: Button
 
+    @FXML
+    private lateinit var tagGroupFiltersPane: FlowPane
+
+    private var tagGroupFilters: List<TagGroupFilterWidget> = emptyList()
+    private val kindFilter = SelectFilterWidget(id = "kind", label = "Тип", items = AccountKind.entries, toLabel = { it.label })
+        .apply { conditionProperty.addListener { _, _, _ -> updateFilter() } }
+
+    // the screen lives as long as the app, so filters follow changes of groups and keep chosen values
+    private fun rebuildTagGroupFilters() {
+        val chosen = tagGroupFilters.associate { it.conditionProperty.value.groupId to it.conditionProperty.value.filter }
+        val groups = TagGroupFilterWidget.visibleSorted(tagGroupService.groups.map { it.content })
+        tagGroupFilters = groups.map { group ->
+            val filter = chosen[group.id]
+                ?.takeIf { it !is TagGroupValueFilter.Value || it.name in group.tags }
+                ?: TagGroupValueFilter.All
+            TagGroupFilterWidget(TagGroupFilterWidget.Source(group), filter)
+        }
+        tagGroupFiltersPane.children.setAll(listOf(kindFilter.node) + tagGroupFilters.map { it.node })
+        tagGroupFilters.forEach { it.conditionProperty.addListener { _, _, _ -> updateFilter() } }
+        updateFilter()
+    }
+
     private val currencyConverter = object : StringConverter<CurrencyObservable>() {
         override fun toString(currency: CurrencyObservable?) = currency?.content?.name ?: ""
         override fun fromString(string: String?): CurrencyObservable? = null
@@ -127,11 +156,14 @@ class AccountController @Inject constructor(
 
         currencyFilterComboBox.items = visibleCurrencies
         currencyFilterComboBox.converter = currencyConverter
-        tagFilterComboBox.items = accountService.tags
+        tagFilterComboBox.items = tagGroupService.ungroupedTags
 
         nameFilterTextField.textProperty().addListener { _, _, _ -> updateFilter() }
         currencyFilterComboBox.valueProperty().addListener { _, _, _ -> updateFilter() }
         tagFilterComboBox.valueProperty().addListener { _, _, _ -> updateFilter() }
+        rebuildTagGroupFilters()
+        // both are singletons, so the listener does not leak
+        tagGroupService.groups.addListener(InvalidationListener { rebuildTagGroupFilters() })
         showHiddenCheckbox.selectedProperty().addListener { _, _, _ ->
             updateCurrenciesFilter()
             updateFilter()
@@ -141,6 +173,8 @@ class AccountController @Inject constructor(
             nameFilterTextField.clear()
             currencyFilterComboBox.value = null
             tagFilterComboBox.value = null
+            tagGroupFilters.forEach { it.reset() }
+            kindFilter.reset()
         }
 
         masterDetailFormDriver = MasterDetailFormDriver(
@@ -177,7 +211,9 @@ class AccountController @Inject constructor(
                     account.content.name.lowercase().contains(nameFilter) ||
                     groupText(account.content.groupPath).lowercase().contains(nameFilter)) &&
                 (currencyFilter == null || account.content.currency.uuid == currencyFilter) &&
-                (tagFilter == null || tagFilter in account.content.tags)
+                (tagFilter == null || tagFilter in account.content.tags) &&
+                tagGroupFilters.all { it.matches(account.content) } &&
+                kindFilter.conditionProperty.value.value.let { it == null || it == account.content.kind }
         }
     }
 

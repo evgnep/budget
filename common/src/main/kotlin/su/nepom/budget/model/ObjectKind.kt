@@ -4,6 +4,7 @@ import su.nepom.budget.db.Session
 import su.nepom.budget.event.ActualVersionContent
 import su.nepom.budget.event.StorableContent
 import su.nepom.budget.event.SubaccountContent
+import su.nepom.budget.event.TagGroupContent
 import su.nepom.budget.event.validate
 
 enum class ObjectKind(
@@ -36,5 +37,6 @@ enum class ObjectKind(
   ACCOUNT_REVISION_STATE("Ревизия счёта", simpleObject = true, autoResolve = true),
   AI_RULES("Инструкции для AI", simpleObject = true),
   DISTRIBUTION("Распределение бюджета", simpleObject = true),
+  TAG_GROUP("Группа тегов", simpleObject = true, validator = { (this as TagGroupContent).validate() }),
   ;
 }

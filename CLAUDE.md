@@ -203,9 +203,36 @@ folder of JSON files. SQLite is a materialized projection of the events.
   is specified in `docs/interest.md`.
 - Distribution of the budget between articles (`ObjectKind.DISTRIBUTION`, `AccountContent.coverOverspend`,
   `common` `utils/distribution*.kt`, `desktop` `ui/distribution`) is specified in `docs/distribution.md`.
+- Tag groups (`ObjectKind.TAG_GROUP`, one value per group in `AccountContent.tags`, `desktop`
+  `ui/taggroup`) are specified in `docs/tag-groups.md`.
 
 ## Conventions
 
 - Comments only when they add understanding, do not prefix with `TODO`; English at <= B1 level; use `-` not
   `–`/`—`. UI strings are in Russian.
+- No real user data in docs, comments, tests, commit messages and so on: no real bank, country,
+  account or person names, amounts and so on. Use neutral examples ("Банк А", "Страна 1",
+  "Счёт 1"). Data from the user's DB, screenshots or the MCP server is private.
 - When you create a new file for a task, `git add` it immediately (stage only) so it shows in diffs.
+
+## Review checklist
+
+- **Sessions and threads.** A `Session` is used only on the thread it was created on. The UI session
+  (`DbService.session`) only on the FX thread; background work opens its own session and keeps it on
+  one thread (coroutines: every call and `close()` inside `coroDbOp`).
+- **Transactions.** Changes that belong together (an object and the accounts or transactions it
+  changes) are saved in one transaction, so a failure leaves no half-done state.
+- **Stored formats.** `*ContentV1` classes are stored in events and synced between places: a new
+  field needs a default value; fields and `@SerialName` values are never renamed or removed. Old
+  events must still be read.
+- **Sync.** Think what happens if the same object (or the accounts it touches) was changed at
+  another place at the same time: the result after sync must be visible and fixable by the user.
+- **Money.** Amounts are `RawMoney` / minor units. `Double` only for rates and display, never for
+  stored amounts.
+- **FX.** UI is changed only on the FX thread (`Platform.runLater` from background). A controller
+  that listens to singleton lists or services uses weak listeners or removes them in `dispose()`.
+- **Other platforms.** A new field in `AccountContent` or other content with a Room entity also needs
+  `android/db-android` (entity, converters, migration).
+- **Docs.** If behaviour differs from the spec in `docs/`, the spec is updated in the same change.
+  MCP texts (`guide.md`, tool descriptions, `SERVER_INSTRUCTIONS`) match the behaviour.
+- **Private data.** No real user data in code, comments, tests or docs (see Conventions).

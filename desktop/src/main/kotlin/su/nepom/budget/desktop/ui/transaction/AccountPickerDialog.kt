@@ -18,6 +18,7 @@ class AccountPickerDialog(
     multi: Boolean,
     currency: CurrencyId? = null,
     kind: AccountKind? = null,
+    groupFilter: AccountPicker.GroupFilter? = null,
 ) : StageOwner {
     override val stage: Stage = Stage()
 
@@ -30,7 +31,7 @@ class AccountPickerDialog(
         if (owner != null) stage.initOwner(owner)
         stage.title = "Выбор счетов"
         stage.scene = Scene(fxmlService.load("account/accountPicker.fxml", stage, this) { controller ->
-            (controller as AccountPickerController).configure(preselected, multi, currency, kind) { picked ->
+            (controller as AccountPickerController).configure(preselected, multi, currency, kind, groupFilter) { picked ->
                 result = picked
                 stage.close()
             }

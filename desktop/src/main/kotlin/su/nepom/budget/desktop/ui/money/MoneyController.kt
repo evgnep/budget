@@ -27,6 +27,7 @@ import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.ui.filter.BooleanFilterWidget
 import su.nepom.budget.desktop.ui.filter.FiltersPaneController
+import su.nepom.budget.desktop.service.TagGroupService
 import su.nepom.budget.desktop.ui.filter.TagsFilterWidget
 import su.nepom.budget.desktop.ui.filter.TextFilterWidget
 import su.nepom.budget.desktop.ui.filter.YearRangeFilterWidget
@@ -66,6 +67,7 @@ class MoneyController @Inject constructor(
     private val accountService: AccountService,
     private val currencyService: CurrencyService,
     private val localSettingsService: LocalSettingsService,
+    private val tagGroupService: TagGroupService,
 ) : Controller, Initializable, StageAwareController, Disposable {
 
     // plain snapshots of the account/currency data actually needed for the calculation - taken on the
@@ -131,10 +133,10 @@ class MoneyController @Inject constructor(
         yearRangeFilterWidget = YearRangeFilterWidget(id = "years", fromYear = getStartYear())
         byYearsFilterWidget = BooleanFilterWidget(id = "byYears", label = "По годам")
         ownerFilterWidget = TextFilterWidget(id = "owner", label = "Владелец")
-        // accountService.tags outlives this controller (it's a singleton-scoped list); TagsFilterWidget
+        // ungroupedTags outlives this controller (it's a singleton-scoped list); TagsFilterWidget
         // binds its CheckComboBox directly to it, so no manual listener/resync is needed here
         excludeTagsFilterWidget =
-            TagsFilterWidget(id = "excludeTags", label = "Исключить теги", items = accountService.tags)
+            TagsFilterWidget(id = "excludeTags", label = "Исключить теги", items = tagGroupService.ungroupedTags)
 
         filtersPaneController = FiltersPaneController(
             filtersFlowPane,

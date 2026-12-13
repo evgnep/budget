@@ -52,6 +52,7 @@ class BudgetApplication : Application() {
     private val dashboardButtons = mutableListOf<ToggleButton>()
     private val dashboardCardDisposables = mutableListOf<Disposable>()
     private var activeDashboardId: Uuid? = null
+    private var tagGroupsShown = false
 
     private val uiScope = CoroutineScope(Dispatchers.Default)
 
@@ -83,6 +84,7 @@ class BudgetApplication : Application() {
         budgetComponent.localSettingsService().bindWindowBounds(stage, "main")
         // closing the main window quits the app, even if detached windows are still open
         stage.setOnHidden { Platform.exit() }
+        stage.setOnCloseRequest { if (!canExit()) it.consume() }
         stage.show()
 
         budgetComponent.configurationDialog().showOnStartIfNeed()
@@ -218,15 +220,16 @@ class BudgetApplication : Application() {
         fun menuItem(text: String, action: () -> Unit): MenuItem = MenuItem(text).apply { setOnAction { action() } }
 
         val settingsItem = menuItem("Настройки...") { budgetComponent.configurationDialog().show() }
-        val exitItem = menuItem("Выход") { Platform.exit() }
+        val exitItem = menuItem("Выход") { if (canExit()) Platform.exit() }
         val mcpItem = menuItem("MCP сервер...") { budgetComponent.mcpDialog().show() }
         val fileMenu = Menu("Файл", null, settingsItem, mcpItem, SeparatorMenuItem(), exitItem)
 
         val accountsItem = menuItem("Счета") { activeDashboardId = null; showAccounts() }
         val currenciesItem = menuItem("Валюты") { activeDashboardId = null; showCurrencies() }
+        val tagGroupsItem = menuItem("Группы тегов") { activeDashboardId = null; showTagGroups() }
         val dashboardsItem = menuItem("Дашборды") { activeDashboardId = null; showDashboards() }
         val aiRulesItem = menuItem("Инструкции для AI") { activeDashboardId = null; showAiRules() }
-        val dictMenu = Menu("Справочники", null, accountsItem, currenciesItem, dashboardsItem, aiRulesItem)
+        val dictMenu = Menu("Справочники", null, accountsItem, currenciesItem, tagGroupsItem, dashboardsItem, aiRulesItem)
 
         val openTransactionsItem = menuItem("Список операций") { budgetComponent.windowManager().openTransactions() }
         val openBalancesItem = menuItem("Остатки и обороты") { budgetComponent.windowManager().openBalances() }
@@ -294,6 +297,14 @@ class BudgetApplication : Application() {
     private fun showCurrencies() = setContent(budgetComponent.currencyView().root)
 
     private fun showDashboards() = setContent(budgetComponent.dashboardView().root)
+
+    private fun showTagGroups() {
+        tagGroupsShown = true
+        setContent(budgetComponent.tagGroupView().root)
+    }
+
+    // screens in the main window keep their state when another one is shown, so ask only on exit
+    private fun canExit(): Boolean = !tagGroupsShown || budgetComponent.tagGroupView().canClose()
 
     private fun showAiRules() {
         val view = budgetComponent.aiRulesView()

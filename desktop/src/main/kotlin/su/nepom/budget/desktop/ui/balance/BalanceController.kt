@@ -36,7 +36,10 @@ import su.nepom.budget.desktop.ui.filter.BooleanFilterWidget
 import su.nepom.budget.desktop.ui.filter.CurrencyFilterWidget
 import su.nepom.budget.desktop.ui.filter.DateRangeFilterWidget
 import su.nepom.budget.desktop.ui.filter.FiltersPaneController
+import su.nepom.budget.desktop.ui.filter.SelectFilterWidget
 import su.nepom.budget.desktop.ui.filter.TagFilterWidget
+import su.nepom.budget.desktop.ui.filter.TagGroupFilterWidget
+import su.nepom.budget.desktop.service.TagGroupService
 import su.nepom.budget.desktop.ui.filter.TextFilterWidget
 import su.nepom.budget.desktop.ui.transaction.TransactionController
 import su.nepom.budget.desktop.util.formatDate
@@ -73,6 +76,7 @@ class BalanceController @Inject constructor(
     private val subaccountService: SubaccountService,
     private val windowManager: WindowManager,
     private val localSettingsService: LocalSettingsService,
+    private val tagGroupService: TagGroupService,
 ) : Controller, Initializable, StageAwareController, Disposable {
 
     private class BalanceRow(
@@ -111,8 +115,10 @@ class BalanceController @Inject constructor(
     private lateinit var ownerFilterWidget: TextFilterWidget
     private lateinit var currencyFilterWidget: CurrencyFilterWidget
     private lateinit var tagFilterWidget: TagFilterWidget
+    private lateinit var kindFilterWidget: SelectFilterWidget<AccountKind>
     private lateinit var showHiddenFilterWidget: BooleanFilterWidget
     private lateinit var showSubaccountsFilterWidget: BooleanFilterWidget
+    private var tagGroupFilterWidgets: List<TagGroupFilterWidget> = emptyList()
 
     @FXML private lateinit var filtersFlowPane: FlowPane
 
@@ -156,9 +162,12 @@ class BalanceController @Inject constructor(
         nameFilterWidget = TextFilterWidget(id = "name", label = "Название")
         ownerFilterWidget = TextFilterWidget(id = "owner", label = "Владелец")
         currencyFilterWidget = CurrencyFilterWidget(id = "currency", items = visibleCurrencies)
-        tagFilterWidget = TagFilterWidget(id = "tag", items = accountService.tags)
+        tagFilterWidget = TagFilterWidget(id = "tag", items = tagGroupService.ungroupedTags)
+        kindFilterWidget = SelectFilterWidget(id = "kind", label = "Тип", items = AccountKind.entries, toLabel = { it.label })
         showHiddenFilterWidget = BooleanFilterWidget(id = "showHidden", label = "Скрытые")
         showSubaccountsFilterWidget = BooleanFilterWidget(id = "showSubaccounts", label = "Показывать субсчета")
+        // groups added later get their filter when the window is opened again
+        tagGroupFilterWidgets = TagGroupFilterWidget.forGroups(tagGroupService.groups.map { it.content })
 
         filtersPaneController = FiltersPaneController(
             filtersFlowPane,
@@ -168,6 +177,8 @@ class BalanceController @Inject constructor(
                 ownerFilterWidget,
                 currencyFilterWidget,
                 tagFilterWidget,
+                kindFilterWidget,
+            ) + tagGroupFilterWidgets + listOf(
                 showHiddenFilterWidget,
                 showSubaccountsFilterWidget,
             ),
@@ -296,6 +307,7 @@ class BalanceController @Inject constructor(
         val ownerFilter = ownerFilterWidget.conditionProperty.value.text.lowercase()
         val currencyFilter = currencyFilterWidget.conditionProperty.value.currency
         val tagFilter = tagFilterWidget.conditionProperty.value.tag
+        val kindFilter = kindFilterWidget.conditionProperty.value.value
         val showHidden = showHiddenFilterWidget.conditionProperty.value.value
         return accountService.accounts
             .filter { account ->
@@ -303,7 +315,9 @@ class BalanceController @Inject constructor(
                     (nameFilter.isEmpty() || account.content.name.lowercase().contains(nameFilter)) &&
                     (ownerFilter.isEmpty() || account.content.owner.orEmpty().lowercase().contains(ownerFilter)) &&
                     (currencyFilter == null || account.content.currency == currencyFilter) &&
-                    (tagFilter == null || tagFilter in account.content.tags)
+                    (tagFilter == null || tagFilter in account.content.tags) &&
+                    (kindFilter == null || account.content.kind == kindFilter) &&
+                    tagGroupFilterWidgets.all { it.matches(account.content) }
             }
             .sortedBy { it.content.name.lowercase() }
     }

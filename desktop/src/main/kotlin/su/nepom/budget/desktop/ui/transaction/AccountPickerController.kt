@@ -18,6 +18,7 @@ import javafx.scene.control.TableView
 import javafx.scene.control.TextField
 import javafx.scene.control.cell.CheckBoxTableCell
 import javafx.scene.input.KeyCode
+import javafx.scene.layout.FlowPane
 import javafx.stage.Stage
 import javafx.util.StringConverter
 import su.nepom.budget.desktop.model.AccountObservable
@@ -25,6 +26,8 @@ import su.nepom.budget.desktop.model.CurrencyObservable
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.LocalSettingsService
+import su.nepom.budget.desktop.service.TagGroupService
+import su.nepom.budget.desktop.ui.filter.TagGroupFilterWidget
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.model.AccountId
@@ -37,6 +40,7 @@ import java.util.ResourceBundle
 class AccountPickerController @Inject constructor(
     private val accountService: AccountService,
     private val currencyService: CurrencyService,
+    private val tagGroupService: TagGroupService,
     private val localSettingsService: LocalSettingsService,
 ) : Controller, Initializable, StageAwareController {
 
@@ -64,6 +68,11 @@ class AccountPickerController @Inject constructor(
     private var preselectedIds: Set<String> = emptySet()
     private var lockedCurrency: CurrencyId? = null
     private var lockedKind: AccountKind? = null
+    private var groupFilter: AccountPicker.GroupFilter? = null
+    private var tagGroupFilters: List<TagGroupFilterWidget> = emptyList()
+
+    @FXML
+    private lateinit var tagGroupFiltersPane: FlowPane
 
     @FXML
     private lateinit var nameFilterTextField: TextField
@@ -129,6 +138,7 @@ class AccountPickerController @Inject constructor(
         multi: Boolean,
         currency: CurrencyId? = null,
         kind: AccountKind? = null,
+        groupFilter: AccountPicker.GroupFilter? = null,
         onDone: (Set<AccountId>?) -> Unit,
     ) {
         this.multi = multi
@@ -136,6 +146,23 @@ class AccountPickerController @Inject constructor(
         this.preselectedIds = preselected.map { it.uuid.id }.toSet()
         this.lockedCurrency = currency
         this.lockedKind = kind
+        this.groupFilter = groupFilter
+    }
+
+    private fun buildTagGroupFilters() {
+        val custom = groupFilter
+        val groups = TagGroupFilterWidget.visibleSorted(tagGroupService.groups.map { it.content })
+        tagGroupFilters = groups.map { group ->
+            if (custom != null && custom.source.group.id == group.id) TagGroupFilterWidget(custom.source, custom.initial)
+            else TagGroupFilterWidget(TagGroupFilterWidget.Source(group))
+        }
+        if (custom != null && groups.none { it.id == custom.source.group.id }) {
+            tagGroupFilters = tagGroupFilters + TagGroupFilterWidget(custom.source, custom.initial)
+        }
+        tagGroupFiltersPane.children.setAll(tagGroupFilters.map { it.node })
+        tagGroupFiltersPane.isVisible = tagGroupFilters.isNotEmpty()
+        tagGroupFiltersPane.isManaged = tagGroupFilters.isNotEmpty()
+        tagGroupFilters.forEach { widget -> widget.conditionProperty.addListener { _, _, _ -> updateFilter() } }
     }
 
     override fun initialize(location: URL?, resources: ResourceBundle?) {
@@ -158,7 +185,7 @@ class AccountPickerController @Inject constructor(
 
         currencyFilterComboBox.items = currencyService.currencies
         currencyFilterComboBox.converter = currencyConverter
-        tagFilterComboBox.items = accountService.tags
+        tagFilterComboBox.items = tagGroupService.ungroupedTags
 
         // currency is fixed from the caller - the user filter is pointless, hide it
         if (lockedCurrency != null) {
@@ -172,6 +199,7 @@ class AccountPickerController @Inject constructor(
         currencyFilterComboBox.valueProperty().addListener { _, _, _ -> updateFilter() }
         tagFilterComboBox.valueProperty().addListener { _, _, _ -> updateFilter() }
         showHiddenCheckbox.selectedProperty().addListener { _, _, _ -> updateFilter() }
+        buildTagGroupFilters()
         allRows.forEach { row -> row.selected.addListener { _, _, _ -> updateCountLabel() } }
         updateFilter()
 
@@ -180,6 +208,7 @@ class AccountPickerController @Inject constructor(
             currencyFilterComboBox.value = null
             tagFilterComboBox.value = null
             showHiddenCheckbox.isSelected = false
+            tagGroupFilters.forEach { it.reset() }
         }
         selectAllButton.setOnAction { filtered.forEach { it.selected.set(true) } }
         clearAllButton.setOnAction { allRows.forEach { it.selected.set(false) } }
@@ -263,9 +292,11 @@ class AccountPickerController @Inject constructor(
         val showHidden = showHiddenCheckbox.isSelected
         val lockedCurrency = lockedCurrency
         val lockedKind = lockedKind
+        val groupFilters = tagGroupFilters
         filtered.setPredicate { row ->
             val content = row.account.content
-            (lockedCurrency == null || content.currency == lockedCurrency) &&
+            groupFilters.all { it.matches(content) } &&
+                (lockedCurrency == null || content.currency == lockedCurrency) &&
                 (lockedKind == null || content.kind == lockedKind) &&
                 (showHidden || !content.hidden) &&
                 (nameFilter.isEmpty() ||
