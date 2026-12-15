@@ -39,6 +39,8 @@ internal data class AccountRow(
   @ColumnInfo(name = "ai_description") val aiDescription: String = "",
   @ColumnInfo(name = "interest_role") val interestRole: String = "NONE",
   @ColumnInfo(name = "cover_overspend") val coverOverspend: Boolean = false,
+  @ColumnInfo(name = "exclude_from_coverage") val excludeFromCoverage: Boolean = false,
+  @ColumnInfo(name = "coverage_priority") val coveragePriority: Int = 0,
 )
 
 @Entity(tableName = "account_rest")

@@ -1,6 +1,7 @@
 package su.nepom.budget.desktop.model
 
 import javafx.beans.Observable
+import kotlinx.datetime.LocalDate
 import su.nepom.budget.db.Session
 import su.nepom.budget.desktop.util.db.ObservableEntity
 import su.nepom.budget.desktop.util.db.ObservableEntityBuilder
@@ -35,7 +36,11 @@ class SubaccountObservable(
     var rest: RawMoney = source.content.rest
     var hidden: Boolean = source.content.isHidden
 
-    override fun buildContent() = SubaccountContent(id, accountId, name, rest, hidden)
+    var availableFrom: LocalDate? = source.content.availableFrom
+    var earlyWithdrawal: Boolean = source.content.earlyWithdrawal
+
+    override fun buildContent() =
+      SubaccountContent(id, accountId, name, rest, hidden, availableFrom, earlyWithdrawal)
 
     override fun saveAndUpdate(session: Session, target: SubaccountObservable) {
       val content = buildContent()

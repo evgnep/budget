@@ -207,6 +207,9 @@ folder of JSON files. SQLite is a materialized projection of the events.
   `ui/taggroup`) are specified in `docs/tag-groups.md`.
 - The "Разрезы" window (money on a date split by currency, owner and tag groups; `common`
   `utils/slices.kt`, `desktop` `ui/slices`) is specified in `docs/slices.md`.
+- Coverage of the budget by money ("Обеспеченность": `ObjectKind.COVERAGE_POOL`, dates of
+  subaccounts, `AccountContent.excludeFromCoverage` / `coveragePriority`, `common` `utils/coverage.kt`, `desktop`
+  `ui/coverage`) is specified in `docs/coverage.md`.
 
 ## Conventions
 

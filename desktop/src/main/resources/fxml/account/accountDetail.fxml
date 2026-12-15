@@ -11,6 +11,7 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
@@ -60,20 +61,43 @@
             <Label fx:id="pairStatusLabel" wrapText="true" />
          </children>
       </HBox>
-      <HBox alignment="CENTER_LEFT" spacing="15.0" GridPane.columnIndex="1" GridPane.rowIndex="7">
+      <VBox spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="7">
          <children>
-            <CheckBox fx:id="hiddenCheckbox" mnemonicParsing="false" text="Скрытый" />
-            <Label text="Пометка остатка" />
-            <ComboBox fx:id="restMarkComboBox" />
-            <HBox fx:id="interestRoleBox" alignment="CENTER_LEFT" spacing="5.0">
+            <HBox alignment="CENTER_LEFT" spacing="15.0">
                <children>
-                  <Label text="Проценты" />
-                  <ComboBox fx:id="interestRoleComboBox" />
+                  <CheckBox fx:id="hiddenCheckbox" mnemonicParsing="false" text="Скрытый" />
+                  <Label text="Пометка остатка" />
+                  <ComboBox fx:id="restMarkComboBox" />
+                  <HBox fx:id="interestRoleBox" alignment="CENTER_LEFT" spacing="5.0">
+                     <children>
+                        <Label text="Проценты" />
+                        <ComboBox fx:id="interestRoleComboBox" />
+                     </children>
+                  </HBox>
                </children>
             </HBox>
-            <CheckBox fx:id="coverOverspendCheckbox" mnemonicParsing="false" text="Покрывать перерасход при распределении" />
+            <HBox alignment="CENTER_LEFT" spacing="15.0">
+               <children>
+                  <CheckBox fx:id="coverOverspendCheckbox" mnemonicParsing="false" text="Покрывать перерасход при распределении" />
+                  <CheckBox fx:id="excludeFromCoverageCheckbox" mnemonicParsing="false" text="Не участвует в обеспеченности">
+                     <tooltip>
+                        <Tooltip text="Счёт не учитывается в окне &quot;Обеспеченность&quot;: деньги (например, брокерский счёт) не обеспечивают бюджет, бюджетному счёту (например, &quot;Инвестиции&quot;) не нужны деньги" />
+                     </tooltip>
+                  </CheckBox>
+                  <HBox fx:id="coveragePriorityBox" alignment="CENTER_LEFT" spacing="5.0">
+                     <children>
+                        <Label text="Приоритет обеспечения" />
+                        <TextField fx:id="coveragePriorityField" prefWidth="50.0">
+                           <tooltip>
+                              <Tooltip text="0 - самый важный. В окне &quot;Обеспеченность&quot; деньги сначала отдаются счетам с меньшим приоритетом, разрыв достаётся менее важным" />
+                           </tooltip>
+                        </TextField>
+                     </children>
+                  </HBox>
+               </children>
+            </HBox>
          </children>
-      </HBox>
+      </VBox>
       <Label text="Владелец" GridPane.rowIndex="8" />
       <TextField fx:id="ownerTextField" promptText="необязательно" GridPane.columnIndex="1" GridPane.rowIndex="8" />
       <Label text="Теги" GridPane.rowIndex="9" GridPane.valignment="TOP" />

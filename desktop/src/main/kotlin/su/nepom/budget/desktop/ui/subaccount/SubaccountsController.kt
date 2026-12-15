@@ -36,6 +36,7 @@ import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.minus
 import su.nepom.budget.model.plus
 import su.nepom.budget.utils.format
+import su.nepom.budget.desktop.ui.coverage.formatDate
 import java.net.URL
 import java.util.*
 
@@ -81,6 +82,9 @@ class SubaccountsController @Inject constructor(
     private lateinit var restColumn: TableColumn<SubaccountObservable, String>
 
     @FXML
+    private lateinit var availableFromColumn: TableColumn<SubaccountObservable, String>
+
+    @FXML
     private lateinit var hiddenColumn: TableColumn<SubaccountObservable, Boolean>
 
     @FXML
@@ -113,6 +117,13 @@ class SubaccountsController @Inject constructor(
 
         nameColumn.setCellValueFactory { it.value.name }
         restColumn.setCellValueFactory { it.value.rest.map { rest -> rest.format(digitsAfterPoint) } }
+        availableFromColumn.setCellValueFactory {
+            it.value.contentProperty.map { content ->
+                content.availableFrom?.formatDate()?.let { date ->
+                    if (content.earlyWithdrawal) "$date *" else date
+                } ?: ""
+            }
+        }
         hiddenColumn.setCellValueFactory { it.value.hidden }
         hiddenColumn.cellFactory = CheckBoxTableCell.forTableColumn(hiddenColumn)
 

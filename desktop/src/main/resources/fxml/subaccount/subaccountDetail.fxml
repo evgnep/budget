@@ -4,6 +4,8 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ButtonBar?>
 <?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.ColumnConstraints?>
@@ -19,6 +21,8 @@
       <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="NEVER" />
       <RowConstraints vgrow="NEVER" />
       <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
       <RowConstraints />
    </rowConstraints>
    <children>
@@ -26,8 +30,15 @@
       <TextField fx:id="nameTextField" GridPane.columnIndex="1" GridPane.rowIndex="0" />
       <Label text="Остаток" GridPane.rowIndex="1" />
       <TextField fx:id="restTextField" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-      <CheckBox fx:id="hiddenCheckbox" mnemonicParsing="false" text="Скрыт" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-      <ButtonBar GridPane.columnSpan="2" GridPane.rowIndex="3">
+      <Label text="Доступно с" GridPane.rowIndex="2" />
+      <DatePicker fx:id="availableFromDatePicker" GridPane.columnIndex="1" GridPane.rowIndex="2">
+         <tooltip>
+            <Tooltip text="С какой даты деньги можно забрать (окончание вклада). Пусто - сразу" />
+         </tooltip>
+      </DatePicker>
+      <CheckBox fx:id="earlyWithdrawalCheckbox" mnemonicParsing="false" text="Можно снять досрочно" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+      <CheckBox fx:id="hiddenCheckbox" mnemonicParsing="false" text="Скрыт" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+      <ButtonBar GridPane.columnSpan="2" GridPane.rowIndex="5">
         <buttons>
           <Button fx:id="okButton" mnemonicParsing="false" text="Сохранить" />
             <Button fx:id="cancelButton" mnemonicParsing="false" text="Отмена" />

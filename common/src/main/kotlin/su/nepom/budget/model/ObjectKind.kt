@@ -2,6 +2,7 @@ package su.nepom.budget.model
 
 import su.nepom.budget.db.Session
 import su.nepom.budget.event.ActualVersionContent
+import su.nepom.budget.event.CoveragePoolContent
 import su.nepom.budget.event.StorableContent
 import su.nepom.budget.event.SubaccountContent
 import su.nepom.budget.event.TagGroupContent
@@ -38,5 +39,6 @@ enum class ObjectKind(
   AI_RULES("Инструкции для AI", simpleObject = true),
   DISTRIBUTION("Распределение бюджета", simpleObject = true),
   TAG_GROUP("Группа тегов", simpleObject = true, validator = { (this as TagGroupContent).validate() }),
+  COVERAGE_POOL("Пул обеспечения", simpleObject = true, validator = { (this as CoveragePoolContent).validate() }),
   ;
 }

@@ -44,6 +44,8 @@ internal object Accounts : Table<AccountEntity>("account") {
     val aiDescription = varchar("ai_description").bindTo { it.aiDescription }
     val interestRole = varchar("interest_role").bindTo { it.interestRole }
     val coverOverspend = boolean("cover_overspend").bindTo { it.coverOverspend }
+    val excludeFromCoverage = boolean("exclude_from_coverage").bindTo { it.excludeFromCoverage }
+    val coveragePriority = int("coverage_priority").bindTo { it.coveragePriority }
 }
 
 internal interface AccountEntity : Entity<AccountEntity> {
@@ -65,6 +67,8 @@ internal interface AccountEntity : Entity<AccountEntity> {
     var aiDescription: String
     var interestRole: String
     var coverOverspend: Boolean
+    var excludeFromCoverage: Boolean
+    var coveragePriority: Int
 
     companion object : Entity.Factory<AccountEntity>()
 
@@ -87,6 +91,8 @@ internal interface AccountEntity : Entity<AccountEntity> {
         aiDescription,
         InterestRole.valueOf(interestRole),
         coverOverspend,
+        excludeFromCoverage,
+        coveragePriority,
     )
 }
 
@@ -110,6 +116,8 @@ internal fun AccountContent.toEntity() = AccountEntity {
     aiDescription = s.aiDescription
     interestRole = s.interestRole.name
     coverOverspend = s.coverOverspend
+    excludeFromCoverage = s.excludeFromCoverage
+    coveragePriority = s.coveragePriority
 }
 
 internal val Database.accounts get() = this.sequenceOf(Accounts)

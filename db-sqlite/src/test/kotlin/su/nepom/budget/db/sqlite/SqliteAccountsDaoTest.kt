@@ -99,6 +99,41 @@ internal class SqliteAccountsDaoTest : AbstractDbTest() {
     }
 
     @Test
+    fun `exclude from coverage is saved`() {
+        val account = createAccount("account", currency1).copy(kind = AccountKind.MONEY, excludeFromCoverage = true)
+        session.accountDao.save(account)
+        session.commit()
+        // then
+        assertThat(session.accountDao.getById(account.uuid)?.excludeFromCoverage).isTrue()
+    }
+
+    @Test
+    fun `budget account can be excluded from coverage and has a priority`() {
+        val account = createAccount("account", currency1)
+            .copy(kind = AccountKind.BUDGET, excludeFromCoverage = true, coveragePriority = 2)
+        session.accountDao.save(account)
+        session.commit()
+        // then
+        val saved = session.accountDao.getById(account.uuid)
+        assertThat(saved?.excludeFromCoverage).isTrue()
+        assertThat(saved?.coveragePriority).isEqualTo(2)
+    }
+
+    @Test
+    fun `coverage priority is not allowed for money accounts`() {
+        val account = createAccount("account", currency1).copy(kind = AccountKind.MONEY, coveragePriority = 1)
+        assertThatThrownBy { session.accountDao.save(account) }
+            .hasMessageContaining("coveragePriority is only allowed for BUDGET accounts")
+    }
+
+    @Test
+    fun `coverage priority can't be negative`() {
+        val account = createAccount("account", currency1).copy(kind = AccountKind.BUDGET, coveragePriority = -1)
+        assertThatThrownBy { session.accountDao.save(account) }
+            .hasMessageContaining("coveragePriority must not be negative")
+    }
+
+    @Test
     fun getAllTags() {
         session.accountDao.save(createAccount("account1", currency1).copy(tags = setOf("food", "home")))
         session.accountDao.save(createAccount("account2", currency1).copy(tags = setOf("home", "car")))

@@ -30,6 +30,30 @@ class AccountContentJsonTest {
   }
 
   @Test
+  fun `exclude from coverage is kept and old events are not excluded`() {
+    val money = account.copy(kind = AccountKind.MONEY)
+    val excluded = money.copy(excludeFromCoverage = true)
+    val string = Json.encodeToString(excluded as StorableContent)
+    assertThat(Json.decodeFromString<StorableContent>(string)).isEqualTo(excluded)
+
+    val old = string.replace(",\"excludeFromCoverage\":true", "")
+    assertThat(old).isNotEqualTo(string)
+    assertThat(Json.decodeFromString<StorableContent>(old)).isEqualTo(money)
+  }
+
+  @Test
+  fun `coverage priority is kept and old events have priority 0`() {
+    val budget = account.copy(kind = AccountKind.BUDGET)
+    val prioritized = budget.copy(coveragePriority = 3)
+    val string = Json.encodeToString(prioritized as StorableContent)
+    assertThat(Json.decodeFromString<StorableContent>(string)).isEqualTo(prioritized)
+
+    val old = string.replace(",\"coveragePriority\":3", "")
+    assertThat(old).isNotEqualTo(string)
+    assertThat(Json.decodeFromString<StorableContent>(old)).isEqualTo(budget)
+  }
+
+  @Test
   fun `cover overspend is kept and old events do not cover`() {
     val covering = account.copy(coverOverspend = true)
     val string = Json.encodeToString(covering as StorableContent)

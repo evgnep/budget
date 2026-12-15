@@ -79,6 +79,8 @@ internal fun AccountRow.toContent() = AccountContent(
   aiDescription,
   InterestRole.valueOf(interestRole),
   coverOverspend,
+  excludeFromCoverage,
+  coveragePriority,
 )
 
 internal fun AccountContent.toRow() = AccountRow(
@@ -100,6 +102,8 @@ internal fun AccountContent.toRow() = AccountRow(
   aiDescription = aiDescription,
   interestRole = interestRole.name,
   coverOverspend = coverOverspend,
+  excludeFromCoverage = excludeFromCoverage,
+  coveragePriority = coveragePriority,
 )
 
 internal fun Set<String>.tagsToDb(): String = joinToString(separator = " ") {

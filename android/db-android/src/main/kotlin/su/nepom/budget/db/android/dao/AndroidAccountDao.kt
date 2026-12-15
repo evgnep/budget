@@ -68,6 +68,10 @@ internal class AndroidAccountDao(session: AndroidSession) :
     require(!content.coverOverspend || content.kind == AccountKind.BUDGET) {
       "coverOverspend is only allowed for BUDGET accounts"
     }
+    require(content.coveragePriority == 0 || content.kind == AccountKind.BUDGET) {
+      "coveragePriority is only allowed for BUDGET accounts"
+    }
+    require(content.coveragePriority >= 0) { "coveragePriority must not be negative" }
   }
 
   private fun validateInterestRole(content: AccountContent) {

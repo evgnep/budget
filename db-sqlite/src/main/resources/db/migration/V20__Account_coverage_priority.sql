@@ -1,0 +1,1 @@
+ALTER TABLE account ADD COLUMN coverage_priority INTEGER NOT NULL DEFAULT 0;

@@ -51,6 +51,9 @@ data class AccountContentV1(
   val interestRole: InterestRole = InterestRole.NONE,
   // only for BUDGET accounts, see docs/distribution.md
   val coverOverspend: Boolean = false,
+  val excludeFromCoverage: Boolean = false,
+  // only for BUDGET accounts, >= 0, a smaller value is covered first, see docs/coverage.md
+  val coveragePriority: Int = 0,
 ) : StorableContent, ActualVersionContent {
   override val objectKind: ObjectKind get() = ObjectKind.ACCOUNT
 

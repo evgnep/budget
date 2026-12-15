@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ButtonBar?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+
+<GridPane hgap="5.0" vgap="8.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.coverage.CoveragePoolDetailController">
+   <columnConstraints>
+      <ColumnConstraints halignment="RIGHT" hgrow="NEVER" minWidth="110.0" />
+      <ColumnConstraints hgrow="ALWAYS" minWidth="10.0" prefWidth="420.0" />
+   </columnConstraints>
+   <rowConstraints>
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints valignment="TOP" vgrow="SOMETIMES" />
+      <RowConstraints valignment="TOP" vgrow="NEVER" />
+      <RowConstraints valignment="TOP" vgrow="SOMETIMES" />
+      <RowConstraints vgrow="NEVER" />
+      <RowConstraints vgrow="NEVER" />
+   </rowConstraints>
+   <children>
+      <Label text="Название" GridPane.rowIndex="0" />
+      <TextField fx:id="nameTextField" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+      <Label text="Порядок" GridPane.rowIndex="1" />
+      <TextField fx:id="orderNoField" maxWidth="80.0" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+      <Label text="Счета бюджета" GridPane.rowIndex="2" />
+      <VBox fx:id="accountsBox" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="2">
+         <children>
+            <ListView fx:id="accountsListView" prefHeight="120.0" VBox.vgrow="ALWAYS" />
+            <HBox spacing="5.0">
+               <children>
+                  <Button fx:id="addAccountsButton" mnemonicParsing="false" text="Добавить..." />
+                  <Button fx:id="removeAccountButton" mnemonicParsing="false" text="Убрать" />
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+
+      <Label text="Когда нужны" GridPane.rowIndex="3" />
+      <VBox fx:id="ruleBox" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="3">
+         <children>
+            <ComboBox fx:id="ruleKindComboBox" />
+            <HBox fx:id="byDateBox" alignment="CENTER_LEFT" spacing="5.0">
+               <children>
+                  <Label text="Дата" />
+                  <DatePicker fx:id="byDatePicker" prefWidth="130.0" />
+               </children>
+            </HBox>
+            <HBox fx:id="spreadBox" alignment="CENTER_LEFT" spacing="5.0">
+               <children>
+                  <Label text="Через" />
+                  <TextField fx:id="afterMonthsField" prefWidth="45.0" />
+                  <Label text="мес. с числа" />
+                  <TextField fx:id="dayField" prefWidth="45.0" />
+                  <Label text=", делить на" />
+                  <TextField fx:id="monthsField" prefWidth="45.0" />
+                  <Label text="мес." />
+               </children>
+            </HBox>
+            <VBox fx:id="scheduleBox" spacing="5.0">
+               <children>
+                  <ListView fx:id="scheduleListView" prefHeight="100.0" />
+                  <HBox alignment="CENTER_LEFT" spacing="5.0">
+                     <children>
+                        <DatePicker fx:id="rowDatePicker" prefWidth="130.0" />
+                        <TextField fx:id="rowAmountField" prefWidth="100.0" promptText="сумма" />
+                        <ComboBox fx:id="rowCurrencyComboBox" prefWidth="110.0" promptText="валюта" />
+                        <Button fx:id="addRowButton" mnemonicParsing="false" text="Добавить" />
+                        <Button fx:id="removeRowButton" mnemonicParsing="false" text="Убрать" />
+                     </children>
+                  </HBox>
+                  <Label text="Что останется от пула после всех строк, нужно к последней дате" wrapText="true" />
+               </children>
+            </VBox>
+         </children>
+      </VBox>
+
+      <Label text="Допустимые теги" GridPane.rowIndex="4" />
+      <VBox fx:id="tagsBox" spacing="5.0" GridPane.columnIndex="1" GridPane.rowIndex="4">
+         <children>
+            <ListView fx:id="tagsListView" prefHeight="80.0" VBox.vgrow="ALWAYS" />
+            <HBox spacing="5.0">
+               <children>
+                  <ComboBox fx:id="tagComboBox" editable="true" prefWidth="180.0" promptText="тег" />
+                  <Button fx:id="addTagButton" mnemonicParsing="false" text="Добавить" />
+                  <Button fx:id="removeTagButton" mnemonicParsing="false" text="Убрать" />
+               </children>
+            </HBox>
+            <Label text="Пусто - подходят все денежные счета. Теги одной группы - &quot;или&quot;, разных групп - &quot;и&quot;" wrapText="true" />
+         </children>
+      </VBox>
+
+      <CheckBox fx:id="hiddenCheckbox" mnemonicParsing="false" text="Удалён" GridPane.columnIndex="1" GridPane.rowIndex="5">
+         <tooltip>
+            <Tooltip text="Счета удалённого пула считаются &quot;нужно сразу&quot;" />
+         </tooltip>
+      </CheckBox>
+      <ButtonBar GridPane.columnSpan="2" GridPane.rowIndex="6">
+        <buttons>
+          <Button fx:id="okButton" mnemonicParsing="false" text="Сохранить" />
+          <Button fx:id="cancelButton" mnemonicParsing="false" text="Отмена" />
+        </buttons>
+         <padding>
+            <Insets top="10.0" />
+         </padding>
+      </ButtonBar>
+   </children>
+   <padding>
+      <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+   </padding>
+</GridPane>

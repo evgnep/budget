@@ -5,11 +5,15 @@ import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.control.Button
 import javafx.scene.control.CheckBox
+import javafx.scene.control.DatePicker
 import javafx.scene.control.TextField
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import su.nepom.budget.desktop.model.SubaccountObservable
 import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.FormDriver
+import su.nepom.budget.desktop.util.fx.setupFlexibleDateFormat
 import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.utils.format
@@ -34,6 +38,12 @@ class SubaccountDetailController @Inject constructor(
     private lateinit var restTextField: TextField
 
     @FXML
+    private lateinit var availableFromDatePicker: DatePicker
+
+    @FXML
+    private lateinit var earlyWithdrawalCheckbox: CheckBox
+
+    @FXML
     private lateinit var hiddenCheckbox: CheckBox
 
     @FXML
@@ -52,6 +62,7 @@ class SubaccountDetailController @Inject constructor(
     }
 
     override fun initialize(location: URL?, resources: ResourceBundle?) {
+        availableFromDatePicker.setupFlexibleDateFormat()
         formDriver = FormDriver.builder(okButton, cancelButton, factory, dbService.sessionProperty)
             .field(
                 "name",
@@ -73,6 +84,18 @@ class SubaccountDetailController @Inject constructor(
                     if (restTextField.text.toRawMoneyOrNull(digitsAfterPoint) == null) it.error("Некорректная сумма")
                 }.immediateClear()
             }
+            .field(
+                "availableFrom",
+                availableFromDatePicker,
+                availableFromDatePicker.valueProperty(),
+                { it?.content?.availableFrom?.toJavaLocalDate() },
+                { availableFrom = it?.toKotlinLocalDate() })
+            .field(
+                "earlyWithdrawal",
+                earlyWithdrawalCheckbox,
+                earlyWithdrawalCheckbox.selectedProperty(),
+                { it?.content?.earlyWithdrawal ?: false },
+                { earlyWithdrawal = it })
             .field(
                 "hidden",
                 hiddenCheckbox,

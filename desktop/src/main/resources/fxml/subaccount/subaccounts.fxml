@@ -53,6 +53,7 @@
               <columns>
                 <TableColumn fx:id="nameColumn" editable="false" prefWidth="140.0" text="Название" />
                 <TableColumn fx:id="restColumn" editable="false" prefWidth="120.0" text="Остаток" />
+                <TableColumn fx:id="availableFromColumn" editable="false" prefWidth="100.0" text="Доступно с" />
                   <TableColumn fx:id="hiddenColumn" editable="false" prefWidth="70.0" text="Скрыт" />
               </columns>
                <columnResizePolicy>

@@ -128,6 +128,15 @@ class AccountDetailController @Inject constructor(
     private lateinit var coverOverspendCheckbox: CheckBox
 
     @FXML
+    private lateinit var excludeFromCoverageCheckbox: CheckBox
+
+    @FXML
+    private lateinit var coveragePriorityBox: HBox
+
+    @FXML
+    private lateinit var coveragePriorityField: TextField
+
+    @FXML
     private lateinit var interestRoleBox: HBox
 
     @FXML
@@ -371,6 +380,25 @@ class AccountDetailController @Inject constructor(
                 coverOverspendCheckbox.selectedProperty(),
                 { it?.content?.coverOverspend ?: false },
                 { coverOverspend = it })
+            .field(
+                "excludeFromCoverage",
+                excludeFromCoverageCheckbox,
+                excludeFromCoverageCheckbox.selectedProperty(),
+                { it?.content?.excludeFromCoverage ?: false },
+                { excludeFromCoverage = it })
+            .field(
+                "coveragePriority",
+                coveragePriorityField,
+                coveragePriorityField.textProperty(),
+                { (it?.content?.coveragePriority ?: 0).toString() },
+                { coveragePriority = if (kindComboBox.value == AccountKind.BUDGET) it.trim().toIntOrNull() ?: 0 else 0 }) {
+                withMethod {
+                    val value = coveragePriorityField.text.trim().toIntOrNull()
+                    if (kindComboBox.value == AccountKind.BUDGET && (value == null || value < 0)) {
+                        it.error("Приоритет обеспечения должен быть целым числом от 0")
+                    }
+                }.dependsOn("kind", kindComboBox.valueProperty()).immediateClear()
+            }
             .field(
                 "groupPath",
                 groupPathField,
@@ -678,6 +706,7 @@ class AccountDetailController @Inject constructor(
             if (kind != AccountKind.BUDGET) {
                 interestRoleComboBox.value = InterestRole.NONE
                 coverOverspendCheckbox.isSelected = false
+                coveragePriorityField.text = "0"
             }
         }
         updateInterestRoleVisibility(kindComboBox.value)
@@ -689,6 +718,8 @@ class AccountDetailController @Inject constructor(
         interestRoleBox.isManaged = show
         coverOverspendCheckbox.isVisible = show
         coverOverspendCheckbox.isManaged = show
+        coveragePriorityBox.isVisible = show
+        coveragePriorityBox.isManaged = show
     }
 
     private fun setupPeriodColumns(

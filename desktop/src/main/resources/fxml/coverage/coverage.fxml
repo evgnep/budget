@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TreeTableColumn?>
+<?import javafx.scene.control.TreeTableView?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<TabPane prefHeight="720.0" prefWidth="1100.0" tabClosingPolicy="UNAVAILABLE" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.coverage.CoverageController">
+   <tabs>
+      <Tab text="Обеспеченность">
+         <content>
+            <VBox spacing="6.0">
+               <padding>
+                  <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+               </padding>
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <Label text="В валюте" />
+                        <ComboBox fx:id="targetCurrencyComboBox" prefWidth="140.0" />
+                        <Button fx:id="refreshButton" mnemonicParsing="false" text="Пересчитать" />
+                        <Label fx:id="todayLabel" />
+                     </children>
+                  </HBox>
+                  <Label fx:id="statusLabel" style="-fx-font-size: 1.3em; -fx-font-weight: bold;" wrapText="true" />
+                  <GridPane hgap="20.0" vgap="4.0">
+                     <columnConstraints>
+                        <ColumnConstraints minWidth="120.0" />
+                        <ColumnConstraints minWidth="200.0" />
+                        <ColumnConstraints minWidth="200.0" />
+                     </columnConstraints>
+                     <children>
+                        <Label style="-fx-font-weight: bold;" text="Вклады до срока" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                        <Label style="-fx-font-weight: bold;" text="С досрочным снятием" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+                        <Label style="-fx-font-weight: bold;" text="Валюта строго" GridPane.rowIndex="1" />
+                        <Label fx:id="strictLabel" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                        <Label fx:id="strictEarlyLabel" wrapText="true" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                        <Label style="-fx-font-weight: bold;" text="С обменом" GridPane.rowIndex="2" />
+                        <Label fx:id="exchangeLabel" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                        <Label fx:id="exchangeEarlyLabel" wrapText="true" GridPane.columnIndex="2" GridPane.rowIndex="2" />
+                     </children>
+                  </GridPane>
+                  <Label fx:id="freeLabel" wrapText="true" />
+                  <FlowPane fx:id="warningsPane" hgap="15.0" managed="false" visible="false" vgap="4.0" />
+                  <TreeTableView fx:id="gapTree" showRoot="false" VBox.vgrow="ALWAYS">
+                     <columns>
+                        <TreeTableColumn fx:id="gapNameColumn" prefWidth="560.0" sortable="false" text="Разрывы" />
+                        <TreeTableColumn fx:id="gapDateColumn" prefWidth="110.0" sortable="false" text="Дата" />
+                        <TreeTableColumn fx:id="gapAmountColumn" prefWidth="160.0" sortable="false" style="-fx-alignment: CENTER-RIGHT;" text="Сумма" />
+                     </columns>
+                  </TreeTableView>
+               </children>
+            </VBox>
+         </content>
+      </Tab>
+      <Tab text="По датам">
+         <content>
+            <TabPane tabClosingPolicy="UNAVAILABLE">
+               <tabs>
+                  <Tab text="Обзор">
+                     <content>
+                        <TableView fx:id="overviewTable">
+                           <columns>
+                              <TableColumn fx:id="overviewDateColumn" prefWidth="110.0" sortable="false" text="Дата" />
+                              <TableColumn fx:id="overviewNeededColumn" prefWidth="180.0" sortable="false" style="-fx-alignment: CENTER-RIGHT;" text="Нужно к дате" />
+                              <TableColumn fx:id="overviewAvailableColumn" prefWidth="180.0" sortable="false" style="-fx-alignment: CENTER-RIGHT;" text="Доступно к дате" />
+                              <TableColumn fx:id="overviewDifferenceColumn" prefWidth="160.0" sortable="false" style="-fx-alignment: CENTER-RIGHT;" text="Разница" />
+                           </columns>
+                        </TableView>
+                     </content>
+                  </Tab>
+                  <Tab text="Потребности">
+                     <content>
+                        <TableView fx:id="needsTable">
+                           <columns>
+                              <TableColumn fx:id="needPoolColumn" sortable="false" prefWidth="160.0" text="Пул" />
+                              <TableColumn fx:id="needAccountColumn" sortable="false" prefWidth="200.0" text="Счёт" />
+                              <TableColumn fx:id="needPriorityColumn" sortable="false" prefWidth="80.0" text="Приоритет" />
+                              <TableColumn fx:id="needDateColumn" sortable="false" prefWidth="110.0" text="Нужно к" />
+                              <TableColumn fx:id="needAmountColumn" sortable="false" prefWidth="160.0" style="-fx-alignment: CENTER-RIGHT;" text="Сумма" />
+                              <TableColumn fx:id="needTagsColumn" sortable="false" prefWidth="200.0" text="Допустимые теги" />
+                           </columns>
+                        </TableView>
+                     </content>
+                  </Tab>
+                  <Tab text="Деньги">
+                     <content>
+                        <TableView fx:id="moneyTable">
+                           <columns>
+                              <TableColumn fx:id="moneyAccountColumn" sortable="false" prefWidth="200.0" text="Счёт" />
+                              <TableColumn fx:id="moneySubaccountColumn" sortable="false" prefWidth="160.0" text="Субсчёт" />
+                              <TableColumn fx:id="moneyAvailableFromColumn" sortable="false" prefWidth="110.0" text="Доступно с" />
+                              <TableColumn fx:id="moneyEarlyColumn" sortable="false" prefWidth="90.0" text="Досрочно" />
+                              <TableColumn fx:id="moneyAmountColumn" sortable="false" prefWidth="160.0" style="-fx-alignment: CENTER-RIGHT;" text="Сумма" />
+                           </columns>
+                        </TableView>
+                     </content>
+                  </Tab>
+               </tabs>
+            </TabPane>
+         </content>
+      </Tab>
+      <Tab text="Графики">
+         <content>
+            <VBox spacing="6.0">
+               <padding>
+                  <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+               </padding>
+               <children>
+                  <CheckBox fx:id="earlyChartsCheckbox" mnemonicParsing="false" text="С досрочным снятием вкладов" />
+                  <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+                     <content>
+                        <VBox fx:id="chartsBox" spacing="10.0" />
+                     </content>
+                  </ScrollPane>
+               </children>
+            </VBox>
+         </content>
+      </Tab>
+      <Tab text="Пулы">
+         <content>
+            <fx:include fx:id="pools" source="pools.fxml" />
+         </content>
+      </Tab>
+   </tabs>
+</TabPane>
