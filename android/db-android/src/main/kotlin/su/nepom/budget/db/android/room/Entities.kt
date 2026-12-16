@@ -23,24 +23,11 @@ internal data class CurrencyRow(
 internal data class AccountRow(
   @PrimaryKey val uuid: String,
   val name: String,
-  val description: String,
   @ColumnInfo(name = "currency_uuid") val currencyUuid: String,
   val kind: String,
-  val tags: String,
-  @ColumnInfo(name = "order_no") val orderNo: Int,
-  val hidden: Boolean,
-  val budget: String,
-  @ColumnInfo(name = "group_path") val groupPath: String,
-  @ColumnInfo(name = "rest_mark") val restMark: String,
-  @ColumnInfo(name = "credit_limit") val creditLimit: Long = 0,
   @ColumnInfo(name = "pair_currency") val pairCurrency: String? = null,
-  @ColumnInfo(name = "revision_schedule") val revisionSchedule: String = "{}",
-  val owner: String? = null,
-  @ColumnInfo(name = "ai_description") val aiDescription: String = "",
-  @ColumnInfo(name = "interest_role") val interestRole: String = "NONE",
-  @ColumnInfo(name = "cover_overspend") val coverOverspend: Boolean = false,
-  @ColumnInfo(name = "exclude_from_coverage") val excludeFromCoverage: Boolean = false,
-  @ColumnInfo(name = "coverage_priority") val coveragePriority: Int = 0,
+  // all fields of the account, other columns are copies for SQL queries
+  val content: String,
 )
 
 @Entity(tableName = "account_rest")

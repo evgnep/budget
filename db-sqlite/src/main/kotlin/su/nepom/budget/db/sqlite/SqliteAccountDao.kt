@@ -10,7 +10,6 @@ import su.nepom.budget.db.sqlite.impl.AbstractSqliteCrudDao
 import su.nepom.budget.db.sqlite.mapping.AccountEntity
 import su.nepom.budget.db.sqlite.mapping.Accounts
 import su.nepom.budget.db.sqlite.mapping.accounts
-import su.nepom.budget.db.sqlite.mapping.tagsFromDb
 import su.nepom.budget.db.sqlite.mapping.toEntity
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.model.AccountKind
@@ -31,7 +30,7 @@ internal class SqliteAccountDao(
     override fun idPredicate(table: Accounts, id: Uuid) = table.uuid eq id.id
 
     override fun getAllTags(): Set<String> = session.doReadOp {
-        sequence.map { it.tags }.flatMapTo(sortedSetOf()) { it.tagsFromDb() }
+        getAll().flatMapTo(sortedSetOf()) { it.tags }
     }
 
     override fun getCurrencyExchangeAccounts(

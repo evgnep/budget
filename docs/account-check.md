@@ -129,9 +129,8 @@ data class AccountRevisionStateContentV1(
 
 ## Персистентность
 
-- `db-sqlite/.../migration/V13__Account_revision_schedule.sql` - колонка
-  `account.revision_schedule` (JSON, как `budget`).
-- `db-sqlite/.../migration/V14__Account_owner.sql` - колонка `account.owner` (nullable).
+- `revisionSchedule` и `owner` лежат в колонке `account.content` (JSON всего `AccountContent`)
+  вместе с остальными полями счёта.
 - Для `ACCOUNT_REVISION_STATE` отдельная миграция не нужна - общая таблица
   `simple_object` (`V7__Simple_object.sql`).
 

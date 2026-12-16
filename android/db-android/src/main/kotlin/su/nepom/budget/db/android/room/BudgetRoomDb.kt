@@ -9,6 +9,8 @@ import androidx.room.RoomDatabase
 import androidx.room.Update
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import su.nepom.budget.db.accountContentFromOldColumns
+import su.nepom.budget.db.android.mapping.toRow
 
 @Database(
   entities = [
@@ -21,7 +23,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     PropertyRow::class,
     SimpleObjectRow::class,
   ],
-  version = 7,
+  version = 8,
   exportSchema = false,
 )
 internal abstract class BudgetRoomDb : RoomDatabase() {
@@ -70,7 +72,29 @@ internal val MIGRATIONS: Array<Migration> = arrayOf(
       db.execSQL("ALTER TABLE account ADD COLUMN coverage_priority INTEGER NOT NULL DEFAULT 0")
     }
   },
+  object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) = moveAccountFieldsToContent(db)
+  },
 )
+
+// the table is made again, because old Android versions can't drop columns
+private fun moveAccountFieldsToContent(db: SupportSQLiteDatabase) {
+  db.execSQL(
+    "CREATE TABLE account_new (uuid TEXT NOT NULL, name TEXT NOT NULL, currency_uuid TEXT NOT NULL, " +
+        "kind TEXT NOT NULL, pair_currency TEXT, content TEXT NOT NULL, PRIMARY KEY(uuid))"
+  )
+  db.query("SELECT * FROM account").use { rows ->
+    while (rows.moveToNext()) {
+      val account = accountContentFromOldColumns { rows.getString(rows.getColumnIndexOrThrow(it)) }.toRow()
+      db.execSQL(
+        "INSERT INTO account_new (uuid, name, currency_uuid, kind, pair_currency, content) VALUES (?, ?, ?, ?, ?, ?)",
+        arrayOf(account.uuid, account.name, account.currencyUuid, account.kind, account.pairCurrency, account.content),
+      )
+    }
+  }
+  db.execSQL("DROP TABLE account")
+  db.execSQL("ALTER TABLE account_new RENAME TO account")
+}
 
 @Dao
 internal interface CurrencyRoomDao {
@@ -101,9 +125,6 @@ internal interface AccountRoomDao {
 
   @Query("SELECT count(*) FROM account")
   fun count(): Int
-
-  @Query("SELECT tags FROM account")
-  fun allTags(): List<String>
 
   @Query("SELECT * FROM account WHERE currency_uuid = :currencyUuid AND pair_currency = :pairCurrencyUuid")
   fun byCurrencyAndPair(currencyUuid: String, pairCurrencyUuid: String): List<AccountRow>

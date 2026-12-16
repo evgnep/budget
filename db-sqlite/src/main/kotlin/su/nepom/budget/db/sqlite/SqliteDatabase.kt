@@ -17,6 +17,7 @@ import su.nepom.budget.db.sqlite.impl.TableCopy
 import su.nepom.budget.db.sqlite.mapping.AccountRestEntity
 import su.nepom.budget.db.sqlite.mapping.accounts
 import su.nepom.budget.db.sqlite.mapping.currencies
+import su.nepom.budget.db.sqlite.migration.V21__Account_content
 import su.nepom.budget.db.sqlite.utils.DatabaseHolder
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.CurrencyContent
@@ -50,7 +51,7 @@ internal abstract class FlywayShouldRunFirst(pathToDb: Path) {
 
         logger.info { "Connecting to main database at $normalizedPathToDb" }
 
-        Flyway.configure().dataSource(datasource).load().migrate()
+        Flyway.configure().dataSource(datasource).javaMigrations(V21__Account_content()).load().migrate()
         logger.info { "Migration complete" }
     }
 }

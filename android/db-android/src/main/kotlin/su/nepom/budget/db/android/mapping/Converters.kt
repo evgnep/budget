@@ -3,30 +3,26 @@ package su.nepom.budget.db.android.mapping
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
+import su.nepom.budget.db.accountContentFromDbJson
 import su.nepom.budget.db.android.room.AccountRow
 import su.nepom.budget.db.android.room.CurrencyRow
 import su.nepom.budget.db.android.room.EventRow
 import su.nepom.budget.db.android.room.SimpleObjectRow
 import su.nepom.budget.db.android.room.TransactionItemRow
 import su.nepom.budget.db.android.room.TransactionRow
-import su.nepom.budget.event.AccountBudget
+import su.nepom.budget.db.toDbJson
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.ActualEvent
 import su.nepom.budget.event.ActualVersionContent
 import su.nepom.budget.event.CurrencyContent
-import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.event.StorableContent
 import su.nepom.budget.event.TransactionContent
 import su.nepom.budget.event.TransactionContentItem
 import su.nepom.budget.event.TransactionRecord
-import su.nepom.budget.event.makeAccountCode
 import su.nepom.budget.model.AccountId
-import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.CurrencyCode
 import su.nepom.budget.model.CurrencyId
-import su.nepom.budget.model.InterestRole
 import su.nepom.budget.model.RawMoney
-import su.nepom.budget.model.RestMark
 import su.nepom.budget.model.Uuid
 import su.nepom.budget.model.uuidCode
 
@@ -60,61 +56,16 @@ internal fun CurrencyContent.toRow() = CurrencyRow(
 
 // --- account ---
 
-internal fun AccountRow.toContent() = AccountContent(
-  AccountId(Uuid(uuid), makeAccountCode(name, AccountKind.byCode(kind))),
-  name,
-  description,
-  CurrencyId(Uuid(currencyUuid), CurrencyCode.NULL),
-  AccountKind.byCode(kind),
-  tags.tagsFromDb(),
-  orderNo,
-  hidden,
-  json.decodeFromString<AccountBudget>(budget),
-  json.decodeFromString<List<String>>(groupPath),
-  RestMark.valueOf(restMark),
-  RawMoney(creditLimit),
-  pairCurrency?.let { CurrencyId(Uuid(it)) },
-  json.decodeFromString<RevisionSchedule>(revisionSchedule),
-  owner,
-  aiDescription,
-  InterestRole.valueOf(interestRole),
-  coverOverspend,
-  excludeFromCoverage,
-  coveragePriority,
-)
+internal fun AccountRow.toContent() = accountContentFromDbJson(content)
 
 internal fun AccountContent.toRow() = AccountRow(
   uuid = uuidCode(),
   name = name,
-  description = description,
   currencyUuid = currency.uuidCode(),
   kind = kind.code,
-  tags = tags.tagsToDb(),
-  orderNo = orderNo,
-  hidden = hidden,
-  budget = json.encodeToString(budget),
-  groupPath = json.encodeToString(groupPath),
-  restMark = restMark.name,
-  creditLimit = creditLimit.value,
   pairCurrency = pairCurrency?.uuidCode(),
-  revisionSchedule = json.encodeToString(revisionSchedule),
-  owner = owner,
-  aiDescription = aiDescription,
-  interestRole = interestRole.name,
-  coverOverspend = coverOverspend,
-  excludeFromCoverage = excludeFromCoverage,
-  coveragePriority = coveragePriority,
+  content = toDbJson(),
 )
-
-internal fun Set<String>.tagsToDb(): String = joinToString(separator = " ") {
-  val encoded = it.replace("<", "&lt;").replace(">", "&gt;")
-  "<$encoded>"
-}
-
-internal fun String.tagsFromDb(): Set<String> = split(">").mapNotNullTo(mutableSetOf()) {
-  val value = it.trimStart(' ', '<').replace("&lt;", "<").replace("&gt;", ">")
-  value.ifBlank { null }
-}
 
 // --- transaction ---
 

@@ -307,10 +307,8 @@ CoverageRule (sealed):
     одного дня);
   - `utils/maxFlow.kt` - максимальный поток с целыми ёмкостями (`Long`), можно добавлять рёбра и
     дополнять поток.
-- `db-sqlite`: миграции с колонками `exclude_from_coverage` и `coverage_priority` у `account`,
-  маппинг в `mapping/Accounts.kt`. Пулы и субсчета - простые объекты, схема не меняется.
-- `android/db-android`: поля `excludeFromCoverage` и `coveragePriority` в Room-сущности счёта,
-  конвертерах и миграциях (Android сам окно не показывает).
+- `db-sqlite` и `android/db-android`: `excludeFromCoverage` и `coveragePriority` лежат в колонке
+  `account.content` вместе с остальными полями счёта (Android сам окно не показывает). Пулы и субсчета - простые объекты, схема не меняется.
 - `desktop`:
   - пакет `ui/coverage`, `fxml/coverage`, пункт меню и `WindowManager.openCoverage`;
   - `service/CoveragePoolService` - живой список пулов;

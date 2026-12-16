@@ -220,9 +220,9 @@ Transfer(article, from: CurrencyId, fromAmount, to: CurrencyId, toAmount)
   - `utils/distributionPosting.kt` - построение проводок и их обновление после изменения документа
     (`planDistributionPosting` + `applyDistributionPosting`, одна транзакция), удаление документа;
   - `TransactionDao.Filter.uuids`.
-- `db-sqlite`: `V18__Account_cover_overspend.sql`, маппинг в `mapping/Accounts.kt`, фильтр по
+- `db-sqlite`: фильтр по
   uuid в `SqliteTransactionDao`.
-- `android/db-android`: поле `coverOverspend` в Room-сущности счёта, конвертерах и миграции 4 -> 5
+- поле `coverOverspend` лежит в колонке `account.content` вместе с остальными полями счёта
   (Android сам распределение не показывает).
 - `desktop`:
   - пакет `ui/distribution` (окно со списком документов слева и редактором справа, диалоги строки,

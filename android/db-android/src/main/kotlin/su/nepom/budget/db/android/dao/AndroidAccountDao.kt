@@ -1,7 +1,6 @@
 package su.nepom.budget.db.android.dao
 
 import su.nepom.budget.db.android.AndroidSession
-import su.nepom.budget.db.android.mapping.tagsFromDb
 import su.nepom.budget.db.android.mapping.toContent
 import su.nepom.budget.db.android.mapping.toRow
 import su.nepom.budget.db.dao.AccountDao
@@ -27,7 +26,7 @@ internal class AndroidAccountDao(session: AndroidSession) :
   override fun write(entity: AccountContent) = dao.upsert(entity.toRow())
 
   override fun getAllTags(): Set<String> = session.doReadOp {
-    dao.allTags().flatMapTo(sortedSetOf()) { it.tagsFromDb() }
+    readAll().flatMapTo(sortedSetOf()) { it.tags }
   }
 
   override fun getCurrencyExchangeAccounts(

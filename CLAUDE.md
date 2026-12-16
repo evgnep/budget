@@ -236,8 +236,10 @@ folder of JSON files. SQLite is a materialized projection of the events.
   stored amounts.
 - **FX.** UI is changed only on the FX thread (`Platform.runLater` from background). A controller
   that listens to singleton lists or services uses weak listeners or removes them in `dispose()`.
-- **Other platforms.** A new field in `AccountContent` or other content with a Room entity also needs
-  `android/db-android` (entity, converters, migration).
+- **Account storage.** The `account` tables keep all fields as JSON in `content`, so a new field in
+  `AccountContent` needs no migration. A column is added only if SQL uses the field.
+- **Other platforms.** A new field in other content with a Room entity also needs `android/db-android`
+  (entity, converters, migration).
 - **Docs.** If behaviour differs from the spec in `docs/`, the spec is updated in the same change.
   MCP texts (`guide.md`, tool descriptions, `SERVER_INSTRUCTIONS`) match the behaviour.
 - **Private data.** No real user data in code, comments, tests or docs (see Conventions).

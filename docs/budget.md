@@ -129,10 +129,10 @@
 
 ### `db-sqlite`
 
-- Flyway `V3__Account_budget.sql`: одна текстовая колонка `budget` на таблице `account`
-  с JSON всего `AccountBudget` (`DEFAULT '{}'`); nullable колонка `reserved_until`
+- `AccountBudget` лежит в колонке `account.content` (JSON всего `AccountContent`);
+  Flyway `V3__Account_budget.sql` добавляет nullable колонку `reserved_until`
   (ISO-текст) на таблице `transaction_item`.
-- ktorm-маппинг: `mapping/Accounts.kt` (сериализация `budget` через `Json`),
+- ktorm-маппинг: `mapping/Accounts.kt`,
   `mapping/Transactions.kt` (`reserved_until`).
 - `TransactionDao.sumReservedByAccount(accounts, today): Map<AccountId, RawMoney>` -
   `Σ item.money` по счёту, где `reserved_until > today` (строгое сравнение ISO-строк,
