@@ -49,7 +49,6 @@ fun SubaccountContent.validate(session: Session) {
     "Subaccounts are only allowed for MONEY accounts, but account ${accountId.uuid} is ${account.kind}"
   }
   deposit?.validate()
-  require(!autoRest || deposit == null) { "A deposit can't have an automatic rest" }
 }
 
 /**

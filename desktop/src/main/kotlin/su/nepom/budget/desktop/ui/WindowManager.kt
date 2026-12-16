@@ -161,7 +161,7 @@ class WindowManager @Inject constructor(
     }
 
     fun openSubaccounts(accountId: AccountId, accountName: String) {
-        open("Субсчета: $accountName", null) { stage, collect ->
+        open("Субсчета: $accountName", SubaccountsController.NAME) { stage, collect ->
             stage.setIcon("accounts")
             fxmlService.load("subaccount/subaccounts.fxml", stage, null) { controller ->
                 collect(controller)

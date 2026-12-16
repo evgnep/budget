@@ -172,21 +172,23 @@ class LocalSettingsService @Inject constructor() {
             if (s == null) it[splitPane.id] = SplitPaneSettings()
             it[splitPane.id] as SplitPaneSettings
         }
-        if (splitPaneSettings.dividerPositions.isNotEmpty()) {
-            // JavaFX resets divider positions on the first layout pass after the window becomes
-            // visible, so we have to apply them after WINDOW_SHOWN, deferred by one more pulse.
-            val positions = splitPaneSettings.dividerPositions.toDoubleArray()
-            val apply = { splitPane.setDividerPositions(*positions) }
-            if (stage.isShowing) {
-                Platform.runLater(apply)
-            } else {
-                stage.addEventHandler(WindowEvent.WINDOW_SHOWN) { Platform.runLater(apply) }
-            }
-        }
-        stage.addEventHandler(WindowEvent.WINDOW_HIDDEN) {
+        // saved on every move: windows get no WINDOW_HIDDEN when the app exits
+        fun store() {
             splitPaneSettings.dividerPositions.clear()
             splitPaneSettings.dividerPositions.addAll(splitPane.dividerPositions.toList())
             saveDebounce.playFromStart()
+        }
+        // JavaFX resets divider positions on the first layout pass after the window becomes
+        // visible, so we have to apply them after WINDOW_SHOWN, deferred by one more pulse.
+        val positions = splitPaneSettings.dividerPositions.toDoubleArray()
+        val apply = {
+            if (positions.isNotEmpty()) splitPane.setDividerPositions(*positions)
+            splitPane.dividers.forEach { divider -> divider.positionProperty().addListener { _, _, _ -> store() } }
+        }
+        if (stage.isShowing) {
+            Platform.runLater(apply)
+        } else {
+            stage.addEventHandler(WindowEvent.WINDOW_SHOWN) { Platform.runLater(apply) }
         }
     }
 

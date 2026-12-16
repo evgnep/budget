@@ -60,7 +60,7 @@ class SubaccountObservable(
       SubaccountContent(id, accountId, name, if (autoRest) RawMoney.ZERO else rest, hidden, buildDeposit(), autoRest)
 
     private fun buildDeposit(): DepositInfo? {
-      if (!isDeposit || autoRest) return null
+      if (!isDeposit) return null
       return DepositInfo(
         endDate = requireNotNull(endDate) { "Не задана дата окончания вклада" },
         openDate = openDate,

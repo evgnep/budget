@@ -130,9 +130,6 @@ class SubaccountDetailController @Inject constructor(
         }
         depositPane.visibleProperty().bind(depositCheckbox.selectedProperty())
         depositPane.managedProperty().bind(depositCheckbox.selectedProperty())
-        // a deposit can't have an automatic rest, so only one of the two checkboxes can be chosen
-        depositCheckbox.visibleProperty().bind(autoRestCheckbox.selectedProperty().not())
-        autoRestCheckbox.visibleProperty().bind(depositCheckbox.selectedProperty().not())
         listOf(restLabel, restTextField).forEach {
             it.visibleProperty().bind(autoRestCheckbox.selectedProperty().not())
         }

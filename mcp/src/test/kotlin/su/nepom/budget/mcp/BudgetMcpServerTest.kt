@@ -180,6 +180,20 @@ class BudgetMcpServerTest {
     }
 
     @Test
+    fun `computes the amount of a deposit with automatic rest`() {
+        income(jan10, 10000)
+        val dao = session.simpleObjectDao<SubaccountContent>(ObjectKind.SUBACCOUNT)
+        val deposit = DepositInfo(LocalDate(2030, 3, 1))
+        dao.save(SubaccountContent(Uuid("d1"), card.id, "Вклад 1", RawMoney(0), deposit = deposit, autoRest = true))
+        dao.save(SubaccountContent(Uuid("p1"), card.id, "Карта 1", RawMoney(100)))
+
+        withClient { client ->
+            val found = client.json("list_deposits").getValue("deposits").jsonArray.single().jsonObject
+            assertThat(found.string("amount")).isEqualTo("99.00")
+        }
+    }
+
+    @Test
     fun `gives balances at the end of days`() {
         income(jan10, 10000)
         income(jan12, 550)

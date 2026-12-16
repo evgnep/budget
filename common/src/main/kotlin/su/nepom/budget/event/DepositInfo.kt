@@ -11,17 +11,17 @@ enum class InterestPayment { DAILY, MONTHLY, AT_END }
 data class DepositInfo(
   val endDate: LocalDate,
   val openDate: LocalDate? = null,
-  // TODO percent a year; if floatingRate - the current value
+  // percent a year; if floatingRate - the current value
   val rate: Double? = null,
   val floatingRate: Boolean = false,
   val interestPayment: InterestPayment? = null,
-  // TODO the interest stays on the deposit
+  // the interest stays on the deposit
   val interestToDeposit: Boolean = false,
   val autoRenewal: Boolean = false,
   val replenishment: Boolean = false,
-  // TODO the money can be taken at any day without losing the interest
+  // the money can be taken at any day without losing the interest
   val freeWithdrawal: Boolean = false,
-  // TODO the deposit can be closed before endDate, all the interest is lost
+  // the deposit can be closed before endDate, all the interest is lost
   val earlyWithdrawal: Boolean = false,
   val comment: String = "",
 )

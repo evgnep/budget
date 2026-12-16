@@ -16,6 +16,7 @@ import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.utils.SecondsClock
 import su.nepom.budget.utils.daysLeft
 import su.nepom.budget.utils.toLocalDate
+import su.nepom.budget.utils.withAutoRests
 
 @Serializable
 private class ListDepositsArgs(
@@ -64,8 +65,9 @@ internal val listDepositsTool = typedTool(
     val catalog = Catalog(this)
     val today = SecondsClock.now().toLocalDate()
     val lastDate = days?.let { today.plus(it, DateTimeUnit.DAY) }
-    val deposits = simpleObjectDao<SubaccountContent>(ObjectKind.SUBACCOUNT)
+    val subaccounts = simpleObjectDao<SubaccountContent>(ObjectKind.SUBACCOUNT)
         .getAll(withHidden = args.includeHidden)
+    val deposits = withAutoRests(subaccounts) { transactionDao.accountRest(it, null) }
         .mapNotNull { subaccount ->
             val deposit = subaccount.deposit ?: return@mapNotNull null
             if (lastDate != null && deposit.endDate > lastDate) return@mapNotNull null

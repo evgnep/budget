@@ -30,6 +30,7 @@ import su.nepom.budget.model.ObjectKind
 import su.nepom.budget.model.Uuid
 import su.nepom.budget.utils.daysLeft
 import su.nepom.budget.utils.format
+import su.nepom.budget.utils.withAutoRests
 
 /** Dashboard card with deposits which end soon or have ended already. See docs/deposits.md. */
 class DepositsWidgetController @Inject constructor(
@@ -107,7 +108,8 @@ class DepositsWidgetController @Inject constructor(
         val today = java.time.LocalDate.now().toKotlinLocalDate()
         val lastDate = today.plus(widget.days, DateTimeUnit.DAY)
         val subaccounts = runAndShowError {
-            session.simpleObjectDao<SubaccountContent>(ObjectKind.SUBACCOUNT).getAll(withHidden = false)
+            val all = session.simpleObjectDao<SubaccountContent>(ObjectKind.SUBACCOUNT).getAll(withHidden = false)
+            withAutoRests(all) { session.transactionDao.accountRest(it, null) }
         }.getOrDefault(emptyList())
 
         val rows = subaccounts

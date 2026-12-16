@@ -1,6 +1,8 @@
 package su.nepom.budget.desktop.ui.deposit
 
 import jakarta.inject.Inject
+import javafx.animation.PauseTransition
+import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.collections.ListChangeListener
@@ -19,11 +21,14 @@ import javafx.scene.control.TableView
 import javafx.scene.layout.FlowPane
 import javafx.stage.Stage
 import javafx.util.Callback
+import javafx.util.Duration
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toKotlinLocalDate
+import su.nepom.budget.db.Db
 import su.nepom.budget.desktop.model.SubaccountObservable
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
+import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.service.SubaccountService
 import su.nepom.budget.desktop.service.TagGroupService
@@ -41,6 +46,7 @@ import su.nepom.budget.desktop.util.fx.Disposable
 import su.nepom.budget.desktop.util.fx.MasterDetailFormDriver
 import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.desktop.util.fx.WeakListeners
+import su.nepom.budget.desktop.util.fx.runAndShowError
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.CurrencyContent
 import su.nepom.budget.event.DepositInfo
@@ -53,6 +59,7 @@ import su.nepom.budget.model.plus
 import su.nepom.budget.utils.daysLeft
 import su.nepom.budget.utils.expectedIncome
 import su.nepom.budget.utils.format
+import su.nepom.budget.utils.withAutoRests
 import java.net.URL
 import java.util.*
 
@@ -65,11 +72,16 @@ class DepositsController @Inject constructor(
     private val tagGroupService: TagGroupService,
     private val accountPicker: AccountPicker,
     private val localSettingsService: LocalSettingsService,
+    private val dbService: DbService,
 ) : Controller, Initializable, StageAwareController, Disposable {
 
     private var initialSelection: Uuid? = null
 
     private val weakListeners = WeakListeners()
+    private val refreshPause = PauseTransition(Duration.millis(200.0)).apply { setOnFinished { refreshAutoRests() } }
+
+    // computed rests of automatic subaccounts
+    private var autoRests: Map<Uuid, RawMoney> = emptyMap()
 
     private lateinit var filtersPaneController: FiltersPaneController
     private lateinit var nameFilterWidget: TextFilterWidget
@@ -146,6 +158,18 @@ class DepositsController @Inject constructor(
         applyFilter()
         select(initialSelection)
 
+        subaccountService.subaccounts.addListener(
+            weakListeners(ListChangeListener<SubaccountObservable> { refreshPause.playFromStart() })
+        )
+        weakListeners.addListenerAndCallNow(dbService.sessionProperty) { _, _, session ->
+            if (session != null) {
+                weakListeners.subscribe(session.db, Db.SubscribeKind.TRANSACTION, Db.SubscribeKind.ACCOUNT) {
+                    Platform.runLater { refreshPause.playFromStart() }
+                }
+            }
+            refreshAutoRests()
+        }
+
         localSettingsService.bindSplitPane(stage, NAME, depositsSplitter)
         localSettingsService.bindTableColumns(NAME, depositsTableView)
     }
@@ -180,8 +204,21 @@ class DepositsController @Inject constructor(
 
     override fun dispose() {
         weakListeners.dispose()
+        refreshPause.stop()
         filtersPaneController.dispose()
     }
+
+    private fun refreshAutoRests() {
+        val session = dbService.session ?: return
+        val subaccounts = subaccountService.subaccounts.map { it.content }
+        autoRests = runAndShowError {
+            withAutoRests(subaccounts) { session.transactionDao.accountRest(it, null) }
+        }.getOrDefault(emptyList()).filter { it.autoRest }.associate { it.id to it.rest }
+        depositsTableView.refresh()
+        updateTotals()
+    }
+
+    private fun restOf(content: SubaccountContent): RawMoney = autoRests[content.id] ?: content.rest
 
     private fun select(uuid: Uuid?) {
         uuid ?: return
@@ -215,8 +252,7 @@ class DepositsController @Inject constructor(
     private fun setupColumns() {
         setup(accountColumn, { accountOf(it.accountId)?.name?.lowercase() }) { accountOf(it.accountId)?.name ?: "" }
         setup(nameColumn, { it.name.lowercase() }) { it.name }
-        // the automatic rest needs the rest of the account, it is shown in the window of subaccounts
-        setup(restColumn, { it.rest.value }) { if (it.autoRest) "авто" else money(it.rest, currencyOf(it)) }
+        setup(restColumn, { restOf(it).value }) { money(restOf(it), currencyOf(it)) }
         setup(currencyColumn, { currencyOf(it).label() }) { currencyOf(it).label() }
         setup(rateColumn, { it.deposit?.rate }) { content ->
             val deposit = content.deposit
@@ -225,8 +261,8 @@ class DepositsController @Inject constructor(
         }
         setup(endDateColumn, { it.deposit?.endDate }) { it.deposit?.endDate?.formatDate() ?: "" }
         setup(daysLeftColumn, { it.deposit?.endDate }) { it.deposit?.daysLeft(today)?.toString() ?: "" }
-        setup(incomeColumn, { it.deposit?.expectedIncome(it.rest)?.value }) { content ->
-            content.deposit?.expectedIncome(content.rest)?.let { money(it, currencyOf(content)) } ?: ""
+        setup(incomeColumn, { it.deposit?.expectedIncome(restOf(it))?.value }) { content ->
+            content.deposit?.expectedIncome(restOf(content))?.let { money(it, currencyOf(content)) } ?: ""
         }
         flag(autoRenewalColumn) { it.autoRenewal }
         flag(replenishmentColumn) { it.replenishment }
@@ -301,7 +337,7 @@ class DepositsController @Inject constructor(
         for (row in filtered) {
             if (row.content.deposit == null) continue
             val currency = currencyOf(row.content) ?: continue
-            totals.merge(currency, row.content.rest) { a, b -> a + b }
+            totals.merge(currency, restOf(row.content)) { a, b -> a + b }
         }
         totalsLabel.text = if (totals.isEmpty()) ""
         else "Итого: " + totals.entries.joinToString(", ") { (currency, sum) ->
