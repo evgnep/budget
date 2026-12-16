@@ -8,7 +8,9 @@ import javafx.geometry.Pos
 import javafx.scene.Cursor
 import javafx.scene.Node
 import javafx.scene.control.Button
+import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
+import javafx.scene.control.MenuItem
 import javafx.scene.control.ProgressBar
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
@@ -127,7 +129,7 @@ class AccountsRestWidgetController @Inject constructor(
             weakListeners.addListener(acc.creditLimit) { _, _, _ -> updateWidget(widget) }
         }
         weakListeners.addListenerToTransactionAccountOrSimpleObjectChangesAndCallNow(dbService) { updateWidget(widget) }
-        setupClickToOpenTransactions(widget.accountIds)
+        setupClicks(widget.accountIds)
         revisionCheckButton.addEventFilter(MouseEvent.MOUSE_CLICKED) { it.consume() }
         revisionUndoButton.addEventFilter(MouseEvent.MOUSE_CLICKED) { it.consume() }
     }
@@ -138,16 +140,35 @@ class AccountsRestWidgetController @Inject constructor(
     }
 
     // outside the dashboard editor (isEditMode == false) a click opens the transactions window
-    // filtered by this widget's/account's accounts; inside the editor the click is left for
-    // drag-and-drop/the context menu (see DashboardDetailController)
-    private fun setupClickToOpenTransactions(accountIds: List<AccountId>) {
+    // filtered by this widget's/account's accounts, a right click opens a menu; inside the editor
+    // clicks are left for drag-and-drop/the context menu (see DashboardDetailController)
+    private fun setupClicks(accountIds: List<AccountId>) {
         if (isEditMode) return
         root.cursor = Cursor.HAND
         root.setOnMouseClicked { event ->
-            if (event.button == MouseButton.PRIMARY && event.clickCount == 1) {
-                windowManager.openTransactions(TransactionController.InitialFilter(accountIds.toSet(), null, null))
-            }
+            if (event.button == MouseButton.PRIMARY && event.clickCount == 1) openTransactions(accountIds)
         }
+        val menu = buildContextMenu(accountIds)
+        root.setOnContextMenuRequested { event ->
+            menu.show(root, event.screenX, event.screenY)
+            event.consume()
+        }
+    }
+
+    private fun buildContextMenu(accountIds: List<AccountId>): ContextMenu {
+        val transactionsItem = MenuItem("Операции").apply { setOnAction { openTransactions(accountIds) } }
+        // only MONEY accounts have subaccounts
+        val account = accountIds.singleOrNull()?.let { accountService.accounts[it.uuid] }
+            ?.takeIf { it.content.kind == AccountKind.MONEY }
+        val subaccountsItem = MenuItem("Субсчета").apply {
+            isDisable = account == null
+            setOnAction { account?.let { windowManager.openSubaccounts(it.content.id, it.content.name) } }
+        }
+        return ContextMenu(transactionsItem, subaccountsItem)
+    }
+
+    private fun openTransactions(accountIds: List<AccountId>) {
+        windowManager.openTransactions(TransactionController.InitialFilter(accountIds.toSet(), null, null))
     }
 
     // --- dashboard widget mode ---
