@@ -47,6 +47,8 @@ import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.AccountRevisionStateContent
 import su.nepom.budget.event.AiRulesContent
 import su.nepom.budget.event.CurrencyContent
+import su.nepom.budget.event.DepositInfo
+import su.nepom.budget.event.SubaccountContent
 import su.nepom.budget.event.RevisionPeriod
 import su.nepom.budget.event.RevisionSchedule
 import su.nepom.budget.event.TransactionContent
@@ -108,7 +110,7 @@ class BudgetMcpServerTest {
     fun `lists tools and gives server instructions`() = withClient { client ->
         val tools = client.listTools().tools
         assertThat(tools.map { it.name }).containsExactlyInAnyOrder(
-            "get_guide", "list_accounts", "get_balances", "list_transactions",
+            "get_guide", "list_accounts", "get_balances", "list_transactions", "list_deposits",
             "propose_changes", "update_change", "withdraw_changes", "list_changes",
         )
         assertThat(tools.filter { it.annotations?.readOnlyHint == false }.map { it.name })
@@ -155,6 +157,25 @@ class BudgetMcpServerTest {
             val found = client.json("list_accounts").getValue("accounts").jsonArray
                 .map { it.jsonObject }.single { it.string("name") == "Карта" }
             assertThat(found["checkedDate"]).isEqualTo(JsonNull)
+        }
+    }
+
+    @Test
+    fun `lists deposits without plain subaccounts`() {
+        val dao = session.simpleObjectDao<SubaccountContent>(ObjectKind.SUBACCOUNT)
+        val deposit = DepositInfo(LocalDate(2030, 3, 1), autoRenewal = true)
+        dao.save(SubaccountContent(Uuid("d1"), card.id, "Вклад 1", RawMoney(12345), deposit = deposit))
+        dao.save(SubaccountContent(Uuid("p1"), card.id, "Карта 1", RawMoney(100)))
+
+        withClient { client ->
+            val found = client.json("list_deposits").getValue("deposits").jsonArray.single().jsonObject
+            assertThat(found.string("name")).isEqualTo("Вклад 1")
+            assertThat(found.string("accountName")).isEqualTo("Карта")
+            assertThat(found.string("amount")).isEqualTo("123.45")
+            assertThat(found.string("endDate")).isEqualTo("2030-03-01")
+            assertThat(found.string("autoRenewal")).isEqualTo("true")
+            val soon = client.json("list_deposits") { put("endingWithinDays", 0) }
+            assertThat(soon.getValue("deposits").jsonArray).isEmpty()
         }
     }
 

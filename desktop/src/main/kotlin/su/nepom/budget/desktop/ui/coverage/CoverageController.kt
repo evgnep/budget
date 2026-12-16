@@ -466,6 +466,7 @@ class CoverageController @Inject constructor(
         is CoverageWarning.AccountInSeveralPools -> "Счёт в нескольких пулах"
         is CoverageWarning.SubaccountsExceedRest -> "Субсчета больше остатка"
         is CoverageWarning.NoRate -> "Нет курса"
+        is CoverageWarning.DepositExpired -> "Срок вклада прошёл"
         is CoverageWarning.Overspend -> "Перерасход"
         is CoverageWarning.NotAccumulated -> "Не накоплено"
     }
@@ -476,6 +477,9 @@ class CoverageController @Inject constructor(
         is CoverageWarning.SubaccountsExceedRest ->
             "Субсчета счёта \"${warning.account.name}\" больше его остатка на ${money(warning.excess, warning.account.currency)}."
         is CoverageWarning.NoRate -> "Нет курса для валюты ${currencyName(warning.currency)}."
+        is CoverageWarning.DepositExpired ->
+            "Срок вклада \"${warning.account.name} / ${warning.subaccount.name}\" прошёл" +
+                "${warning.subaccount.deposit?.let { " (${it.endDate.formatDate()})" } ?: ""}, проверьте в банке."
         is CoverageWarning.Overspend ->
             "Перерасход по счёту \"${warning.account.name}\": ${money(warning.amount, warning.account.currency)}."
         is CoverageWarning.NotAccumulated ->

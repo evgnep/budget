@@ -1,0 +1,8 @@
+/* the end date of the deposit has passed: pale-red row */
+.table-row-cell:expired {
+    -fx-background-color: #ffd6d6;
+}
+
+.table-row-cell:expired:selected {
+    -fx-background-color: -fx-selection-bar;
+}

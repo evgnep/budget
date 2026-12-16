@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.VBox?>
+<?import java.net.URL?>
+<VBox fx:id="root" spacing="4.0" styleClass="account-rest-card" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="su.nepom.budget.desktop.ui.dashboard.DepositsWidgetController">
+   <stylesheets>
+      <URL value="@accountsRestWidget.css" />
+      <URL value="@accountRevisionTasksWidget.css" />
+   </stylesheets>
+   <children>
+      <Label fx:id="nameLabel" styleClass="account-rest-title" />
+      <Label fx:id="emptyLabel" styleClass="account-rest-caption" text="Нет вкладов, которые скоро закончатся" />
+      <TableView fx:id="depositsTable" styleClass="revision-tasks-table" editable="false">
+         <columns>
+            <TableColumn fx:id="accountColumn" editable="false" prefWidth="160.0" text="Счёт" />
+            <TableColumn fx:id="depositColumn" editable="false" prefWidth="160.0" text="Вклад" />
+            <TableColumn fx:id="restColumn" editable="false" prefWidth="120.0" style="-fx-alignment: CENTER-RIGHT;" text="Сумма" />
+            <TableColumn fx:id="endDateColumn" editable="false" prefWidth="90.0" text="Окончание" />
+            <TableColumn fx:id="daysLeftColumn" editable="false" prefWidth="80.0" style="-fx-alignment: CENTER-RIGHT;" text="Осталось" />
+            <TableColumn fx:id="autoRenewalColumn" editable="false" prefWidth="90.0" text="Автопродление" />
+         </columns>
+         <columnResizePolicy>
+            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+         </columnResizePolicy>
+      </TableView>
+   </children>
+</VBox>

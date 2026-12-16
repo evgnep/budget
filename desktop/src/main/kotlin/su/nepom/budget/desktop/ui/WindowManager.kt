@@ -11,6 +11,7 @@ import javafx.scene.layout.BorderPane
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
 import su.nepom.budget.desktop.service.LocalSettingsService
+import su.nepom.budget.desktop.ui.deposit.DepositsController
 import su.nepom.budget.desktop.ui.history.HistoryController
 import su.nepom.budget.desktop.ui.subaccount.SubaccountsController
 import su.nepom.budget.desktop.ui.transaction.AccountPicker
@@ -115,6 +116,16 @@ class WindowManager @Inject constructor(
         open("Обеспеченность", "coverage") { stage, collect ->
             stage.setIcon("accounts")
             fxmlService.load<Parent>("coverage/coverage.fxml", stage, null, collect)
+        }
+    }
+
+    fun openDeposits(selected: Uuid? = null) {
+        open("Вклады", "deposits") { stage, collect ->
+            stage.setIcon("accounts")
+            fxmlService.load<Parent>("deposit/deposits.fxml", stage, null) { controller ->
+                collect(controller)
+                if (controller is DepositsController) controller.configure(selected)
+            }
         }
     }
 

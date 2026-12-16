@@ -35,7 +35,9 @@ import su.nepom.budget.model.AccountId
 import su.nepom.budget.model.RawMoney
 import su.nepom.budget.model.minus
 import su.nepom.budget.model.plus
+import su.nepom.budget.event.SubaccountContent
 import su.nepom.budget.utils.format
+import su.nepom.budget.utils.withAutoRest
 import su.nepom.budget.desktop.ui.coverage.formatDate
 import java.net.URL
 import java.util.*
@@ -103,7 +105,7 @@ class SubaccountsController @Inject constructor(
         val digitsAfterPoint = digitsFor(accountId)
 
         accountNameLabel.text = account?.content?.name ?: ""
-        subaccountDetailController.configure(accountId, digitsAfterPoint)
+        subaccountDetailController.configure(accountId)
 
         val allForAccount = FilteredList(subaccountService.subaccounts) { it.content.accountId == accountId }
         val visible = FilteredList(allForAccount) { showHiddenCheckbox.isSelected || !it.content.isHidden }
@@ -116,11 +118,14 @@ class SubaccountsController @Inject constructor(
         hiddenColumn.visibleProperty().bind(showHiddenCheckbox.selectedProperty())
 
         nameColumn.setCellValueFactory { it.value.name }
-        restColumn.setCellValueFactory { it.value.rest.map { rest -> rest.format(digitsAfterPoint) } }
+        restColumn.setCellValueFactory {
+            it.value.contentProperty.map { content -> shownRest(content).format(digitsAfterPoint) }
+        }
         availableFromColumn.setCellValueFactory {
             it.value.contentProperty.map { content ->
-                content.availableFrom?.formatDate()?.let { date ->
-                    if (content.earlyWithdrawal) "$date *" else date
+                content.deposit?.let { deposit ->
+                    val date = deposit.endDate.formatDate()
+                    if (deposit.earlyWithdrawal || deposit.freeWithdrawal) "$date *" else date
                 } ?: ""
             }
         }
@@ -173,16 +178,28 @@ class SubaccountsController @Inject constructor(
         return currencyService.currencies[account.content.currency.uuid]?.content?.digitsAfterPoint ?: 2
     }
 
+    // the rest of the automatic subaccount depends on the account and on the other subaccounts
+    private fun shownRest(content: SubaccountContent): RawMoney {
+        if (!content.autoRest) return content.rest
+        val all = subaccountService.subaccounts.map { it.content }.filter { it.accountId == content.accountId }
+        return withAutoRest(all, lastAccountRest).first { it.id == content.id }.rest
+    }
+
     private fun updateDifference(accountId: AccountId, digitsAfterPoint: Int) {
-        val visibleSubaccounts = subaccountService.subaccounts.filter {
-            it.content.accountId == accountId && !it.content.isHidden
-        }
+        subaccountsTableView.refresh()
+        val visibleSubaccounts = subaccountService.subaccounts
+            .map { it.content }
+            .filter { it.accountId == accountId && !it.isHidden }
+            .let { withAutoRest(it, lastAccountRest) }
         if (visibleSubaccounts.isEmpty()) {
             differenceLabel.text = ""
             differenceLabel.pseudoClassStateChanged(MISMATCH, false)
             return
         }
-        val sum = visibleSubaccounts.fold(RawMoney.ZERO) { acc, s -> acc + s.content.rest }
+        // a negative automatic rest is not counted, so it is shown as a difference
+        val sum = visibleSubaccounts.fold(RawMoney.ZERO) { acc, s ->
+            acc + if (s.autoRest && s.rest.value < 0) RawMoney.ZERO else s.rest
+        }
         val diff = sum - lastAccountRest
         differenceLabel.text = diff.format(digitsAfterPoint)
         differenceLabel.pseudoClassStateChanged(MISMATCH, diff.value != 0L)

@@ -25,7 +25,7 @@ import kotlinx.datetime.toKotlinLocalDate
 import su.nepom.budget.db.Session
 import su.nepom.budget.desktop.model.AccountObservable
 import su.nepom.budget.desktop.model.CurrencyObservable
-import su.nepom.budget.desktop.model.SubaccountObservable
+import su.nepom.budget.event.SubaccountContent
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.service.CurrencyService
 import su.nepom.budget.desktop.service.DbService
@@ -64,6 +64,7 @@ import su.nepom.budget.utils.format
 import su.nepom.budget.utils.nextScheduledAfter
 import su.nepom.budget.utils.toEndOfDayInstant
 import su.nepom.budget.utils.toStartOfDayInstant
+import su.nepom.budget.utils.withAutoRest
 import java.net.URL
 import java.time.LocalDate
 import java.util.*
@@ -356,12 +357,13 @@ class BalanceController @Inject constructor(
         }.getOrDefault(emptyList()).associateBy { it.accountId }
 
         // non-hidden subaccounts per MONEY account - used both for the mismatch column and the nested rows
-        val subaccountsByAccount: Map<AccountId, List<SubaccountObservable>> = accounts
+        val subaccountsByAccount: Map<AccountId, List<SubaccountContent>> = accounts
             .filter { it.content.kind == AccountKind.MONEY }
             .associate { account ->
-                account.content.id to subaccountService.subaccounts.filter {
-                    it.content.accountId == account.content.id && !it.content.isHidden
-                }
+                val id = account.content.id
+                val visible = subaccountService.subaccounts.map { it.content }
+                    .filter { it.accountId == id && !it.isHidden }
+                id to withAutoRest(visible, endRest[id] ?: RawMoney.ZERO)
             }
 
         val accountData = accounts.map { account ->
@@ -369,7 +371,8 @@ class BalanceController @Inject constructor(
             val currency = currencyService.currencies[account.content.currency.uuid]
             val end = endRest[id] ?: RawMoney.ZERO
             val subs = subaccountsByAccount[id].orEmpty()
-            val subaccountsSum = RawMoney(subs.sumOf { it.content.rest.value })
+            // a negative automatic rest is not counted, so it is shown as a mismatch
+            val subaccountsSum = RawMoney(subs.sumOf { if (it.autoRest) maxOf(it.rest.value, 0) else it.rest.value })
             // the check only makes sense for a running (undated) rest - see the "Субсчета" feature
             val mismatch = forDate == null && subs.isNotEmpty() && subaccountsSum.value != end.value
             val schedule = account.content.revisionSchedule
@@ -393,7 +396,7 @@ class BalanceController @Inject constructor(
                 revisionScheduleActive = schedule.isActive,
             )
             val children = if (showSubaccountsFilterWidget.conditionProperty.value.value && forDate == null)
-                subs.sortedBy { it.content.name.lowercase() }.map { subaccountRow(it, currency) }
+                subs.sortedBy { it.name.lowercase() }.map { subaccountRow(it, currency) }
             else emptyList()
             Triple(account, row, children)
         }
@@ -519,16 +522,18 @@ class BalanceController @Inject constructor(
     }
 
     // a subaccount shown as a nested row under its account (see "Показывать субсчета")
-    private fun subaccountRow(subaccount: SubaccountObservable, currency: CurrencyObservable?): BalanceRow = BalanceRow(
+    private fun subaccountRow(subaccount: SubaccountContent, currency: CurrencyObservable?): BalanceRow = BalanceRow(
         accounts = emptySet(),
-        name = subaccount.content.name,
+        name = subaccount.name,
         kind = "",
         currency = "",
         start = "",
         income = "",
         expense = "",
-        end = formatMoney(subaccount.content.rest, currency),
+        end = formatMoney(subaccount.rest, currency),
         dailyBalance = "",
+        // highlighted like the row of the account
+        subaccountsMismatch = if (subaccount.autoRest && subaccount.rest.value < 0) "меньше нуля" else "",
     )
 
     // "Остаток на день" - only for BUDGET accounts that have a replenish day set

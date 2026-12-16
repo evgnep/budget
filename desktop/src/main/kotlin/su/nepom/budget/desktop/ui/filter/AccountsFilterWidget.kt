@@ -9,6 +9,7 @@ import javafx.stage.Window
 import su.nepom.budget.desktop.service.AccountService
 import su.nepom.budget.desktop.ui.transaction.AccountPicker
 import su.nepom.budget.model.AccountId
+import su.nepom.budget.model.AccountKind
 
 class AccountsFilterWidget(
     id: String,
@@ -17,6 +18,8 @@ class AccountsFilterWidget(
     private val owner: Window,
     // lets the host resolve any pending edit (e.g. Save/Discard prompt) before the picker opens
     private val guard: () -> Boolean = { true },
+    // only accounts of this kind can be picked
+    private val kind: AccountKind? = null,
 ) : AbstractFilterWidget<AccountsCondition>(id, AccountsCondition(emptySet())) {
 
     private val summaryLabel = Label()
@@ -43,7 +46,7 @@ class AccountsFilterWidget(
 
     private fun pick() {
         if (!guard()) return
-        val picked = accountPicker.pick(owner, selected, multi = true) ?: return
+        val picked = accountPicker.pick(owner, selected, multi = true, kind = kind) ?: return
         setSelected(picked)
     }
 

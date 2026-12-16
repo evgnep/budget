@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 import su.nepom.budget.event.AccountContent
 import su.nepom.budget.event.ByDateCoverageRule
 import su.nepom.budget.event.CoverageRule
+import su.nepom.budget.event.DepositInfo
 import su.nepom.budget.event.CoveragePoolContent
 import su.nepom.budget.event.CurrenciesExchangeRatesContent
 import su.nepom.budget.event.CurrencyContent
@@ -56,8 +57,45 @@ class CoverageTest {
   private fun pool(name: String, rule: CoverageRule, vararg accounts: AccountContent, tags: Set<String> = emptySet()) =
     CoveragePoolContent(Uuid(name), name, accounts.map { it.id }, rule, tags)
 
-  private fun deposit(account: AccountContent, name: String, rest: Long, from: LocalDate?, early: Boolean = false) =
-    SubaccountContent(Uuid(name), account.id, name, RawMoney(rest), availableFrom = from, earlyWithdrawal = early)
+  private fun deposit(account: AccountContent, name: String, rest: Long, from: LocalDate?, early: Boolean = false,
+    free: Boolean = false) =
+    SubaccountContent(Uuid(name), account.id, name, RawMoney(rest),
+      deposit = from?.let { DepositInfo(it, earlyWithdrawal = early, freeWithdrawal = free) })
+
+  @Test
+  fun `automatic subaccount is the money which is not on deposits`() {
+    val card = money("Счёт 1")
+    val auto = SubaccountContent(Uuid("auto"), card.id, "Карта", RawMoney(0), autoRest = true)
+    val result = calculate(
+      mapOf(card to 300L),
+      subaccounts = listOf(deposit(card, "Вклад 1", 100, LocalDate(2027, 3, 1)), auto),
+    )
+    assertThat(result.money.map { Triple(it.subaccount?.name, it.availableFrom, it.amount) }).containsExactlyInAnyOrder(
+      Triple("Карта", today, RawMoney(200)),
+      Triple("Вклад 1", LocalDate(2027, 3, 1), RawMoney(100)),
+    )
+    assertThat(result.warnings).isEmpty()
+  }
+
+  @Test
+  fun `money of a deposit with free withdrawal is available today`() {
+    val card = money("Счёт 1")
+    val result = calculate(
+      mapOf(card to 100L),
+      subaccounts = listOf(deposit(card, "Вклад 1", 100, LocalDate(2027, 3, 1), free = true)),
+    )
+    assertThat(result.money.map { it.availableFrom }).containsExactly(today)
+    assertThat(result.warnings).isEmpty()
+  }
+
+  @Test
+  fun `deposit with a passed end date gives a warning`() {
+    val card = money("Счёт 1")
+    val deposit = deposit(card, "Вклад 1", 100, LocalDate(2026, 12, 1))
+    val result = calculate(mapOf(card to 100L), subaccounts = listOf(deposit))
+    assertThat(result.money.map { it.availableFrom }).containsExactly(today)
+    assertThat(result.warnings).containsExactly(CoverageWarning.DepositExpired(card, deposit))
+  }
 
   private fun calculate(
     rests: Map<AccountContent, Long>,

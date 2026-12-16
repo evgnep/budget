@@ -58,6 +58,18 @@ data class AccountRevisionTasksWidget(
 ): Widget
 
 /**
+ * Deposits which end in [days] days or have ended already. [owner] filters accounts like in
+ * [AccountRevisionTasksWidget]. See docs/deposits.md.
+ */
+@Serializable
+@SerialName("DepositsWidget")
+data class DepositsWidget(
+  val name: String?,
+  val days: Int = 30,
+  val owner: String? = null,
+): Widget
+
+/**
  * Actual version of DashboardContent content
  */
 typealias DashboardContent = DashboardContentV1

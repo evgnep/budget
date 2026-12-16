@@ -18,6 +18,7 @@ import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.event.AccountRevisionTasksWidget
 import su.nepom.budget.event.AccountsRestWidget
 import su.nepom.budget.event.CurrencyRatesWidget
+import su.nepom.budget.event.DepositsWidget
 import su.nepom.budget.event.Widget
 import java.net.URL
 import java.util.*
@@ -47,6 +48,11 @@ class WidgetEditHostController @Inject constructor(
             "Задачи по проверке счетов",
             "dashboard/accountRevisionTasksWidgetEdit.fxml",
             { it is AccountRevisionTasksWidget },
+        ),
+        DEPOSITS(
+            "Вклады",
+            "dashboard/depositsWidgetEdit.fxml",
+            { it is DepositsWidget },
         ),
     }
 

@@ -10,6 +10,7 @@ import su.nepom.budget.desktop.ui.conflict.ConflictModule
 import su.nepom.budget.desktop.ui.coverage.CoverageModule
 import su.nepom.budget.desktop.ui.currency.CurrencyModule
 import su.nepom.budget.desktop.ui.dashboard.DashboardModule
+import su.nepom.budget.desktop.ui.deposit.DepositModule
 import su.nepom.budget.desktop.ui.distribution.DistributionModule
 import su.nepom.budget.desktop.ui.event.EventModule
 import su.nepom.budget.desktop.ui.history.HistoryModule
@@ -29,6 +30,7 @@ import su.nepom.budget.desktop.ui.transaction.TransactionModule
         AccountModule::class,
         AiModule::class,
         DashboardModule::class,
+        DepositModule::class,
         TagGroupModule::class,
         ConflictModule::class,
         BalanceModule::class,

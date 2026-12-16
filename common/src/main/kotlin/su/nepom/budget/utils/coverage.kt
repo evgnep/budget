@@ -157,6 +157,9 @@ sealed interface CoverageWarning {
 
   data class NoRate(val currency: CurrencyId) : CoverageWarning
 
+  /** the end date of a deposit has passed, its terms may be new after an auto-renewal */
+  data class DepositExpired(val account: AccountContent, val subaccount: SubaccountContent) : CoverageWarning
+
   /** a budget account with a negative rest */
   data class Overspend(val account: AccountContent, val amount: RawMoney) : CoverageWarning
 
@@ -184,6 +187,7 @@ fun calculateCoverage(allInput: CoverageInput): CoverageResult {
   val scheduleNoRate = linkedSetOf<CurrencyId>()
   val needs = coverageNeeds(input, warnings, scheduleNoRate)
   val money = coverageMoney(input, warnings)
+  warnings += expiredDeposits(allInput)
   val noRate = (needs.map { it.currency } + money.map { it.currency }).distinct()
     .filter { input.converter.convert(RawMoney(1), it, input.targetCurrency) == null }
   (noRate + scheduleNoRate).distinct().forEach { warnings += CoverageWarning.NoRate(it) }
@@ -352,7 +356,11 @@ private fun scheduleNeeds(
 
 private fun coverageMoney(input: CoverageInput, warnings: MutableList<CoverageWarning>): List<CoverageMoney> {
   val today = input.today
-  val subaccountsOf = input.subaccounts.filter { !it.isHidden && it.rest.value > 0 }.groupBy { it.accountId }
+  val rests = input.accounts.associate { it.account.id to it.rest }
+  val subaccountsOf = input.subaccounts.groupBy { it.accountId }
+    .mapValues { (accountId, list) ->
+      withAutoRest(list, rests[accountId] ?: RawMoney.ZERO).filter { !it.isHidden && it.rest.value > 0 }
+    }
   val result = mutableListOf<CoverageMoney>()
   for (item in input.accounts) {
     val account = item.account
@@ -360,7 +368,7 @@ private fun coverageMoney(input: CoverageInput, warnings: MutableList<CoverageWa
     val available = maxOf(item.rest.value, 0)
     // the latest subaccounts are cut first if they are more than the rest
     val subaccounts = subaccountsOf[account.id].orEmpty()
-      .sortedWith(compareBy({ it.availableFrom ?: today }, { it.name }, { it.uuid.id }))
+      .sortedWith(compareBy({ it.availableFrom(today) }, { it.name }, { it.uuid.id }))
     val subaccountsSum = subaccounts.sumOf { it.rest.value }
     if (subaccountsSum > available) {
       warnings += CoverageWarning.SubaccountsExceedRest(account, RawMoney(subaccountsSum - available))
@@ -370,13 +378,28 @@ private fun coverageMoney(input: CoverageInput, warnings: MutableList<CoverageWa
       val amount = minOf(subaccount.rest.value, left)
       left -= amount
       if (amount > 0) {
-        val from = maxOf(subaccount.availableFrom ?: today, today)
-        result += CoverageMoney(account, subaccount, from, subaccount.earlyWithdrawal, RawMoney(amount))
+        result += CoverageMoney(account, subaccount, subaccount.availableFrom(today),
+          subaccount.deposit?.earlyWithdrawal == true, RawMoney(amount))
       }
     }
     if (left > 0) result += CoverageMoney(account, null, today, false, RawMoney(left))
   }
   return result
+}
+
+/** The first day when the money of the subaccount can be taken without losses, not before [today]. */
+private fun SubaccountContent.availableFrom(today: LocalDate): LocalDate {
+  val deposit = deposit ?: return today
+  return if (deposit.freeWithdrawal) today else maxOf(deposit.endDate, today)
+}
+
+private fun expiredDeposits(input: CoverageInput): List<CoverageWarning> {
+  val accounts = input.accounts.associateBy { it.account.id }
+  return input.subaccounts
+    .filter { subaccount -> !subaccount.isHidden && subaccount.deposit?.let { it.endDate < input.today } == true }
+    .mapNotNull { subaccount ->
+      accounts[subaccount.accountId]?.let { CoverageWarning.DepositExpired(it.account, subaccount) }
+    }
 }
 
 // --- tags ---

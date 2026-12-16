@@ -241,6 +241,7 @@ class BudgetApplication : Application() {
         val openMoneyItem = menuItem("Деньги") { budgetComponent.windowManager().openMoney() }
         val openSlicesItem = menuItem("Разрезы") { budgetComponent.windowManager().openSlices() }
         val openCoverageItem = menuItem("Обеспеченность") { budgetComponent.windowManager().openCoverage() }
+        val openDepositsItem = menuItem("Вклады") { budgetComponent.windowManager().openDeposits() }
         val openEventsItem = menuItem("События") { budgetComponent.windowManager().openEvents() }
         val openChangesItem = menuItem("Изменения от AI") { budgetComponent.windowManager().openChanges() }
         val openInterestItem = menuItem("Распределение процентов") {
@@ -250,7 +251,8 @@ class BudgetApplication : Application() {
             budgetComponent.windowManager().openDistribution()
         }
         val windowsMenu = Menu(
-            "Окна", null, openTransactionsItem, openBalancesItem, openMoneyItem, openSlicesItem, openCoverageItem, openInterestItem,
+            "Окна", null, openTransactionsItem, openBalancesItem, openMoneyItem, openSlicesItem, openCoverageItem, openDepositsItem,
+            openInterestItem,
             openDistributionItem, openEventsItem, openChangesItem
         )
 

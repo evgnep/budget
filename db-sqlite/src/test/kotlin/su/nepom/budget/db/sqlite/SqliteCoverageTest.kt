@@ -5,6 +5,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import su.nepom.budget.event.CoveragePoolContent
+import su.nepom.budget.event.DepositInfo
 import su.nepom.budget.event.SpreadCoverageRule
 import su.nepom.budget.event.SubaccountContent
 import su.nepom.budget.event.coveragePoolDao
@@ -53,7 +54,7 @@ internal class SqliteCoverageTest : AbstractDbTest() {
     fun `subaccount coverage fields are saved`() {
         prepare()
         val deposit = createSubaccount(money, "Вклад 1", rest = 1000)
-            .copy(availableFrom = LocalDate(2027, 3, 1), earlyWithdrawal = true)
+            .copy(deposit = DepositInfo(LocalDate(2027, 3, 1), earlyWithdrawal = true))
         val dao = session.simpleObjectDao<SubaccountContent>(ObjectKind.SUBACCOUNT)
         // when
         dao.save(deposit)

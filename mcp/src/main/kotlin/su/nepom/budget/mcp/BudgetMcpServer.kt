@@ -30,6 +30,7 @@ import su.nepom.budget.mcp.tool.changeTools
 import su.nepom.budget.mcp.tool.getBalancesTool
 import su.nepom.budget.mcp.tool.getGuideTool
 import su.nepom.budget.mcp.tool.listAccountsTool
+import su.nepom.budget.mcp.tool.listDepositsTool
 import su.nepom.budget.mcp.tool.listTransactionsTool
 import su.nepom.budget.mcp.util.ToolError
 import su.nepom.budget.mcp.util.bearerAuth
@@ -56,8 +57,9 @@ class BudgetMcpServer private constructor(
 
     val url: String get() = url(port)
 
-    private val tools = listOf(getGuideTool, listAccountsTool, getBalancesTool(proposals), listTransactionsTool) +
-            changeTools(proposals)
+    private val tools = listOf(
+        getGuideTool, listAccountsTool, getBalancesTool(proposals), listTransactionsTool, listDepositsTool,
+    ) + changeTools(proposals)
 
     private fun listen(requestedPort: Int, token: String) {
         engine = embeddedServer(CIO, host = HOST, port = requestedPort) {

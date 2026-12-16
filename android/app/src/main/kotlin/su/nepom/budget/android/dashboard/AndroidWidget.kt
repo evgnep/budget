@@ -8,6 +8,7 @@ import su.nepom.budget.android.util.StateFlowStore
 import su.nepom.budget.event.AccountRevisionTasksWidget
 import su.nepom.budget.event.AccountsRestWidget
 import su.nepom.budget.event.CurrencyRatesWidget
+import su.nepom.budget.event.DepositsWidget
 import su.nepom.budget.event.Widget
 
 // Android rendering of one dashboard Widget. New widget types get one new implementation of this
@@ -27,4 +28,5 @@ fun Widget.toAndroidWidget(
   is AccountsRestWidget -> AccountsRestAndroidWidget(this, accounts, ratesRepository)
   is CurrencyRatesWidget -> null
   is AccountRevisionTasksWidget -> null
+  is DepositsWidget -> null
 }
