@@ -36,7 +36,9 @@ import su.nepom.budget.desktop.ui.coverage.formatDate
 import su.nepom.budget.desktop.ui.coverage.label
 import su.nepom.budget.desktop.ui.filter.AccountsFilterWidget
 import su.nepom.budget.desktop.ui.filter.BooleanFilterWidget
+import su.nepom.budget.desktop.ui.filter.CurrencyFilterWidget
 import su.nepom.budget.desktop.ui.filter.FiltersPaneController
+import su.nepom.budget.desktop.ui.filter.SelectFilterWidget
 import su.nepom.budget.desktop.ui.filter.TagGroupFilterWidget
 import su.nepom.budget.desktop.ui.filter.TextFilterWidget
 import su.nepom.budget.desktop.ui.subaccount.SubaccountDetailController
@@ -87,6 +89,9 @@ class DepositsController @Inject constructor(
     private lateinit var nameFilterWidget: TextFilterWidget
     private lateinit var ownerFilterWidget: TextFilterWidget
     private lateinit var accountsFilterWidget: AccountsFilterWidget
+    private lateinit var currencyFilterWidget: CurrencyFilterWidget
+    private lateinit var replenishmentFilterWidget: SelectFilterWidget<Boolean>
+    private lateinit var freeWithdrawalFilterWidget: SelectFilterWidget<Boolean>
     private lateinit var showPlainFilterWidget: BooleanFilterWidget
     private lateinit var showHiddenFilterWidget: BooleanFilterWidget
     private var tagGroupFilterWidgets: List<TagGroupFilterWidget> = emptyList()
@@ -112,6 +117,7 @@ class DepositsController @Inject constructor(
     @FXML private lateinit var subaccountDetailController: SubaccountDetailController
 
     private lateinit var filtered: FilteredList<SubaccountObservable>
+    private val visibleCurrencies = FilteredList(currencyService.currencies) { !it.content.hidden }
 
     private val today: LocalDate get() = java.time.LocalDate.now().toKotlinLocalDate()
 
@@ -187,6 +193,9 @@ class DepositsController @Inject constructor(
             guard = guard,
             kind = AccountKind.MONEY,
         )
+        currencyFilterWidget = CurrencyFilterWidget(id = "currency", items = visibleCurrencies)
+        replenishmentFilterWidget = permissionFilter("replenishment", "Пополнять")
+        freeWithdrawalFilterWidget = permissionFilter("freeWithdrawal", "Снимать")
         tagGroupFilterWidgets = TagGroupFilterWidget.forGroups(
             tagGroupService.groups.map { it.content }.filter { AccountKind.MONEY in it.accountKinds }
         )
@@ -195,12 +204,29 @@ class DepositsController @Inject constructor(
 
         filtersPaneController = FiltersPaneController(
             filtersFlowPane,
-            listOf(nameFilterWidget, ownerFilterWidget, accountsFilterWidget) + tagGroupFilterWidgets +
-                listOf(showPlainFilterWidget, showHiddenFilterWidget),
+            listOf(nameFilterWidget, ownerFilterWidget, accountsFilterWidget, currencyFilterWidget) +
+                tagGroupFilterWidgets + listOf(
+                replenishmentFilterWidget,
+                freeWithdrawalFilterWidget,
+                showPlainFilterWidget,
+                showHiddenFilterWidget,
+            ),
             guard = guard,
         )
         filtersPaneController.filtersProperty.addListener { _, _, _ -> applyFilter() }
+        showHiddenFilterWidget.conditionProperty.addListener { _, _, condition ->
+            visibleCurrencies.setPredicate { condition.value || !it.content.hidden }
+        }
     }
+
+    private fun permissionFilter(id: String, label: String) = SelectFilterWidget(
+        id = id,
+        label = label,
+        items = listOf(true, false),
+        toLabel = { if (it) "можно" else "нельзя" },
+        allLabel = "все равно",
+        width = 110.0,
+    )
 
     override fun dispose() {
         weakListeners.dispose()
@@ -313,6 +339,9 @@ class DepositsController @Inject constructor(
         val name = nameFilterWidget.conditionProperty.value.text
         val owner = ownerFilterWidget.conditionProperty.value.text
         val accounts = accountsFilterWidget.conditionProperty.value.accounts
+        val currency = currencyFilterWidget.conditionProperty.value.currency
+        val replenishment = replenishmentFilterWidget.conditionProperty.value.value
+        val freeWithdrawal = freeWithdrawalFilterWidget.conditionProperty.value.value
         val showPlain = showPlainFilterWidget.conditionProperty.value.value
         val showHidden = showHiddenFilterWidget.conditionProperty.value.value
         filtered.setPredicate { row ->
@@ -321,6 +350,9 @@ class DepositsController @Inject constructor(
                 content.name.contains(name, ignoreCase = true) &&
                 (owner.isEmpty() || accountOf(content.accountId)?.owner.orEmpty().contains(owner, ignoreCase = true)) &&
                 (accounts.isEmpty() || content.accountId in accounts) &&
+                (currency == null || accountOf(content.accountId)?.currency == currency) &&
+                (replenishment == null || content.deposit?.replenishment == replenishment) &&
+                (freeWithdrawal == null || content.deposit?.freeWithdrawal == freeWithdrawal) &&
                 matchesTagGroups(content.accountId)
         }
         updateTotals()
