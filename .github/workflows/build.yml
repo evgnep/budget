@@ -21,6 +21,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Robolectric downloads android-all jars while tests run, Gradle cache does not keep them
+      - name: Cache Robolectric jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'android/*/build.gradle.kts') }}
+          restore-keys: robolectric-
+
       - name: Build and test
         run: ./gradlew build --stacktrace
 
