@@ -120,6 +120,7 @@ private fun SettingsScreenContent(
 ) {
   val coroutineScope = rememberCoroutineScope()
   var selectedTab by remember { mutableIntStateOf(1) }
+  var saving by remember { mutableStateOf(false) }
 
   // Настройки нельзя отменить, если они были невалидны уже при открытии формы.
   val canCancel = remember { mainSettingsState.value.isValid }
@@ -154,14 +155,18 @@ private fun SettingsScreenContent(
           }
           Button(
             onClick = {
-              coroutineScope.launch {
-                onSave(mainSettingsState.value)
-                // onSave() suspends through a DB dispatcher; force back onto the main thread before
-                // navigating, since NavController requires it (Lifecycle.setCurrentState check).
-                withContext(Dispatchers.Main.immediate) { onBack() }
+              // A second tap while saving would call onBack() twice and pop the main screen too.
+              if (!saving) {
+                saving = true
+                coroutineScope.launch {
+                  onSave(mainSettingsState.value)
+                  // onSave() suspends through a DB dispatcher; force back onto the main thread before
+                  // navigating, since NavController requires it (Lifecycle.setCurrentState check).
+                  withContext(Dispatchers.Main.immediate) { onBack() }
+                }
               }
             },
-            enabled = mainSettingsState.value.isValid,
+            enabled = mainSettingsState.value.isValid && !saving,
             modifier = Modifier.weight(1f),
           ) {
             Text("Сохранить")
