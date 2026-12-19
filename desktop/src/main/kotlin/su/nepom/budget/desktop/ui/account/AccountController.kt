@@ -3,6 +3,7 @@ package su.nepom.budget.desktop.ui.account
 import jakarta.inject.Inject
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
+import javafx.beans.value.ObservableValue
 import javafx.collections.transformation.FilteredList
 import javafx.collections.transformation.SortedList
 import javafx.fxml.FXML
@@ -30,9 +31,14 @@ import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.MasterDetailFormDriver
 import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.desktop.util.fx.table.CheckBoxTableCell
+import su.nepom.budget.desktop.util.toBigDecimal
+import su.nepom.budget.event.AccountContent
+import su.nepom.budget.event.TagGroupContent
 import su.nepom.budget.event.TagGroupValueFilter
 import su.nepom.budget.model.AccountKind
 import su.nepom.budget.model.ObjectKind
+import su.nepom.budget.model.Uuid
+import java.math.BigDecimal
 import java.net.URL
 import java.util.*
 
@@ -91,6 +97,50 @@ class AccountController @Inject constructor(
     private lateinit var tagsColumn: TableColumn<AccountObservable, String>
 
     @FXML
+    private lateinit var restMarkColumn: TableColumn<AccountObservable, String>
+
+    @FXML
+    private lateinit var ownerColumn: TableColumn<AccountObservable, String>
+
+    @FXML
+    private lateinit var creditLimitColumn: TableColumn<AccountObservable, BigDecimal?>
+
+    @FXML
+    private lateinit var excludeFromCoverageColumn: TableColumn<AccountObservable, Boolean>
+
+    @FXML
+    private lateinit var descriptionColumn: TableColumn<AccountObservable, String>
+
+    @FXML
+    private lateinit var aiDescriptionColumn: TableColumn<AccountObservable, String>
+
+    @FXML
+    private lateinit var interestRoleColumn: TableColumn<AccountObservable, String>
+
+    @FXML
+    private lateinit var coverOverspendColumn: TableColumn<AccountObservable, Boolean>
+
+    @FXML
+    private lateinit var coveragePriorityColumn: TableColumn<AccountObservable, Int?>
+
+    @FXML
+    private lateinit var pairCurrencyColumn: TableColumn<AccountObservable, String>
+
+    @FXML
+    private lateinit var replenishDayColumn: TableColumn<AccountObservable, Int?>
+
+    @FXML
+    private lateinit var dailyAllowancesColumn: TableColumn<AccountObservable, Boolean>
+
+    @FXML
+    private lateinit var reservesColumn: TableColumn<AccountObservable, Int?>
+
+    @FXML
+    private lateinit var revisionColumn: TableColumn<AccountObservable, String>
+
+    private val tagGroupColumns = mutableMapOf<Uuid, TableColumn<AccountObservable, String>>()
+
+    @FXML
     private lateinit var nameFilterTextField: TextField
 
     @FXML
@@ -125,6 +175,88 @@ class AccountController @Inject constructor(
         tagGroupFiltersPane.children.setAll(listOf(kindFilter.node) + tagGroupFilters.map { it.node })
         tagGroupFilters.forEach { it.conditionProperty.addListener { _, _, _ -> updateFilter() } }
         updateFilter()
+        rebuildTagGroupColumns(groups)
+    }
+
+    // one column per tag group, hidden by default; a column is kept while its group exists,
+    // so its visibility, width and place stay
+    private fun rebuildTagGroupColumns(groups: List<TagGroupContent>) {
+        val ids = groups.map { it.id }.toSet()
+        tagGroupColumns.keys.filterNot { it in ids }.forEach { id ->
+            accountsTableView.columns.remove(tagGroupColumns.remove(id))
+        }
+        groups.forEach { group ->
+            val column = tagGroupColumns.getOrPut(group.id) {
+                TableColumn<AccountObservable, String>().apply {
+                    id = "tagGroup-${group.id.id}"
+                    isEditable = false
+                    isVisible = false
+                    prefWidth = 90.0
+                    accountsTableView.columns.add(this)
+                }
+            }
+            column.text = group.name
+            column.setCellValueFactory {
+                stringBinding(it.value) { content ->
+                    if (group.appliesTo(content)) group.valueOf(content).orEmpty() else ""
+                }
+            }
+        }
+        accountsTableView.refresh()
+    }
+
+    private fun <T> binding(account: AccountObservable, value: (AccountContent) -> T): ObservableValue<T> =
+        Bindings.createObjectBinding({ value(account.content) }, account.contentProperty)
+
+    private fun stringBinding(account: AccountObservable, value: (AccountContent) -> String): ObservableValue<String> =
+        Bindings.createStringBinding({ value(account.content) }, account.contentProperty)
+
+    private fun <T> budgetOnly(content: AccountContent, value: () -> T): T? =
+        if (content.kind == AccountKind.BUDGET) value() else null
+
+    private fun singleLine(text: String?): String = text.orEmpty().replace(Regex("\\s+"), " ").trim()
+
+    private fun setupExtraColumns() {
+        restMarkColumn.setCellValueFactory { stringBinding(it.value) { c -> restMarkText(c.restMark) } }
+        ownerColumn.setCellValueFactory { stringBinding(it.value) { c -> c.owner.orEmpty() } }
+        creditLimitColumn.setCellValueFactory { cell ->
+            Bindings.createObjectBinding(
+                {
+                    cell.value.content.creditLimit.takeIf { it.value != 0L }
+                        ?.toBigDecimal(cell.value.currency.get())
+                },
+                cell.value.contentProperty, cell.value.currency,
+            )
+        }
+        excludeFromCoverageColumn.setCellValueFactory { binding(it.value) { c -> c.excludeFromCoverage } }
+        excludeFromCoverageColumn.cellFactory = CheckBoxTableCell.forTableColumn(excludeFromCoverageColumn)
+        descriptionColumn.setCellValueFactory { stringBinding(it.value) { c -> singleLine(c.description) } }
+        aiDescriptionColumn.setCellValueFactory { stringBinding(it.value) { c -> singleLine(c.aiDescription) } }
+
+        interestRoleColumn.setCellValueFactory {
+            stringBinding(it.value) { c -> budgetOnly(c) { c.interestRole.label }.orEmpty() }
+        }
+        coverOverspendColumn.setCellValueFactory { binding(it.value) { c -> c.coverOverspend } }
+        coverOverspendColumn.cellFactory = CheckBoxTableCell.forTableColumn(coverOverspendColumn)
+        coveragePriorityColumn.setCellValueFactory { binding(it.value) { c -> budgetOnly(c) { c.coveragePriority } } }
+        pairCurrencyColumn.setCellValueFactory { cell ->
+            Bindings.createStringBinding(
+                {
+                    cell.value.content.pairCurrency
+                        ?.let { currencyService.currencies[it.uuid]?.content?.name ?: "-" }
+                        .orEmpty()
+                },
+                cell.value.contentProperty, currencyService.currencies,
+            )
+        }
+        replenishDayColumn.setCellValueFactory { binding(it.value) { c -> budgetOnly(c) { c.budget.replenishDay } } }
+        dailyAllowancesColumn.setCellValueFactory { binding(it.value) { c -> c.budget.dailyAllowances.isNotEmpty() } }
+        dailyAllowancesColumn.cellFactory = CheckBoxTableCell.forTableColumn(dailyAllowancesColumn)
+        reservesColumn.setCellValueFactory {
+            binding(it.value) { c -> c.budget.reserves.size.takeIf { size -> size > 0 } }
+        }
+
+        revisionColumn.setCellValueFactory { stringBinding(it.value) { c -> revisionScheduleText(c.revisionSchedule) } }
     }
 
     private val currencyConverter = object : StringConverter<CurrencyObservable>() {
@@ -153,6 +285,7 @@ class AccountController @Inject constructor(
                 it.value.contentProperty
             )
         }
+        setupExtraColumns()
 
         currencyFilterComboBox.items = visibleCurrencies
         currencyFilterComboBox.converter = currencyConverter

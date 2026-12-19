@@ -631,24 +631,6 @@ class AccountDetailController @Inject constructor(
         return problems
     }
 
-    private fun revisionPeriodText(period: RevisionPeriod?): String = when (period) {
-        null -> "Не задано"
-        RevisionPeriod.DAY -> "Ежедневно"
-        RevisionPeriod.WEEK -> "Еженедельно"
-        RevisionPeriod.MONTH -> "Ежемесячно"
-        RevisionPeriod.QUARTER -> "Ежеквартально"
-    }
-
-    private fun dayOfWeekText(day: DayOfWeek): String = when (day) {
-        DayOfWeek.MONDAY -> "Понедельник"
-        DayOfWeek.TUESDAY -> "Вторник"
-        DayOfWeek.WEDNESDAY -> "Среда"
-        DayOfWeek.THURSDAY -> "Четверг"
-        DayOfWeek.FRIDAY -> "Пятница"
-        DayOfWeek.SATURDAY -> "Суббота"
-        DayOfWeek.SUNDAY -> "Воскресенье"
-    }
-
     // --- pair currency editor (currency exchange accounts pairing, see budget.md) ---
 
     private fun setupPairCurrencyEditor() {
@@ -946,13 +928,4 @@ class AccountDetailController @Inject constructor(
 
     private fun parseGroupPath(text: String?): List<String> =
         text?.split("/")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
-
-
-    private fun restMarkText(mark: RestMark?): String = when (mark) {
-        RestMark.OFF, null -> "Выкл"
-        RestMark.IF_ZERO -> "Если 0"
-        RestMark.IF_NOT_ZERO -> "Если не 0"
-        RestMark.IF_NEGATIVE -> "Если < 0"
-        RestMark.IF_POSITIVE -> "Если > 0"
-    }
 }

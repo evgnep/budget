@@ -136,7 +136,7 @@ folder of JSON files. SQLite is a materialized projection of the events.
       `hasEventsToSync`, `syncInProgress`, `savingGap`, `storeInfo`, `lastSyncResult`; `eventStoreFolder`
       is a checkable DB property; `onStop()` does a final flush with `runBlocking`.
     - `LocalSettingsService` - settings of this computer in `./settings.json`: window bounds +
-      maximized flag, split panes, table columns (debounced 400 ms) and the `mcp` section (saved at
+      maximized flag, split panes, table columns - order, widths, visibility (debounced 400 ms) and the `mcp` section (saved at
       once). Call `bindWindowBounds(stage, key)` before `stage.show()`; off-screen positions are not
       restored.
     - `AccountService` / `CurrencyService` - in-memory lookups used by pickers and formatters.

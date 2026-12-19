@@ -52,7 +52,8 @@
                   <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
                </padding>
             </HBox>
-            <TableView fx:id="accountsTableView" GridPane.rowIndex="2">
+            <!-- the menu button in the header shows and hides columns, tag group columns are added in code -->
+            <TableView fx:id="accountsTableView" tableMenuButtonVisible="true" GridPane.rowIndex="2">
               <columns>
                 <TableColumn fx:id="nameColumn" editable="false" prefWidth="150.0" text="Название" />
                 <TableColumn fx:id="currencyColumn" editable="false" prefWidth="90.0" text="Валюта" />
@@ -61,6 +62,20 @@
                   <TableColumn fx:id="hiddenColumn" editable="false" prefWidth="75.0" text="Скрыт" />
                   <TableColumn fx:id="orderNoColumn" editable="false" prefWidth="75.0" text="Порядок" />
                   <TableColumn fx:id="tagsColumn" editable="false" prefWidth="120.0" text="Теги" />
+                  <TableColumn fx:id="restMarkColumn" editable="false" prefWidth="90.0" text="Пометка остатка" visible="false" />
+                  <TableColumn fx:id="ownerColumn" editable="false" prefWidth="90.0" text="Владелец" visible="false" />
+                  <TableColumn fx:id="creditLimitColumn" editable="false" prefWidth="90.0" text="Кредитный лимит" visible="false" />
+                  <TableColumn fx:id="excludeFromCoverageColumn" editable="false" prefWidth="90.0" text="Не в обеспеченности" visible="false" />
+                  <TableColumn fx:id="descriptionColumn" editable="false" prefWidth="150.0" text="Описание" visible="false" />
+                  <TableColumn fx:id="aiDescriptionColumn" editable="false" prefWidth="150.0" text="Инструкции для AI" visible="false" />
+                  <TableColumn fx:id="interestRoleColumn" editable="false" prefWidth="90.0" text="Проценты" visible="false" />
+                  <TableColumn fx:id="coverOverspendColumn" editable="false" prefWidth="90.0" text="Покрывать перерасход" visible="false" />
+                  <TableColumn fx:id="coveragePriorityColumn" editable="false" prefWidth="90.0" text="Приоритет обеспечения" visible="false" />
+                  <TableColumn fx:id="pairCurrencyColumn" editable="false" prefWidth="90.0" text="Счёт обмена для" visible="false" />
+                  <TableColumn fx:id="replenishDayColumn" editable="false" prefWidth="90.0" text="День пополнения" visible="false" />
+                  <TableColumn fx:id="dailyAllowancesColumn" editable="false" prefWidth="90.0" text="Остаток на день" visible="false" />
+                  <TableColumn fx:id="reservesColumn" editable="false" prefWidth="90.0" text="Резервы" visible="false" />
+                  <TableColumn fx:id="revisionColumn" editable="false" prefWidth="150.0" text="Ревизия" visible="false" />
               </columns>
             </TableView>
          </children>

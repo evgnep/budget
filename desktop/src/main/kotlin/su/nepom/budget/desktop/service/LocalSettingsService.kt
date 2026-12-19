@@ -55,6 +55,8 @@ private data class StringSetting(val value: String): Setting
 private data class TableColumnsSettings(
     val columnOrder: MutableList<String> = mutableListOf(),
     val columnWidths: MutableMap<String, Double> = mutableMapOf(),
+    // only columns changed by the user, other columns keep the visibility from fxml
+    val columnVisibility: MutableMap<String, Boolean> = mutableMapOf(),
 ): Setting
 
 @Serializable
@@ -232,18 +234,31 @@ class LocalSettingsService @Inject constructor() {
         columns: ObservableList<out TableColumnBase<*, *>>,
         columnsSettings: TableColumnsSettings,
     ) {
-        columns.forEach { col ->
-            val width = columnsSettings.columnWidths[col.id]
-            if (col.isResizable && width != null && width > 0) col.prefWidth = width
-        }
-
         fun store() {
+            val ids = columns.mapNotNull { it.id }
+            // columns made in code may be absent for some time (no tag groups loaded yet), keep their place
+            val absent = columnsSettings.columnOrder.filterNot { it in ids }
             columnsSettings.columnOrder.clear()
-            columnsSettings.columnOrder.addAll(columns.mapNotNull { it.id })
-            columnsSettings.columnWidths.clear()
-            columns.forEach { col -> col.id?.let { id -> columnsSettings.columnWidths[id] = col.width } }
+            columnsSettings.columnOrder.addAll(ids + absent)
+            // a hidden column keeps its last width
+            columns.filter { it.isVisible }.forEach { col ->
+                col.id?.let { id -> columnsSettings.columnWidths[id] = col.width }
+            }
             saveDebounce.playFromStart()
         }
+
+        fun apply(col: TableColumnBase<*, *>) {
+            val id = col.id ?: return
+            val width = columnsSettings.columnWidths[id]
+            if (col.isResizable && width != null && width > 0) col.prefWidth = width
+            columnsSettings.columnVisibility[id]?.let { col.isVisible = it }
+            col.visibleProperty().addListener { _, _, visible ->
+                columnsSettings.columnVisibility[id] = visible
+                saveDebounce.playFromStart()
+            }
+        }
+
+        columns.forEach { apply(it) }
         // Widths are not saved on every change: layout passes (first show of the window, resize of the
         // window, a scroll bar that appears) change them too, and with CONSTRAINED_RESIZE_POLICY the
         // saved widths then get smaller after each opening of the window. So we save only when the
@@ -251,7 +266,15 @@ class LocalSettingsService @Inject constructor() {
         table.addEventFilter(MouseEvent.MOUSE_RELEASED) { e ->
             if (isInHeader(e.target)) Platform.runLater { store() }
         }
-        columns.addListener(ListChangeListener<TableColumnBase<*, *>> { store() })
+        columns.addListener(ListChangeListener<TableColumnBase<*, *>> { change ->
+            // columns made in code after binding (e.g. one per tag group) get their settings too
+            while (change.next()) {
+                if (change.wasAdded() && !change.wasPermutated()) {
+                    change.addedSubList.filterNot { it in change.removed }.forEach { apply(it) }
+                }
+            }
+            store()
+        })
     }
 
     private fun isInHeader(target: EventTarget?): Boolean {
