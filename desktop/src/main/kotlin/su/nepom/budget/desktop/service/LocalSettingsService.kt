@@ -6,11 +6,16 @@ import jakarta.inject.Singleton
 import javafx.animation.PauseTransition
 import javafx.application.Platform
 import javafx.collections.ListChangeListener
+import javafx.collections.ObservableList
+import javafx.event.EventTarget
+import javafx.scene.Node
+import javafx.scene.control.Control
 import javafx.scene.control.SplitPane
-import javafx.scene.control.TableColumn
+import javafx.scene.control.TableColumnBase
 import javafx.scene.control.TableView
-import javafx.scene.control.TreeTableColumn
 import javafx.scene.control.TreeTableView
+import javafx.scene.control.skin.TableHeaderRow
+import javafx.scene.input.MouseEvent
 import javafx.stage.Screen
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
@@ -192,66 +197,69 @@ class LocalSettingsService @Inject constructor() {
         }
     }
 
-    // no Stage needed - columns save continuously as they change, so this works both for windows
-    // and for forms embedded (fx:include) into another screen with no window of their own
+    // no Stage needed - columns are saved after each change made by the user, so this works both for
+    // windows and for forms embedded (fx:include) into another screen with no window of their own
     fun <T> bindTableColumns(window: String, table: TableView<T>) {
-        val key = table.id ?: return
-        val columnsSettings = settings.windows.getOrPut(window, { WindowSettings() }).settings.let {
-            val s = it[key] as? TableColumnsSettings
-            if (s == null) it[key] = TableColumnsSettings()
-            it[key] as TableColumnsSettings
-        }
-
-        if (columnsSettings.columnOrder.isNotEmpty()) {
-            val byId = table.columns.associateBy { it.id }
-            val ordered = columnsSettings.columnOrder.mapNotNull { byId[it] }
-            val rest = table.columns.filterNot { it.id in columnsSettings.columnOrder }
-            table.columns.setAll(ordered + rest)
-        }
-        table.columns.forEach { col ->
-            val width = columnsSettings.columnWidths[col.id]
-            if (col.isResizable && width != null && width > 0) col.prefWidth = width
-        }
-
-        fun store() {
-            columnsSettings.columnOrder.clear()
-            columnsSettings.columnOrder.addAll(table.columns.mapNotNull { it.id })
-            columnsSettings.columnWidths.clear()
-            table.columns.forEach { col -> col.id?.let { id -> columnsSettings.columnWidths[id] = col.width } }
-            saveDebounce.playFromStart()
-        }
-        table.columns.forEach { col -> col.widthProperty().addListener { _, _, _ -> store() } }
-        table.columns.addListener(ListChangeListener<TableColumn<T, *>> { store() })
+        val columnsSettings = tableColumnsSettings(window, table) ?: return
+        table.columns.setAll(ordered(table.columns, columnsSettings))
+        bindColumns(table, table.columns, columnsSettings)
     }
 
     // no Stage needed - see bindTableColumns
     fun <T> bindTreeTableColumns(window: String, table: TreeTableView<T>) {
-        val key = table.id ?: return
-        val columnsSettings = settings.windows.getOrPut(window, { WindowSettings() }).settings.let {
-            val s = it[key] as? TableColumnsSettings
-            if (s == null) it[key] = TableColumnsSettings()
-            it[key] as TableColumnsSettings
-        }
+        val columnsSettings = tableColumnsSettings(window, table) ?: return
+        table.columns.setAll(ordered(table.columns, columnsSettings))
+        bindColumns(table, table.columns, columnsSettings)
+    }
 
-        if (columnsSettings.columnOrder.isNotEmpty()) {
-            val byId = table.columns.associateBy { it.id }
-            val ordered = columnsSettings.columnOrder.mapNotNull { byId[it] }
-            val rest = table.columns.filterNot { it.id in columnsSettings.columnOrder }
-            table.columns.setAll(ordered + rest)
-        }
-        table.columns.forEach { col ->
+    private fun tableColumnsSettings(window: String, table: Control): TableColumnsSettings? {
+        val key = table.id ?: return null
+        val windowSettings = settings.windows.getOrPut(window) { WindowSettings() }.settings
+        return windowSettings[key] as? TableColumnsSettings
+            ?: TableColumnsSettings().also { windowSettings[key] = it }
+    }
+
+    private fun <C : TableColumnBase<*, *>> ordered(columns: List<C>, columnsSettings: TableColumnsSettings): List<C> {
+        if (columnsSettings.columnOrder.isEmpty()) return columns
+        val byId = columns.associateBy { it.id }
+        val ordered = columnsSettings.columnOrder.mapNotNull { byId[it] }
+        val rest = columns.filterNot { it.id in columnsSettings.columnOrder }
+        return ordered + rest
+    }
+
+    private fun bindColumns(
+        table: Control,
+        columns: ObservableList<out TableColumnBase<*, *>>,
+        columnsSettings: TableColumnsSettings,
+    ) {
+        columns.forEach { col ->
             val width = columnsSettings.columnWidths[col.id]
             if (col.isResizable && width != null && width > 0) col.prefWidth = width
         }
 
         fun store() {
             columnsSettings.columnOrder.clear()
-            columnsSettings.columnOrder.addAll(table.columns.mapNotNull { it.id })
+            columnsSettings.columnOrder.addAll(columns.mapNotNull { it.id })
             columnsSettings.columnWidths.clear()
-            table.columns.forEach { col -> col.id?.let { id -> columnsSettings.columnWidths[id] = col.width } }
+            columns.forEach { col -> col.id?.let { id -> columnsSettings.columnWidths[id] = col.width } }
             saveDebounce.playFromStart()
         }
-        table.columns.forEach { col -> col.widthProperty().addListener { _, _, _ -> store() } }
-        table.columns.addListener(ListChangeListener<TreeTableColumn<T, *>> { store() })
+        // Widths are not saved on every change: layout passes (first show of the window, resize of the
+        // window, a scroll bar that appears) change them too, and with CONSTRAINED_RESIZE_POLICY the
+        // saved widths then get smaller after each opening of the window. So we save only when the
+        // user releases the mouse on the header (resize, reorder or auto size of a column).
+        table.addEventFilter(MouseEvent.MOUSE_RELEASED) { e ->
+            if (isInHeader(e.target)) Platform.runLater { store() }
+        }
+        columns.addListener(ListChangeListener<TableColumnBase<*, *>> { store() })
+    }
+
+    private fun isInHeader(target: EventTarget?): Boolean {
+        var node = target as? Node
+        while (node != null) {
+            if (node is TableHeaderRow) return true
+            node = node.parent
+        }
+        return false
     }
 }
