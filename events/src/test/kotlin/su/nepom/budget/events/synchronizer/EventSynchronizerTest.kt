@@ -1,6 +1,7 @@
 package su.nepom.budget.events.synchronizer
 
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -160,6 +161,24 @@ class EventSynchronizerTest {
             assertThat(it.conflictResolve).containsExactlyInAnyOrder(ev1.coords, ev2.coords)
         }) }
         verify { currencyDao.save(resolved) }
+    }
+
+    @Test
+    fun `has conflict with the same content, resolved without asking`() {
+        every { eventDao.getLastEventCoords() } returns mapOf()
+        every { eventReader.getMaxEventsNo() } returns mapOf(PLACE_A to 1, PLACE_B to 1)
+        val ev1 = addEvent(PLACE_A no 1, "rubles", "rub")
+        val ev2 = addEvent(PLACE_B no 1, ev1.uuid, "rubles", "rub")
+        // when
+        val result = underTest.synchronize()
+        // then
+        assertThat(result.imported).isEqualTo(2)
+        coVerify(exactly = 0) { conflictResolver.resolve(any(), any()) }
+        verify { eventDao.save(withArg {
+            assertThat(it.coords.source).isEqualTo(PLACE_OUR)
+            assertThat(it.content).isEqualTo(ev1.content)
+            assertThat(it.conflictResolve).containsExactlyInAnyOrder(ev1.coords, ev2.coords)
+        }) }
     }
 
     private fun makeEvent(

@@ -465,6 +465,7 @@ class TransactionDetailController @Inject constructor(
 
     okButton.disableProperty().addListener { _, _, _ -> updateCopyButton() }
     copyButton.setOnAction { saveAndCopy() }
+    formDriver.afterSave = { afterSave?.invoke(it.content) }
 
     // plain "Сохранить" on a freshly created operation: once it is saved, ask the master list to
     // select it. The filter runs before FormDriver's own handler, so we can see the NEW state.
@@ -490,6 +491,9 @@ class TransactionDetailController @Inject constructor(
       revertFormToSelection()
     }
   }
+
+  // called after the transaction is saved to the DB
+  var afterSave: ((TransactionContent) -> Unit)? = null
 
   // callback to read the currently selected master row (null when nothing is selected)
   var masterSelection: (() -> TransactionObservable?)? = null

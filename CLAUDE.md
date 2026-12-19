@@ -212,6 +212,9 @@ folder of JSON files. SQLite is a materialized projection of the events.
 - Coverage of the budget by money ("Обеспеченность": `ObjectKind.COVERAGE_POOL`, dates of
   subaccounts, `AccountContent.excludeFromCoverage` / `coveragePriority`, `common` `utils/coverage.kt`, `desktop`
   `ui/coverage`) is specified in `docs/coverage.md`.
+- Cash flow plans ("Денежный поток": `ObjectKind.CASH_FLOW_PLAN` / `CASH_FLOW_ROW`, `common`
+  `utils/cashFlow.kt`, `desktop` `ui/cashflow`, `CashFlowService`, `CashFlowReconciler` after saving a transaction)
+  are specified in `docs/cash-flow.md`.
 
 ## Conventions
 

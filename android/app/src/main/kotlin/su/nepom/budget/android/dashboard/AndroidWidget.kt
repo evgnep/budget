@@ -7,6 +7,7 @@ import su.nepom.budget.android.exchangerates.ExchangeRatesRepository
 import su.nepom.budget.android.util.StateFlowStore
 import su.nepom.budget.event.AccountRevisionTasksWidget
 import su.nepom.budget.event.AccountsRestWidget
+import su.nepom.budget.event.CashFlowRemindersWidget
 import su.nepom.budget.event.CurrencyRatesWidget
 import su.nepom.budget.event.DepositsWidget
 import su.nepom.budget.event.Widget
@@ -29,4 +30,5 @@ fun Widget.toAndroidWidget(
   is CurrencyRatesWidget -> null
   is AccountRevisionTasksWidget -> null
   is DepositsWidget -> null
+  is CashFlowRemindersWidget -> null
 }

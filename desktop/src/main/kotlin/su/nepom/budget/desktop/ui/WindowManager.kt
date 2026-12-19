@@ -119,6 +119,13 @@ class WindowManager @Inject constructor(
         }
     }
 
+    fun openCashFlow() {
+        open("Денежный поток", "cashFlow") { stage, collect ->
+            stage.setIcon("accounts")
+            fxmlService.load<Parent>("cashflow/cashflow.fxml", stage, null, collect)
+        }
+    }
+
     fun openDeposits(selected: Uuid? = null) {
         open("Вклады", "deposits") { stage, collect ->
             stage.setIcon("accounts")

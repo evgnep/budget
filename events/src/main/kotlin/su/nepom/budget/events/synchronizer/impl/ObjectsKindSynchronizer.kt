@@ -63,6 +63,10 @@ internal class ObjectsKindSynchronizer(
                 // any variant is fine here, so just keep the freshest one - no need to ask the user
                 return createResolveConflictEvent(heads, heads.maxBy { it.created }.content)
             }
+            // nothing to choose from, the user would see the same version several times
+            if (heads.map { it.content }.distinct().size == 1) {
+                return createResolveConflictEvent(heads, heads.first().content)
+            }
             val result = conflictResolver.resolve(objectKind, heads)
             return when (result.action) {
                 ConflictResolver.Action.RESOLVE -> {

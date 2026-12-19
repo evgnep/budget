@@ -57,6 +57,7 @@ import su.nepom.budget.desktop.util.fx.exportColumns
 import su.nepom.budget.desktop.util.fx.runAndShowError
 import su.nepom.budget.desktop.util.fx.setClipboardValue
 import su.nepom.budget.utils.toEndOfDayInstant
+import su.nepom.budget.desktop.ui.cashflow.CashFlowReconciler
 import su.nepom.budget.desktop.util.toLocalDate
 import su.nepom.budget.utils.toStartOfDayInstant
 import su.nepom.budget.event.TransactionContent
@@ -80,6 +81,7 @@ class TransactionController @Inject constructor(
     private val currencyService: CurrencyService,
     private val accountPicker: AccountPicker,
     private val localSettingsService: LocalSettingsService,
+    private val cashFlowReconciler: CashFlowReconciler,
 ) : Controller, StageAwareController, Disposable {
 
     companion object {
@@ -212,6 +214,7 @@ class TransactionController @Inject constructor(
         transactionDetailController.setStage(stage)
         accountRestsController.setStage(stage)
         transactionDetailController.onSaved = { savedUuid -> reload(resetPage = false, preferUuid = savedUuid) }
+        transactionDetailController.afterSave = { content -> cashFlowReconciler.offer(stage, content) }
         transactionDetailController.masterSelection =
             { transactionsTable.selectionModel.selectedItem?.dataOrNull()?.let { TransactionObservable(it.transaction) } }
         transactionsTable.selectionModel.selectedItemProperty().addListener { _, _, _ -> updateAccountRests() }

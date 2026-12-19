@@ -70,6 +70,18 @@ data class DepositsWidget(
 ): Widget
 
 /**
+ * Rows of the cash flow plan [planId] with the flag "remind", which are overdue or are in [days] days.
+ * See docs/cash-flow.md.
+ */
+@Serializable
+@SerialName("CashFlowRemindersWidget")
+data class CashFlowRemindersWidget(
+  val name: String?,
+  val planId: Uuid,
+  val days: Int = 7,
+): Widget
+
+/**
  * Actual version of DashboardContent content
  */
 typealias DashboardContent = DashboardContentV1

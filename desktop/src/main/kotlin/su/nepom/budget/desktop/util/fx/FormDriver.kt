@@ -102,6 +102,9 @@ private constructor(
     var contentSink: ((su.nepom.budget.event.ActualVersionContent) -> Unit)? = null
     var cancelSink: (() -> Unit)? = null
 
+    // called after the entity is saved to the DB (not in the conflict-resolution mode)
+    var afterSave: ((O) -> Unit)? = null
+
     // show item's values with fields editable and OK active from the start (no DB session needed)
     fun editItem(item: O) {
         this.item = item
@@ -247,6 +250,7 @@ private constructor(
         }
         runAndShowError { builder.saveAndUpdate(session!!, item) }.onFailure { return false }
         setState(FormState.VIEW)
+        afterSave?.invoke(item)
         return true
     }
 

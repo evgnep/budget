@@ -363,27 +363,40 @@ private fun coverageMoney(input: CoverageInput, warnings: MutableList<CoverageWa
     }
   val result = mutableListOf<CoverageMoney>()
   for (item in input.accounts) {
-    val account = item.account
-    if (account.kind != AccountKind.MONEY) continue
-    val available = maxOf(item.rest.value, 0)
-    // the latest subaccounts are cut first if they are more than the rest
-    val subaccounts = subaccountsOf[account.id].orEmpty()
-      .sortedWith(compareBy({ it.availableFrom(today) }, { it.name }, { it.uuid.id }))
-    val subaccountsSum = subaccounts.sumOf { it.rest.value }
-    if (subaccountsSum > available) {
-      warnings += CoverageWarning.SubaccountsExceedRest(account, RawMoney(subaccountsSum - available))
-    }
-    var left = available
-    for (subaccount in subaccounts) {
-      val amount = minOf(subaccount.rest.value, left)
-      left -= amount
-      if (amount > 0) {
-        result += CoverageMoney(account, subaccount, subaccount.availableFrom(today),
-          subaccount.deposit?.earlyWithdrawal == true, RawMoney(amount))
-      }
-    }
-    if (left > 0) result += CoverageMoney(account, null, today, false, RawMoney(left))
+    if (item.account.kind != AccountKind.MONEY) continue
+    result += accountMoney(item, subaccountsOf[item.account.id].orEmpty(), today, warnings)
   }
+  return result
+}
+
+/**
+ * Money of one money account split by its [subaccounts] (visible, with a rest above zero, the rest of an automatic
+ * one is already computed). The latest subaccounts are cut first if they are more than the rest of the account.
+ */
+internal fun accountMoney(
+  item: CoverageAccount,
+  subaccounts: List<SubaccountContent>,
+  today: LocalDate,
+  warnings: MutableList<CoverageWarning>,
+): List<CoverageMoney> {
+  val account = item.account
+  val available = maxOf(item.rest.value, 0)
+  val sorted = subaccounts.sortedWith(compareBy({ it.availableFrom(today) }, { it.name }, { it.uuid.id }))
+  val subaccountsSum = sorted.sumOf { it.rest.value }
+  if (subaccountsSum > available) {
+    warnings += CoverageWarning.SubaccountsExceedRest(account, RawMoney(subaccountsSum - available))
+  }
+  val result = mutableListOf<CoverageMoney>()
+  var left = available
+  for (subaccount in sorted) {
+    val amount = minOf(subaccount.rest.value, left)
+    left -= amount
+    if (amount > 0) {
+      result += CoverageMoney(account, subaccount, subaccount.availableFrom(today),
+        subaccount.deposit?.earlyWithdrawal == true, RawMoney(amount))
+    }
+  }
+  if (left > 0) result += CoverageMoney(account, null, today, false, RawMoney(left))
   return result
 }
 

@@ -17,6 +17,7 @@ import su.nepom.budget.desktop.util.fx.FxmlService
 import su.nepom.budget.desktop.util.fx.StageAwareController
 import su.nepom.budget.event.AccountRevisionTasksWidget
 import su.nepom.budget.event.AccountsRestWidget
+import su.nepom.budget.event.CashFlowRemindersWidget
 import su.nepom.budget.event.CurrencyRatesWidget
 import su.nepom.budget.event.DepositsWidget
 import su.nepom.budget.event.Widget
@@ -53,6 +54,11 @@ class WidgetEditHostController @Inject constructor(
             "Вклады",
             "dashboard/depositsWidgetEdit.fxml",
             { it is DepositsWidget },
+        ),
+        CASH_FLOW_REMINDERS(
+            "Напоминания потока",
+            "dashboard/cashFlowRemindersWidgetEdit.fxml",
+            { it is CashFlowRemindersWidget },
         ),
     }
 

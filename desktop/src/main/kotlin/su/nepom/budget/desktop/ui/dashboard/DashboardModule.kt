@@ -62,4 +62,14 @@ interface DashboardModule {
     @IntoMap
     @ClassKey(DepositsWidgetEditController::class)
     fun depositsWidgetEditController(v: DepositsWidgetEditController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(CashFlowRemindersWidgetController::class)
+    fun cashFlowRemindersWidgetController(v: CashFlowRemindersWidgetController): Controller
+
+    @Binds
+    @IntoMap
+    @ClassKey(CashFlowRemindersWidgetEditController::class)
+    fun cashFlowRemindersWidgetEditController(v: CashFlowRemindersWidgetEditController): Controller
 }

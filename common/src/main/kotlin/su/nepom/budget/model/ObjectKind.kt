@@ -2,6 +2,8 @@ package su.nepom.budget.model
 
 import su.nepom.budget.db.Session
 import su.nepom.budget.event.ActualVersionContent
+import su.nepom.budget.event.CashFlowPlanContent
+import su.nepom.budget.event.CashFlowRowContent
 import su.nepom.budget.event.CoveragePoolContent
 import su.nepom.budget.event.StorableContent
 import su.nepom.budget.event.SubaccountContent
@@ -40,5 +42,7 @@ enum class ObjectKind(
   DISTRIBUTION("Распределение бюджета", simpleObject = true),
   TAG_GROUP("Группа тегов", simpleObject = true, validator = { (this as TagGroupContent).validate() }),
   COVERAGE_POOL("Пул обеспечения", simpleObject = true, validator = { (this as CoveragePoolContent).validate() }),
+  CASH_FLOW_PLAN("План потока", simpleObject = true, validator = { (this as CashFlowPlanContent).validate() }),
+  CASH_FLOW_ROW("Строка плана потока", simpleObject = true, validator = { (this as CashFlowRowContent).validate() }),
   ;
 }
