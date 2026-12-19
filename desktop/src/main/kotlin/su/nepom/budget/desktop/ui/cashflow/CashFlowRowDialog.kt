@@ -13,6 +13,7 @@ import javafx.scene.control.Label
 import javafx.scene.control.RadioButton
 import javafx.scene.control.TextField
 import javafx.scene.control.ToggleGroup
+import javafx.scene.control.Tooltip
 import javafx.scene.layout.GridPane
 import javafx.scene.layout.HBox
 import javafx.stage.Window
@@ -135,6 +136,12 @@ class CashFlowRowDialog @Inject constructor(
         }
         val uncertainCheckbox = CheckBox("Не определено").apply { isSelected = row.uncertain }
         val remindCheckbox = CheckBox("Напоминать").apply { isSelected = row.remind }
+        val reserveCheckbox = CheckBox("Бронировать").apply {
+            isSelected = row.reserve
+            tooltip = Tooltip(
+                "Сумма уходит из остатка заранее: сегодня, а у повтора - на следующий день после прошлого экземпляра"
+            )
+        }
         // the card is the account of the row, its currency gives the digits
         fun cardDigits(): Int = account?.let { accountService.accounts[it.uuid]?.content?.currency }
             ?.let { currencyService.currencies[it.uuid]?.content?.digitsAfterPoint } ?: 2
@@ -170,7 +177,8 @@ class CashFlowRowDialog @Inject constructor(
             add(debtCheckbox, 1, line++)
             add(Label("Траты по карте в месяц"), 0, line); add(spendField, 1, line++)
             add(uncertainCheckbox, 1, line++)
-            add(remindCheckbox, 1, line)
+            add(remindCheckbox, 1, line++)
+            add(reserveCheckbox, 1, line)
         }
 
         val dialog = Dialog<ButtonType>()
@@ -184,7 +192,8 @@ class CashFlowRowDialog @Inject constructor(
         okButton.addEventFilter(javafx.event.ActionEvent.ACTION) { event ->
             val built = build(plan, row, onceRadio.isSelected, datePicker.value, dayField.text, fromPicker.value, toPicker.value,
                 descriptionField.text, account, amountField.text, currencyCombo.value, debtCheckbox.isSelected,
-                uncertainCheckbox.isSelected, digits(), spendField.text, cardDigits(), remindCheckbox.isSelected)
+                uncertainCheckbox.isSelected, digits(), spendField.text, cardDigits(), remindCheckbox.isSelected,
+                reserveCheckbox.isSelected)
             val error = built.second
             if (error != null) {
                 Alert(Alert.AlertType.ERROR, error, ButtonType.OK)
@@ -220,6 +229,7 @@ class CashFlowRowDialog @Inject constructor(
         spendText: String,
         cardDigits: Int,
         remind: Boolean,
+        reserve: Boolean,
     ): Pair<CashFlowRowContent?, String?> {
         val schedule = if (once) {
             OnceCashFlowSchedule((date ?: return null to "Укажите дату").toKotlinLocalDate())
@@ -253,10 +263,11 @@ class CashFlowRowDialog @Inject constructor(
         } else {
             null
         }
+        if (reserve && amount != null && amount.value > 0) return null to "Бронировать можно только трату или долг по карте"
         val row = source.copy(
             description = description.trim(), account = account, amount = amount, currency = currency?.takeIf { !debt }?.id,
             expectedSpend = expectedSpend, uncertain = uncertain, schedule = schedule,
-            remind = remind,
+            remind = remind, reserve = reserve,
         )
         return runCatching { row.validate(); row }.fold({ it to null }, { null to it.message })
     }

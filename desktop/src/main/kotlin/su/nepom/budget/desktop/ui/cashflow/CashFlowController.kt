@@ -100,7 +100,8 @@ class CashFlowController @Inject constructor(
         val duplicate: Boolean = false,
     ) {
         val ref: CashFlowRef? get() = line?.ref ?: row?.takeIf { duplicate }?.let { CashFlowRef(it) }
-        val key: String get() = (ref?.row?.uuid?.id ?: row?.uuid?.id ?: line?.subaccount?.uuid?.id ?: "") + "/" + (ref?.instance ?: "")
+        val key: String get() = (ref?.row?.uuid?.id ?: row?.uuid?.id ?: line?.subaccount?.uuid?.id ?: "") + "/" + (ref?.instance ?: "") +
+            if (line?.kind == CashFlowLineKind.RESERVE) "/reserve" else ""
     }
 
     private val weakListeners = WeakListeners()
@@ -335,6 +336,8 @@ class CashFlowController @Inject constructor(
             if (line.kind == CashFlowLineKind.REPEAT || line.kind == CashFlowLineKind.EXCEPTION) add("повтор")
             if (line.overdue) add("просрочена")
             if (line.kind == CashFlowLineKind.DEPOSIT) add("вклад")
+            if (line.kind == CashFlowLineKind.RESERVE) add("бронь ${line.ownDate.formatDate()}")
+            if (line.reservedOn != null) add("забронировано")
             if (line.uncertain) add("не определено")
             if (line.remind) add("напоминать")
             if (line.ref?.row?.isCardDebt == true) add("долг по карте")

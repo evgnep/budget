@@ -76,6 +76,9 @@ enum class CashFlowLineKind {
 
   /** the end of a deposit of the plan accounts */
   DEPOSIT,
+
+  /** the reservation of a row: its amount leaves the rest on this date, [CashFlowLine.ownDate] is the date of the row */
+  RESERVE,
 }
 
 /** One line of the flow: [amount] is in [currency], the rest [balance] is after the line, in the currency of the plan. */
@@ -99,6 +102,8 @@ data class CashFlowLine(
   val overdue: Boolean = false,
   val uncertain: Boolean = false,
   val remind: Boolean = false,
+  /** the date of the reservation of the row: its amount is counted there, not in this line */
+  val reservedOn: LocalDate? = null,
 )
 
 /**
@@ -230,12 +235,14 @@ private class CashFlowCalculation(private val input: CashFlowInput) {
   fun calculate(): CashFlowResult {
     val horizon = input.horizon ?: plan.effectiveHorizon(today)
     val planRows = input.rows.filter { it.planId == plan.uuid }
-    val expanded = expandRows(planRows, horizon)
+    // an instance after the horizon can have its reservation before it
+    val expanded = expandRows(planRows, horizon.plus(1, DateTimeUnit.MONTH))
     warnings += expanded.duplicates
+    val planned = expanded.rows.filter { !it.row.isRule || it.date <= horizon || it.row.reserve }
 
     val (parts, depositLines) = initialRest()
     val initial = parts.sumOf { it.amountInPlan.value }
-    val drafts = rowLines(expanded.rows) + depositLines
+    val drafts = rowLines(planned, horizon, planRows.associateBy { it.uuid }) + depositLines
     val sorted = drafts.sortedWith(
       compareBy<CashFlowLine>({ it.date }, { if (isIncome(it)) 0 else 1 }, { it.description.lowercase() },
         { it.ref?.row?.uuid?.id ?: it.subaccount?.uuid?.id ?: "" }, { it.ownDate })
@@ -245,7 +252,7 @@ private class CashFlowCalculation(private val input: CashFlowInput) {
     var minimum = CashFlowPoint(today, RawMoney(initial))
     var gapFrom: LocalDate? = if (initial < plan.threshold.value) today else null
     val lines = sorted.map { line ->
-      balance += line.amountInPlan?.value ?: 0L
+      if (line.reservedOn == null) balance += line.amountInPlan?.value ?: 0L
       if (balance < minimum.balance.value) minimum = CashFlowPoint(line.date, RawMoney(balance))
       val below = balance < plan.threshold.value
       if (below && gapFrom == null) gapFrom = line.date
@@ -301,22 +308,57 @@ private class CashFlowCalculation(private val input: CashFlowInput) {
       .filter { money -> money.subaccount?.deposit?.let { !it.freeWithdrawal } == true }
   }
 
-  private fun rowLines(planned: List<PlannedRow>): List<CashFlowLine> {
+  /** Lines of rows and of their reservations. An instance of a rule after the horizon gives only its reservation. */
+  private fun rowLines(
+    planned: List<PlannedRow>,
+    horizon: LocalDate,
+    rows: Map<Uuid, CashFlowRowContent>,
+  ): List<CashFlowLine> {
     fun effective(row: PlannedRow) = maxOf(row.date, today)
     val debtAmounts = cardDebts(planned, ::effective)
-    return planned.map { p ->
+    return planned.flatMap { p ->
       val row = p.row
       val debtAccount = if (row.isCardDebt) row.account?.let { accounts[it]?.account } else null
       val currency = if (row.isCardDebt) debtAccount?.currency ?: plan.currency else row.currency ?: plan.currency
       val amount = if (row.isCardDebt) debtAmounts[p] ?: RawMoney.ZERO else row.amount!!
-      CashFlowLine(
+      val line = CashFlowLine(
         date = effective(p), ownDate = p.date, description = row.description,
         account = row.account?.let { accounts[it]?.account }, amount = amount, currency = currency,
         amountInPlan = convert(amount, currency, plan.currency), balance = RawMoney.ZERO, belowThreshold = false,
         kind = p.kind, ref = p.ref, overdue = p.date < today, uncertain = row.uncertain,
         remind = row.remind,
       )
+      val afterHorizon = row.isRule && p.date > horizon
+      val reservedOn = if (row.reserve && amount.value != 0L) reserveDate(p, rows, line.date) else null
+      when {
+        reservedOn == null -> if (afterHorizon) emptyList() else listOf(line)
+        afterHorizon && reservedOn > horizon -> emptyList()
+        else -> {
+          val reservation = line.copy(
+            date = reservedOn, description = "Бронь: ${row.description}", kind = CashFlowLineKind.RESERVE,
+            overdue = false, remind = false,
+          )
+          if (afterHorizon) listOf(reservation) else listOf(reservation, line.copy(reservedOn = reservedOn))
+        }
+      }
     }
+  }
+
+  /**
+   * The day after the previous instance of the rule (for an instance or an exception), today for a single row or
+   * if there is no previous instance; not before today and not after the date when the row is counted.
+   */
+  private fun reserveDate(p: PlannedRow, rows: Map<Uuid, CashFlowRowContent>, counted: LocalDate): LocalDate {
+    val row = p.row
+    val rule = if (row.isException) rows[row.ruleId!!] else row
+    val occurrence = row.occurrence ?: p.date
+    val schedule = rule?.schedule as? MonthlyCashFlowSchedule
+    val previous = schedule?.let {
+      val month = YearMonth.of(occurrence.year, occurrence.monthNumber).minusMonths(1)
+      monthlyDate(month.year, month.monthValue, it.day).takeIf { date -> date >= it.from }
+    }
+    val start = previous?.plus(1, DateTimeUnit.DAY) ?: today
+    return minOf(maxOf(start, today), counted)
   }
 
   /**

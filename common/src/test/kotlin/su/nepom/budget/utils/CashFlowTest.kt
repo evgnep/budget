@@ -404,6 +404,110 @@ class CashFlowTest {
     assertThat(result.lines.filter { it.description == "rule" }.map { it.amount.value }).containsOnly(0L)
   }
 
+  // --- reservation ---
+
+  private fun CashFlowResult.reservations() = lines.filter { it.kind == CashFlowLineKind.RESERVE }
+
+  @Test
+  fun `reserved single row leaves the rest today, the row itself does not change it`() {
+    val row = once("pay", date(1, 13), -300).copy(reserve = true)
+    val result = calculate(listOf(once("income", date(1, 5), 500), row))
+    assertThat(result.lines.map { Triple(it.date, it.kind, it.balance.value) }).containsExactly(
+      Triple(today, CashFlowLineKind.RESERVE, 700L),
+      Triple(date(1, 5), CashFlowLineKind.SINGLE, 1200L),
+      Triple(date(1, 13), CashFlowLineKind.SINGLE, 1200L),
+    )
+    assertThat(result.lines[0].description).isEqualTo("Бронь: pay")
+    assertThat(result.lines[0].ownDate).isEqualTo(date(1, 13))
+    assertThat(result.lines[0].ref).isEqualTo(CashFlowRef(row))
+    assertThat(result.lines[2].reservedOn).isEqualTo(today)
+    assertThat(result.minimum).isEqualTo(CashFlowPoint(today, RawMoney(700)))
+  }
+
+  @Test
+  fun `reservation of an instance is on the day after the previous instance`() {
+    val rule = monthly("rule", 13, date(12, 1, 2026), date(3, 31), amount = -200).copy(reserve = true)
+    val result = calculate(listOf(rule))
+    // the instance 13-12 is today and has no previous one
+    assertThat(result.reservations().map { it.date to it.ownDate }).containsExactly(
+      today to date(12, 13, 2026),
+      date(12, 14, 2026) to date(1, 13),
+      date(1, 14) to date(2, 13),
+      date(2, 14) to date(3, 13),
+    )
+    assertThat(result.lines.filter { it.kind == CashFlowLineKind.REPEAT }.map { it.reservedOn })
+      .containsExactly(today, date(12, 14, 2026), date(1, 14), date(2, 14))
+    assertThat(result.lines.last().balance).isEqualTo(RawMoney(1000 - 800))
+  }
+
+  @Test
+  fun `reservation of the first instance of a rule is today`() {
+    val rule = monthly("rule", 13, date(1, 1), date(2, 28), amount = -200).copy(reserve = true)
+    assertThat(calculate(listOf(rule)).reservations().map { it.date }).containsExactly(today, date(1, 14))
+  }
+
+  @Test
+  fun `reservation of an exception uses its occurrence, but is not after the new date`() {
+    val rule = monthly("rule", 13, date(1, 1), date(3, 31), amount = -200).copy(reserve = true)
+    val later = exception("ex", rule, date(2, 13), newDate = date(2, 20), amount = -200)
+    assertThat(calculate(listOf(rule, later)).reservations().map { it.date to it.ownDate })
+      .containsExactly(today to date(1, 13), date(1, 14) to date(2, 20), date(2, 14) to date(3, 13))
+    val earlier = exception("ex", rule, date(3, 13), newDate = date(2, 10), amount = -200)
+    assertThat(calculate(listOf(rule, earlier)).reservations().map { it.date to it.ownDate })
+      .containsExactly(today to date(1, 13), date(1, 14) to date(2, 13), date(2, 10) to date(2, 10))
+  }
+
+  @Test
+  fun `done row has no reservation`() {
+    val rule = monthly("rule", 13, date(1, 1), date(2, 28), amount = -200).copy(reserve = true)
+    val done = exception("ex", rule, date(1, 13), amount = -200).copy(done = true)
+    val result = calculate(listOf(rule, done))
+    assertThat(result.reservations().map { it.date to it.ownDate }).containsExactly(date(1, 14) to date(2, 13))
+    assertThat(result.lines.last().balance).isEqualTo(RawMoney(800))
+  }
+
+  @Test
+  fun `instance after the horizon gives only its reservation if it is before the horizon`() {
+    val rule = monthly("rule", 13, date(1, 1), amount = -200).copy(reserve = true)
+    val result = calculate(listOf(rule), horizon = date(2, 20))
+    assertThat(result.lines.map { it.kind to it.ownDate }).containsExactly(
+      CashFlowLineKind.RESERVE to date(1, 13),
+      CashFlowLineKind.REPEAT to date(1, 13),
+      CashFlowLineKind.RESERVE to date(2, 13),
+      CashFlowLineKind.REPEAT to date(2, 13),
+      CashFlowLineKind.RESERVE to date(3, 13),
+    )
+    assertThat(result.lines.last().date).isEqualTo(date(2, 14))
+    assertThat(result.lines.last().balance).isEqualTo(RawMoney(400))
+    // a rule without a reservation is not built after the horizon
+    assertThat(calculate(listOf(rule.copy(reserve = false)), horizon = date(2, 20)).lines).hasSize(2)
+  }
+
+  @Test
+  fun `reserved debt rule takes the debt, then the expected spend, a zero amount is not reserved`() {
+    val result = debtRows(debtRule("rule", 120).copy(reserve = true))
+    assertThat(result.reservations().map { it.date to it.amount.value }).containsExactly(
+      today to -300L, date(1, 26) to -120L, date(2, 26) to -120L, date(3, 26) to -120L,
+    )
+    val withoutSpend = debtRows(debtRule("rule", null).copy(reserve = true))
+    assertThat(withoutSpend.reservations().map { it.amount.value }).containsExactly(-300L)
+    assertThat(withoutSpend.lines.filter { it.reservedOn != null }).hasSize(1)
+  }
+
+  @Test
+  fun `reservation is not a reminder`() {
+    val row = once("pay", date(1, 13), -300).copy(reserve = true, remind = true)
+    val result = calculate(listOf(row), horizon = date(2, 1))
+    assertThat(result.reminders(60).map { it.kind }).containsExactly(CashFlowLineKind.SINGLE)
+  }
+
+  @Test
+  fun `only an expense or a card debt can be reserved`() {
+    once("r", date(1, 13), -300).copy(reserve = true).validate()
+    debtRow("d", date(1, 13)).copy(reserve = true).validate()
+    assertThat(runCatching { once("r", date(1, 13), 300).copy(reserve = true).validate() }.isFailure).isTrue()
+  }
+
   // --- reconciliation with a transaction ---
 
   private val matchPlan = plan

@@ -63,6 +63,8 @@ data class CashFlowRowContentV1(
   val expectedSpend: RawMoney? = null,
   // show the row in the widget "Напоминания потока"
   val remind: Boolean = false,
+  // the amount leaves the rest before the date of the row, on the date of the reservation
+  val reserve: Boolean = false,
 ) : StorableContent, ActualVersionContent {
   override val objectKind: ObjectKind get() = ObjectKind.CASH_FLOW_ROW
 
@@ -122,6 +124,9 @@ fun CashFlowRowContent.validate() {
   }
   require(expectedSpend == null || (amount == null && expectedSpend.value > 0)) {
     "Cash flow row '$description': expected spend must be positive and only for a card debt"
+  }
+  require(!reserve || amount == null || amount.value < 0) {
+    "Cash flow row '$description': only an expense or a card debt can be reserved"
   }
   if (schedule is MonthlyCashFlowSchedule) {
     require(schedule.day in 1..31) { "Cash flow row '$description': day must be in 1..31" }
