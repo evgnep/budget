@@ -36,7 +36,8 @@ internal class SqliteEventDao(
 ): EventDao, DatabaseHolder {
     override fun save(event: ActualEvent): Unit = session.doWriteOp(dontCommit = true) {
         if (event.coords.source == Global.currentPlace) {
-            require(event.coords.no == 0) { "Coords.no must be zero for local event" }
+            // the first import brings events of the current place from the store with their numbers
+            require(event.coords.no == 0 || session.db.localEventsLocked) { "Coords.no must be zero for local event" }
         }
         events.add(event.toEntity())
         session.db.eventsNotifier.addEvent(Db.SubscribeKind.from(event.content.objectKind), event)

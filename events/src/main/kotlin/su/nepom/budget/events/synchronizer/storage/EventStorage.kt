@@ -11,6 +11,8 @@ import su.nepom.budget.model.Uuid
 internal interface EventStorage {
     suspend fun loadEvents(reader: EventStoreReader, from: Map<Place, Int>): List<ReadingError>
 
+    val eventsCount: Int
+
     fun eventsForObjectByKind(kind: ObjectKind): Flow<EventsForObject>
 
     data class EventsForObject(val uuid: Uuid, val events: List<ActualEvent>)

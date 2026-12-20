@@ -76,7 +76,7 @@ class BudgetApplication : Application() {
         logger.info { "Starting budget desktop application" }
 
         mainStage = stage
-        Application.setUserAgentStylesheet(PrimerLight().userAgentStylesheet)
+        setUserAgentStylesheet(PrimerLight().userAgentStylesheet)
         addToAllWindows("/css/controlsfx-colors.css")
         createAndLoadComponents(stage)
 
@@ -91,6 +91,7 @@ class BudgetApplication : Application() {
         stage.setOnCloseRequest { if (!canExit()) it.consume() }
         stage.show()
 
+        budgetComponent.firstImportDialog().bind()
         budgetComponent.configurationDialog().showOnStartIfNeed()
     }
 

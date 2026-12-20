@@ -1,6 +1,5 @@
 package su.nepom.budget.events.synchronizer.impl
 
-import io.github.oshai.kotlinlogging.KotlinLogging.logger
 import su.nepom.budget.Global
 import su.nepom.budget.db.Session
 import su.nepom.budget.event.ActualEvent
@@ -23,6 +22,7 @@ internal class ObjectsKindSynchronizer(
     private val session: Session,
     private val conflictResolver: ConflictResolver,
     private val result: EventSynchronizeResult,
+    private val onObjectDone: () -> Unit = {},
 ) {
     suspend fun synchronize() {
         storage.eventsForObjectByKind(objectKind).collect { (uuid, events) ->
@@ -43,6 +43,7 @@ internal class ObjectsKindSynchronizer(
                 save(mergedHead.content)
             }
             result.imported += events.size
+            onObjectDone()
         }
 
         // the database checks it too, but its error says nothing to the user

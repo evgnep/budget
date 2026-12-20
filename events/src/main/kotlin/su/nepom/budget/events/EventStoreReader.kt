@@ -41,6 +41,9 @@ class EventStoreReader(
 
   fun createEventsSequence(from: Map<Place, Int>): EventsSequence = EventsSequenceImpl(this, from)
 
+  // the same store, but the events of our place are read too
+  fun withOurPlace(): EventStoreReader = EventStoreReader(rootPath, Place.NULL)
+
   data class EventFile(val place: Place, val path: Path, val startEventNo: Int, val eventsCount: Int) {
     val endEventNo: Int get() = startEventNo + eventsCount - 1
     val alastEventNo: Int get() = startEventNo + eventsCount

@@ -68,6 +68,8 @@ internal class SqliteDatabase(pathToDb: Path): FlywayShouldRunFirst(pathToDb), D
     private var sessionWithWriteTransaction: SqliteSession? = null
     val database = Database.connect { WrappedConnection(datasource.connection) }
     val eventProcessor = EventProcessor(database)
+    @Volatile
+    override var localEventsLocked: Boolean = false
     val currencyCache = TableCopy(CurrencyContent::class.java) {
         currencies.associate { CurrencyId(Uuid(it.uuid)) to it.toCurrencyContent() }
     }

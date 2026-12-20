@@ -18,6 +18,13 @@ interface Db: AutoCloseable {
         autoCommit: Boolean = false
     ): Session
 
+    /**
+     * While true, sessions with `createEvents` can't save changes, and events of the current place
+     * can be imported from the event store with their numbers. It is set for a new database before the
+     * first import: a local event made now would get a number which is already used in the store.
+     */
+    var localEventsLocked: Boolean
+
     enum class SubscribeKind {
         CURRENCY,
         ACCOUNT,

@@ -2,7 +2,9 @@ package su.nepom.budget.events.synchronizer
 
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.datetime.Instant
@@ -40,6 +42,11 @@ class EventSynchronizerTest {
     }
     private val eventReader = mockk<EventStoreReader> {
         every { createEventsSequence(any()) } returns sequence
+        every { ourPlace } returns PLACE_OUR
+    }
+    private val readerWithOurPlace = mockk<EventStoreReader> {
+        every { createEventsSequence(any()) } returns sequence
+        every { ourPlace } returns Place.NULL
     }
     private val currencyDao = mockk<CurrencyDao>(relaxed = true) {
         every { save(any()) } answers { arg(0) }
@@ -59,6 +66,8 @@ class EventSynchronizerTest {
     }
     private val db = mockk<Db> {
         every { createSession(any(), blockingMode = true, createEvents = false) } returns session
+        every { localEventsLocked } returns false
+        every { localEventsLocked = any() } just Runs
     }
     private val conflictResolver = mockk<ConflictResolver>()
     private val underTest = EventSynchronizer(eventReader, db, conflictResolver)
@@ -71,8 +80,7 @@ class EventSynchronizerTest {
 
     @Test
     fun `no new events`() {
-        val eventsNo =
-            every { eventDao.getLastEventCoords() } returns mapOf(PLACE_A to 42, PLACE_B to 27)
+        every { eventDao.getLastEventCoords() } returns mapOf(PLACE_A to 42, PLACE_B to 27)
         every { eventReader.getMaxEventsNo() } returns mapOf(PLACE_A to 42, PLACE_B to 27, PLACE_OUR to 10)
         // when
         val result = underTest.synchronize()
@@ -131,7 +139,7 @@ class EventSynchronizerTest {
         every { eventDao.getLastEventCoords() } returns mapOf()
         every { eventReader.getMaxEventsNo() } returns mapOf(PLACE_A to 1, PLACE_B to 1)
         val ev1 = addEvent(PLACE_A no 1, "rubles", "rub")
-        val ev2 = addEvent(PLACE_B no 1, ev1.uuid, "dollars", "usd")
+        addEvent(PLACE_B no 1, ev1.uuid, "dollars", "usd")
         coEvery { conflictResolver.resolve(any(), any()) } returns
                 ConflictResolver.Result(ConflictResolver.Action.CANCEL, null)
         // when
@@ -179,6 +187,52 @@ class EventSynchronizerTest {
             assertThat(it.content).isEqualTo(ev1.content)
             assertThat(it.conflictResolve).containsExactlyInAnyOrder(ev1.coords, ev2.coords)
         }) }
+    }
+
+    @Test
+    fun `first import, events of our place are imported and local events are allowed`() {
+        every { db.localEventsLocked } returns true
+        every { eventReader.withOurPlace() } returns readerWithOurPlace
+        every { eventDao.getLastEventCoords() } returnsMany listOf(mapOf(), mapOf(PLACE_OUR to 1, PLACE_A to 1))
+        every { readerWithOurPlace.getMaxEventsNo() } returns mapOf(PLACE_OUR to 1, PLACE_A to 1)
+        every { readerWithOurPlace.getMaxEventNoForSource(PLACE_OUR) } returns 1
+        val ev1 = addEvent(PLACE_OUR no 1, "rubles", "rub")
+        val ev2 = addEvent(PLACE_A no 1, "dollars", "usd", ev1.coords)
+        // when
+        val result = underTest.synchronize()
+        // then
+        assertThat(result.imported).isEqualTo(2)
+        assertThat(result.error).isNull()
+        verify { eventDao.save(ev1) }
+        verify { eventDao.save(ev2) }
+        verify { readerWithOurPlace.createEventsSequence(any()) }
+        verify { db.localEventsLocked = false }
+    }
+
+    @Test
+    fun `first import, not all events of our place are imported, local events stay locked`() {
+        every { db.localEventsLocked } returns true
+        every { eventReader.withOurPlace() } returns readerWithOurPlace
+        every { eventDao.getLastEventCoords() } returnsMany listOf(mapOf(), mapOf(PLACE_OUR to 1))
+        every { readerWithOurPlace.getMaxEventsNo() } returns mapOf(PLACE_OUR to 2)
+        every { readerWithOurPlace.getMaxEventNoForSource(PLACE_OUR) } returns 2
+        addEvent(PLACE_OUR no 1, "rubles", "rub")
+        // when
+        underTest.synchronize()
+        // then
+        verify(exactly = 0) { db.localEventsLocked = false }
+    }
+
+    @Test
+    fun `not the first import, our place is not read`() {
+        every { eventDao.getLastEventCoords() } returns mapOf()
+        every { eventReader.getMaxEventsNo() } returns mapOf(PLACE_A to 1)
+        addEvent(PLACE_A no 1, "rubles", "rub")
+        // when
+        underTest.synchronize()
+        // then
+        verify(exactly = 0) { eventReader.withOurPlace() }
+        verify(exactly = 0) { db.localEventsLocked = any() }
     }
 
     private fun makeEvent(

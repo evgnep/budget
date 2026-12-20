@@ -45,7 +45,13 @@ class DbService @Inject constructor() {
         try {
             db = createSqliteDatabase(dbPath)
                 .also {
-                    sessionPropertyWrapper.value = it.createSession("UI", autoCommit = true)
+                    val session = it.createSession("UI", autoCommit = true)
+                    // before anyone gets the db: a new database waits for the first import of events
+                    if (session.eventDao.getLastEventCoords().isEmpty()) {
+                        it.localEventsLocked = true
+                        logger.info { "No events in the database, local events are locked until the first import" }
+                    }
+                    sessionPropertyWrapper.value = session
                 }
             return ""
         } catch (e: Exception) {

@@ -17,6 +17,9 @@ internal class InMemoryEventStorage: EventStorage {
                 MutableMap<Uuid,
                         MutableList<ActualEvent>>>()
 
+    override var eventsCount: Int = 0
+        private set
+
     override suspend fun loadEvents(reader: EventStoreReader, from: Map<Place, Int>): List<ReadingError> = ioOp {
         val sequence = reader.createEventsSequence(from)
         sequence.forEach { event ->
@@ -24,6 +27,7 @@ internal class InMemoryEventStorage: EventStorage {
                 .computeIfAbsent(event.content.objectKind) { mutableMapOf() }
                 .computeIfAbsent(event.content.id.uuid) { mutableListOf() }
                 .add(event)
+            eventsCount++
         }
         sequence.getReadingErrorsByPlace().values.toList()
     }

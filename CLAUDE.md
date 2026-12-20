@@ -78,6 +78,9 @@ folder of JSON files. SQLite is a materialized projection of the events.
   - `synchronizer/` - `EventSynchronizer` replays remote events into the DB in a blocking, no-new-events
     session, per `ObjectKind` in order (CURRENCY -> ACCOUNT -> TRANSACTION), delegating conflicts to a
     `ConflictResolver`. `EventStorage` (currently `InMemoryEventStorage`) buffers events during a sync.
+    Events of the current place are skipped, except the first import into a new database: desktop
+    `DbService` sets `Db.localEventsLocked` when the db has no events, then changes can't be saved
+    until the synchronizer has imported all events of the current place from the store and clears it.
 
 - **mcp** - MCP server for AI agents (Streamable HTTP on `127.0.0.1` with a Bearer token; depends only
   on `common`, tests use `db-sqlite`). Setup of clients and the user flow are described in `docs/mcp.md`.
@@ -133,7 +136,8 @@ folder of JSON files. SQLite is a materialized projection of the events.
       the file store. Subscribes to `Db` changes and, after local (non-`AccountRest`) events, schedules
       a debounced flush (10 min "if no new events", hard 30 min cap); `saveNow()` / `syncNow()` force
       it. Sync delegates to `events`' `EventSynchronizer`. Publishes read-only FX properties
-      `hasEventsToSync`, `syncInProgress`, `savingGap`, `storeInfo`, `lastSyncResult`; `eventStoreFolder`
+      `hasEventsToSync`, `syncInProgress`, `firstImportInProgress`, `syncProgress`, `savingGap`, `storeInfo`,
+      `lastSyncResult` (`ui/sync/FirstImportDialog` shows the first import as a modal window); `eventStoreFolder`
       is a checkable DB property; `onStop()` does a final flush with `runBlocking`.
     - `LocalSettingsService` - settings of this computer in `./settings.json`: window bounds +
       maximized flag, split panes, table columns - order, widths, visibility (debounced 400 ms) and the `mcp` section (saved at

@@ -2,6 +2,7 @@ package su.nepom.budget.db.sqlite
 
 import kotlinx.datetime.Instant
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import su.nepom.budget.Global
 import su.nepom.budget.db.dao.EventDao
@@ -119,6 +120,44 @@ internal class SqliteEventDaoTest : AbstractDbTest() {
         // then
         assertThat(result).singleElement()
             .satisfies(Consumer { assertThat(it.content.objectKind).isEqualTo(ObjectKind.ACCOUNT) })
+    }
+
+    @Test
+    fun `local events locked - changes are not saved`() {
+        db.localEventsLocked = true
+        // when, then
+        assertThatThrownBy { session.currencyDao.save(createCurrency("aaa", "aaa")) }
+            .isInstanceOf(IllegalStateException::class.java)
+        assertThat(session.currencyDao.getAll()).isEmpty()
+        assertThat(eventDao.getLastEventCoords()).isEmpty()
+    }
+
+    @Test
+    fun `local events locked - events of the current place are imported with their numbers`() {
+        db.localEventsLocked = true
+        saveEvent(no = 1, content = createCurrency("aaa", "aaa"))
+        saveEvent(no = 2, content = createCurrency("bbb", "bbb"))
+        // then
+        assertThat(eventDao.getLastEventCoords()).containsEntry(Global.currentPlace, 2)
+    }
+
+    @Test
+    fun `local events not locked - events of the current place must have no number`() {
+        assertThatThrownBy { saveEvent(no = 1, content = createCurrency("aaa", "aaa")) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+    }
+
+    @Test
+    fun `a new local event in the same transaction as imported ones gets the next number`() {
+        db.localEventsLocked = true
+        val imported = Event(EventCoords(Global.currentPlace, 5), TIME_MOMENT, "u", EventType.NEW, emptyList(), createCurrency("aaa", "aaa"))
+        val local = Event(EventCoords(Global.currentPlace, 0), TIME_MOMENT, "u", EventType.NEW, emptyList(), createCurrency("bbb", "bbb"))
+        // when
+        eventDao.save(imported)
+        eventDao.save(local)
+        session.commit()
+        // then
+        assertThat(eventDao.getLastEventCoords()).containsEntry(Global.currentPlace, 6)
     }
 
     @Test

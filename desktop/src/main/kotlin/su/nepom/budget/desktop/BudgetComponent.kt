@@ -22,6 +22,7 @@ import su.nepom.budget.desktop.ui.configuration.ConfigurationDialog
 import su.nepom.budget.desktop.ui.currency.CurrencyView
 import su.nepom.budget.desktop.ui.dashboard.DashboardView
 import su.nepom.budget.desktop.ui.taggroup.TagGroupView
+import su.nepom.budget.desktop.ui.sync.FirstImportDialog
 import su.nepom.budget.desktop.ui.sync.SyncView
 import su.nepom.budget.desktop.util.UtilModule
 import su.nepom.budget.desktop.util.fx.FxmlService
@@ -39,6 +40,8 @@ interface BudgetComponent {
     fun aboutDialog(): AboutDialog
 
     fun mcpDialog(): McpDialog
+
+    fun firstImportDialog(): FirstImportDialog
 
     fun mcpService(): McpService
 

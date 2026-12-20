@@ -69,6 +69,11 @@ internal class AndroidDatabase(
   private var sessionWithWriteTransaction: AndroidSession? = null
   private var closed = false
 
+  // not supported here yet: the lock is never set, so the first import skips events of the current place
+  override var localEventsLocked: Boolean
+    get() = false
+    set(_) {}
+
   private val writable = room.openHelper.writableDatabase
 
   val currencyCache = TableCopy<CurrencyId, CurrencyContent>("currency") {

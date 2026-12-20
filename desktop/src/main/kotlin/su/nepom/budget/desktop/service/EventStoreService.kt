@@ -38,6 +38,7 @@ import su.nepom.budget.events.isValidEventFile
 import su.nepom.budget.events.isValidFilename
 import su.nepom.budget.events.synchronizer.ConflictResolver
 import su.nepom.budget.events.synchronizer.EventSynchronizer
+import su.nepom.budget.events.synchronizer.SyncProgress
 import su.nepom.budget.model.Place
 import su.nepom.budget.utils.SecondsClock
 import java.nio.file.Path
@@ -109,6 +110,15 @@ class EventStoreService @Inject constructor(
   private val syncInProgressBacked = ReadOnlyBooleanWrapper(false)
 
   val syncInProgress: ReadOnlyBooleanProperty = syncInProgressBacked.readOnlyProperty
+
+  private val firstImportInProgressBacked = ReadOnlyBooleanWrapper(false)
+
+  // the sync which brings all events into a new database, see Db.localEventsLocked
+  val firstImportInProgress: ReadOnlyBooleanProperty = firstImportInProgressBacked.readOnlyProperty
+
+  private val syncProgressBacked = ReadOnlyObjectWrapper<SyncProgress?>(null)
+
+  val syncProgress: ReadOnlyObjectProperty<SyncProgress?> = syncProgressBacked.readOnlyProperty
 
   private var syncJob: Job? = null
 
@@ -210,8 +220,12 @@ class EventStoreService @Inject constructor(
     try {
       mutex.withLock {
         logger.info { "Synchronizing events because $reason" }
+        val firstImport = db.localEventsLocked
+        setOnFx { firstImportInProgressBacked.set(firstImport) }
         val reader = EventStoreReader(Path.of(d.path), d.currentPlace)
-        val result = EventSynchronizer(reader, db, conflictResolver).synchronize()
+        val result = EventSynchronizer(reader, db, conflictResolver) { progress ->
+          setOnFx { syncProgressBacked.set(progress) }
+        }.synchronize()
         setOnFx {
           lastSyncResultBacked.set(
             SyncOutcome(SecondsClock.now(), result.imported, result.error, result.readingErrors.size)
@@ -226,7 +240,11 @@ class EventStoreService @Inject constructor(
       logger.error(e) { "Error synchronizing events" }
       setOnFx { lastSyncResultBacked.set(SyncOutcome(SecondsClock.now(), 0, e.message ?: "Unknown error", 0)) }
     } finally {
-      setOnFx { syncInProgressBacked.set(false) }
+      setOnFx {
+        firstImportInProgressBacked.set(false)
+        syncProgressBacked.set(null)
+        syncInProgressBacked.set(false)
+      }
     }
   }
 

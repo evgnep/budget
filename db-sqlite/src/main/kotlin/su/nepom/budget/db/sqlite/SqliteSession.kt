@@ -184,6 +184,9 @@ internal class SqliteSession(
     // transaction's own "modified at/by" columns) without a separate event-table query
     fun saveEvent(entity: ActualVersionContent, eventType: EventType, ai: AiOrigin?): Event<ActualVersionContent>? {
         beforeAnyOperation()
+        check(!createEvents || !db.localEventsLocked) {
+            "Изменения пока нельзя сохранить: сначала нужно загрузить события из хранилища (синхронизация)"
+        }
         db.catalogCaches[entity::class]?.setInTransactionUnsafe(entity)
         if (!createEvents) return null
         val basedOn = eventDao.getLastEventCoords()
