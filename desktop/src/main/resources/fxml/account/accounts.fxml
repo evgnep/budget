@@ -46,7 +46,7 @@
                   <FlowPane fx:id="tagGroupFiltersPane" alignment="CENTER_LEFT" hgap="10.0" vgap="5.0" HBox.hgrow="ALWAYS" />
                   <CheckBox fx:id="showHiddenCheckbox" mnemonicParsing="false" text="Показывать скрытые" />
                   <Button fx:id="historyButton" mnemonicParsing="false" text="История" />
-                  <Button fx:id="createNewButton" mnemonicParsing="false" text="Создать новый" />
+                  <Button fx:id="createNewButton" mnemonicParsing="false" styleClass="accent" text="Создать новый" />
                </children>
                <padding>
                   <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />

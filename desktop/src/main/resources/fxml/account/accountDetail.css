@@ -1,0 +1,63 @@
+.account-form-scroll,
+.account-form-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.form-section {
+    -fx-background-color: -fx-control-inner-background;
+    -fx-background-radius: 6;
+    -fx-border-color: #d6d9dc;
+    -fx-border-radius: 6;
+    -fx-padding: 8 12 12 12;
+    -fx-spacing: 8;
+}
+
+.form-section-title {
+    -fx-font-weight: bold;
+    -fx-text-fill: #5f6368;
+}
+
+.form-hint {
+    -fx-text-fill: #80868b;
+}
+
+.account-name {
+    -fx-font-size: 1.3em;
+}
+
+/* the id field is always disabled: show it as plain small text, still selectable for copy */
+.account-id,
+.account-id:disabled {
+    -fx-opacity: 1;
+    -fx-background-color: transparent;
+    -fx-text-fill: #80868b;
+    -fx-font-size: 0.85em;
+    -fx-padding: 0;
+}
+
+.hidden-badge {
+    -fx-background-color: #fff3cd;
+    -fx-text-fill: #8a6d00;
+    -fx-background-radius: 10;
+    -fx-padding: 1 8 1 8;
+}
+
+.tag-chip {
+    -fx-background-color: #eceff1;
+    -fx-background-radius: 10;
+    -fx-border-color: #cfd8dc;
+    -fx-border-radius: 10;
+    -fx-padding: 1 2 1 8;
+    -fx-alignment: center-left;
+    -fx-spacing: 2;
+}
+
+.tag-chip-remove {
+    -fx-background-color: transparent;
+    -fx-padding: 0 5 0 5;
+    -fx-cursor: hand;
+}
+
+.tag-chip-remove:hover {
+    -fx-text-fill: #c62828;
+}

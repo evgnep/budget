@@ -1,21 +1,25 @@
 package su.nepom.budget.desktop.ui.account
 
 import jakarta.inject.Inject
+import javafx.application.Platform
 import javafx.beans.InvalidationListener
 import javafx.beans.WeakInvalidationListener
+import javafx.beans.binding.Bindings
 import javafx.beans.property.Property
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.collections.FXCollections
+import javafx.collections.ObservableList
 import javafx.collections.transformation.FilteredList
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
+import javafx.scene.Node
 import javafx.scene.control.Alert
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
 import javafx.scene.control.CheckBox
 import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
-import javafx.scene.control.ListView
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
 import javafx.scene.control.TextArea
@@ -23,6 +27,7 @@ import javafx.scene.control.TextField
 import javafx.scene.control.Tooltip
 import javafx.scene.control.cell.TextFieldTableCell
 import javafx.scene.layout.ColumnConstraints
+import javafx.scene.layout.FlowPane
 import javafx.scene.layout.GridPane
 import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
@@ -43,6 +48,7 @@ import su.nepom.budget.desktop.service.DbService
 import su.nepom.budget.desktop.service.LocalSettingsService
 import su.nepom.budget.desktop.util.fx.Controller
 import su.nepom.budget.desktop.util.fx.FormDriver
+import su.nepom.budget.desktop.util.fx.growWithText
 import su.nepom.budget.db.dao.AccountDao
 import su.nepom.budget.event.AccountBudget
 import su.nepom.budget.event.AccountContent
@@ -75,6 +81,12 @@ class AccountDetailController @Inject constructor(
     private companion object {
         const val NAME = "accountDetail"
         const val NOT_SPECIFIED = ""
+        // used until the real sizes are known after layout
+        const val PERIOD_ROW_HEIGHT = 34.0
+        const val PERIOD_HEADER_HEIGHT = 40.0
+        const val PERIOD_MAX_ROWS = 5
+        // the same as the label column of the sections in fxml
+        const val LABEL_WIDTH = 170.0
     }
 
     private val visibleCurrencies = FilteredList(currencyService.currencies) { !it.content.hidden }
@@ -92,7 +104,13 @@ class AccountDetailController @Inject constructor(
     private lateinit var nameTextField: TextField
 
     @FXML
-    private lateinit var descriptionTextField: TextField
+    private lateinit var hideButton: Button
+
+    @FXML
+    private lateinit var hiddenBadge: Label
+
+    @FXML
+    private lateinit var descriptionTextArea: TextArea
 
     @FXML
     private lateinit var aiDescriptionTextArea: TextArea
@@ -104,12 +122,6 @@ class AccountDetailController @Inject constructor(
     private lateinit var kindComboBox: ComboBox<AccountKind>
 
     @FXML
-    private lateinit var pairCurrencyLabel: Label
-
-    @FXML
-    private lateinit var pairCurrencyBox: HBox
-
-    @FXML
     private lateinit var pairCurrencyComboBox: ComboBox<CurrencyObservable>
 
     @FXML
@@ -117,9 +129,6 @@ class AccountDetailController @Inject constructor(
 
     @FXML
     private lateinit var pairStatusLabel: Label
-
-    @FXML
-    private lateinit var hiddenCheckbox: CheckBox
 
     @FXML
     private lateinit var restMarkComboBox: ComboBox<RestMark>
@@ -131,13 +140,13 @@ class AccountDetailController @Inject constructor(
     private lateinit var excludeFromCoverageCheckbox: CheckBox
 
     @FXML
+    private lateinit var coveragePriorityLabel: Label
+
+    @FXML
     private lateinit var coveragePriorityBox: HBox
 
     @FXML
     private lateinit var coveragePriorityField: TextField
-
-    @FXML
-    private lateinit var interestRoleBox: HBox
 
     @FXML
     private lateinit var interestRoleComboBox: ComboBox<InterestRole>
@@ -149,16 +158,16 @@ class AccountDetailController @Inject constructor(
     private lateinit var tagGroupsGrid: GridPane
 
     @FXML
-    private lateinit var tagsListView: ListView<String>
+    private lateinit var tagChipsPane: FlowPane
+
+    @FXML
+    private lateinit var tagInputBox: HBox
 
     @FXML
     private lateinit var tagInputComboBox: ComboBox<String>
 
     @FXML
     private lateinit var addTagButton: Button
-
-    @FXML
-    private lateinit var removeTagButton: Button
 
     @FXML
     private lateinit var groupPathField: TextField
@@ -170,10 +179,16 @@ class AccountDetailController @Inject constructor(
     private lateinit var creditLimitField: TextField
 
     @FXML
-    private lateinit var budgetSectionLabel: Label
+    private lateinit var budgetSection: VBox
 
     @FXML
-    private lateinit var budgetEditorBox: VBox
+    private lateinit var budgetEditorBox: GridPane
+
+    @FXML
+    private lateinit var noAllowancesLabel: Label
+
+    @FXML
+    private lateinit var noReservesLabel: Label
 
     @FXML
     private lateinit var replenishDayField: TextField
@@ -218,28 +233,28 @@ class AccountDetailController @Inject constructor(
     private lateinit var ownerTextField: TextField
 
     @FXML
-    private lateinit var revisionSectionLabel: Label
+    private lateinit var revisionSection: VBox
 
     @FXML
-    private lateinit var revisionEditorBox: HBox
+    private lateinit var revisionEditorBox: GridPane
 
     @FXML
     private lateinit var revisionPeriodComboBox: ComboBox<RevisionPeriod?>
 
     @FXML
-    private lateinit var revisionDayOfWeekBox: HBox
+    private lateinit var revisionDayOfWeekLabel: Label
 
     @FXML
     private lateinit var revisionDayOfWeekComboBox: ComboBox<DayOfWeek>
 
     @FXML
-    private lateinit var revisionMonthInQuarterBox: HBox
+    private lateinit var revisionMonthInQuarterLabel: Label
 
     @FXML
     private lateinit var revisionMonthInQuarterComboBox: ComboBox<Int>
 
     @FXML
-    private lateinit var revisionDayOfMonthBox: HBox
+    private lateinit var revisionDayOfMonthLabel: Label
 
     @FXML
     private lateinit var revisionDayOfMonthField: TextField
@@ -254,6 +269,10 @@ class AccountDetailController @Inject constructor(
     private lateinit var pairCurrencyCandidates: FilteredList<CurrencyObservable>
 
     private val tagsProperty = SimpleObjectProperty<Set<String>>(this, "tags", emptySet())
+    private var readOnlyView = false
+
+    // changed by hideButton, saved with the other fields
+    private val hiddenProperty = SimpleBooleanProperty(this, "hidden", false)
 
     private val budgetProperty = SimpleObjectProperty(this, "budget", AccountBudget.EMPTY)
     private val allowanceRows = FXCollections.observableArrayList<PeriodRow>()
@@ -295,6 +314,12 @@ class AccountDetailController @Inject constructor(
         kindComboBox.converter = kindConverter
         restMarkComboBox.items = FXCollections.observableArrayList(*RestMark.entries.toTypedArray())
         restMarkComboBox.converter = restMarkConverter
+        descriptionTextArea.growWithText(5)
+        aiDescriptionTextArea.growWithText(10)
+        hideButton.textProperty().bind(Bindings.`when`(hiddenProperty).then("Показать").otherwise("Скрыть"))
+        hideButton.setOnAction { hiddenProperty.set(!hiddenProperty.get()) }
+        hiddenBadge.visibleProperty().bind(hiddenProperty)
+        hiddenBadge.managedProperty().bind(hiddenProperty)
 
         setupTagsEditor()
         setupBudgetEditor()
@@ -322,8 +347,8 @@ class AccountDetailController @Inject constructor(
             }
             .field(
                 "description",
-                descriptionTextField,
-                descriptionTextField.textProperty(),
+                descriptionTextArea,
+                descriptionTextArea.textProperty(),
                 { it?.content?.description ?: "" },
                 { description = it })
             .field(
@@ -358,8 +383,8 @@ class AccountDetailController @Inject constructor(
                 { pairCurrency = it?.content?.id })
             .field(
                 "hidden",
-                hiddenCheckbox,
-                hiddenCheckbox.selectedProperty(),
+                hideButton,
+                hiddenProperty as Property<Boolean>,
                 { it?.content?.hidden ?: false },
                 { hidden = it })
             .field(
@@ -482,12 +507,13 @@ class AccountDetailController @Inject constructor(
     fun showReadOnly(content: AccountContent) {
         // make sure the account's currency is in the combo list even if it is hidden now
         setShowHiddenCurrencies(true)
+        readOnlyView = true
         formDriver.showReadOnly(AccountObservable(content, RawMoney.ZERO, currencyService.currencies))
-        // keep the tag list usable for selection/copy, just hide the editing controls
+        // keep the tags readable, just hide the editing controls
         tagsEditorBox.isDisable = false
         tagGroupsGrid.isDisable = true
         listOf(
-            tagInputComboBox, addTagButton, removeTagButton,
+            hideButton, tagInputBox,
             addAllowanceButton, removeAllowanceButton, addReserveButton, removeReserveButton,
         ).forEach {
             it.isVisible = false
@@ -496,6 +522,7 @@ class AccountDetailController @Inject constructor(
         replenishDayField.isEditable = false
         allowancesTable.isEditable = false
         reservesTable.isEditable = false
+        showTags()
     }
 
     // --- budget editor (only for BUDGET accounts, see docs/budget.md) ---
@@ -507,6 +534,8 @@ class AccountDetailController @Inject constructor(
         reservesTable.isEditable = true
         setupPeriodColumns(allowanceAmountColumn, allowanceFromColumn, allowanceToColumn)
         setupPeriodColumns(reserveAmountColumn, reserveFromColumn, reserveToColumn)
+        setupPeriodTable(allowancesTable, allowanceRows, noAllowancesLabel, removeAllowanceButton)
+        setupPeriodTable(reservesTable, reserveRows, noReservesLabel, removeReserveButton)
 
         addAllowanceButton.setOnAction { allowanceRows.add(PeriodRow("", null, null)); rebuildBudget() }
         removeAllowanceButton.setOnAction {
@@ -526,6 +555,52 @@ class AccountDetailController @Inject constructor(
         }
         kindComboBox.valueProperty().addListener { _, _, kind -> updateBudgetSectionVisibility(kind) }
         updateBudgetSectionVisibility(kindComboBox.value)
+    }
+
+    // the table is as high as its rows, up to PERIOD_MAX_ROWS, then it scrolls;
+    // with no rows only "нет" and the add button are shown
+    private fun setupPeriodTable(
+        table: TableView<PeriodRow>,
+        rows: ObservableList<PeriodRow>,
+        noRowsLabel: Label,
+        removeButton: Button,
+    ) {
+        table.minHeight = Region.USE_PREF_SIZE
+        table.maxHeight = Region.USE_PREF_SIZE
+        // sizes of the header and of a row depend on the theme, so they are measured after layout
+        fun updateHeight() {
+            val header = table.lookup(".column-header-background") as? Region
+            val headerHeight = header?.height?.takeIf { it > 0 } ?: PERIOD_HEADER_HEIGHT
+            val rowHeight = table.lookupAll(".table-row-cell")
+                .mapNotNull { (it as? Region)?.height?.takeIf { h -> h > 0 } }
+                .maxOrNull() ?: PERIOD_ROW_HEIGHT
+            val shownRows = rows.size.coerceIn(1, PERIOD_MAX_ROWS)
+            val height = table.snappedTopInset() + table.snappedBottomInset() + headerHeight + shownRows * rowHeight
+            if (table.prefHeight != height) table.prefHeight = height
+        }
+        table.skinProperty().addListener { _, _, _ ->
+            Platform.runLater {
+                (table.lookup(".column-header-background") as? Region)
+                    ?.heightProperty()?.addListener { _, _, _ -> updateHeight() }
+                updateHeight()
+            }
+        }
+        fun update() {
+            val empty = rows.isEmpty()
+            show(table, !empty)
+            show(noRowsLabel, empty)
+            show(removeButton, !empty && !readOnlyView)
+            updateHeight()
+            // rows of a table that was hidden get their size only after the next layout
+            Platform.runLater { updateHeight() }
+        }
+        rows.addListener(InvalidationListener { update() })
+        update()
+    }
+
+    private fun show(node: Node, visible: Boolean) {
+        node.isVisible = visible
+        node.isManaged = visible
     }
 
     // --- revision (balance check) schedule editor, MONEY accounts only, see docs/account-check.md ---
@@ -565,21 +640,16 @@ class AccountDetailController @Inject constructor(
     }
 
     private fun updateRevisionSubfieldsVisibility(period: RevisionPeriod?) {
-        fun show(box: HBox, visible: Boolean) {
-            box.isVisible = visible
-            box.isManaged = visible
-        }
-        show(revisionDayOfWeekBox, period == RevisionPeriod.WEEK)
-        show(revisionMonthInQuarterBox, period == RevisionPeriod.QUARTER)
-        show(revisionDayOfMonthBox, period == RevisionPeriod.MONTH || period == RevisionPeriod.QUARTER)
+        val week = period == RevisionPeriod.WEEK
+        val quarter = period == RevisionPeriod.QUARTER
+        val dayOfMonth = period == RevisionPeriod.MONTH || quarter
+        listOf(revisionDayOfWeekLabel, revisionDayOfWeekComboBox).forEach { show(it, week) }
+        listOf(revisionMonthInQuarterLabel, revisionMonthInQuarterComboBox).forEach { show(it, quarter) }
+        listOf(revisionDayOfMonthLabel, revisionDayOfMonthField).forEach { show(it, dayOfMonth) }
     }
 
     private fun updateRevisionSectionVisibility(kind: AccountKind?) {
-        val show = kind == AccountKind.MONEY
-        listOf(revisionSectionLabel, revisionEditorBox).forEach {
-            it.isVisible = show
-            it.isManaged = show
-        }
+        show(revisionSection, kind == AccountKind.MONEY)
     }
 
     private fun rebuildRevisionSchedule() {
@@ -643,21 +713,11 @@ class AccountDetailController @Inject constructor(
         clearPairCurrencyButton.setOnAction { pairCurrencyComboBox.value = null }
         // pairCurrency only makes sense for BUDGET accounts - clear it when the kind changes away
         kindComboBox.valueProperty().addListener { _, _, kind ->
-            updatePairCurrencyVisibility(kind)
             if (kind != AccountKind.BUDGET) pairCurrencyComboBox.value = null
         }
-        updatePairCurrencyVisibility(kindComboBox.value)
         listOf(currencyComboBox.valueProperty(), pairCurrencyComboBox.valueProperty())
             .forEach { it.addListener { _, _, _ -> refreshPairStatus() } }
         refreshPairStatus()
-    }
-
-    private fun updatePairCurrencyVisibility(kind: AccountKind?) {
-        val show = kind == AccountKind.BUDGET
-        listOf(pairCurrencyLabel, pairCurrencyBox).forEach {
-            it.isVisible = show
-            it.isManaged = show
-        }
     }
 
     // shows the resolved pair account (or an error) for the currently selected currency / pairCurrency,
@@ -684,24 +744,19 @@ class AccountDetailController @Inject constructor(
         interestRoleComboBox.items = FXCollections.observableArrayList(*InterestRole.entries.toTypedArray())
         interestRoleComboBox.converter = interestRoleConverter
         kindComboBox.valueProperty().addListener { _, _, kind ->
-            updateInterestRoleVisibility(kind)
+            updateCoveragePriorityVisibility(kind)
             if (kind != AccountKind.BUDGET) {
                 interestRoleComboBox.value = InterestRole.NONE
                 coverOverspendCheckbox.isSelected = false
                 coveragePriorityField.text = "0"
             }
         }
-        updateInterestRoleVisibility(kindComboBox.value)
+        updateCoveragePriorityVisibility(kindComboBox.value)
     }
 
-    private fun updateInterestRoleVisibility(kind: AccountKind?) {
-        val show = kind == AccountKind.BUDGET
-        interestRoleBox.isVisible = show
-        interestRoleBox.isManaged = show
-        coverOverspendCheckbox.isVisible = show
-        coverOverspendCheckbox.isManaged = show
-        coveragePriorityBox.isVisible = show
-        coveragePriorityBox.isManaged = show
+    // other BUDGET only fields are in the budget section, which is hidden as a whole
+    private fun updateCoveragePriorityVisibility(kind: AccountKind?) {
+        listOf(coveragePriorityLabel, coveragePriorityBox).forEach { show(it, kind == AccountKind.BUDGET) }
     }
 
     private fun setupPeriodColumns(
@@ -783,11 +838,7 @@ class AccountDetailController @Inject constructor(
     }
 
     private fun updateBudgetSectionVisibility(kind: AccountKind?) {
-        val show = kind == AccountKind.BUDGET
-        listOf(budgetSectionLabel, budgetEditorBox).forEach {
-            it.isVisible = show
-            it.isManaged = show
-        }
+        show(budgetSection, kind == AccountKind.BUDGET)
     }
 
     private fun validateBudget(): List<String> {
@@ -812,7 +863,7 @@ class AccountDetailController @Inject constructor(
         return problems.distinct()
     }
 
-    // --- tags: one ComboBox per tag group, the list shows tags without group (docs/tag-groups.md) ---
+    // --- tags: one ComboBox per tag group, chips for tags without group (docs/tag-groups.md) ---
 
     private class TagGroupRow(val group: TagGroupContent, val label: Label, val comboBox: ComboBox<String>, val warning: Label)
 
@@ -827,7 +878,6 @@ class AccountDetailController @Inject constructor(
         tagInputComboBox.items = tagGroupService.ungroupedTags
         rebuildTagGroups()
         addTagButton.setOnAction { addTag() }
-        removeTagButton.setOnAction { removeTag() }
         tagInputComboBox.editor.setOnAction { addTag() }
     }
 
@@ -836,34 +886,32 @@ class AccountDetailController @Inject constructor(
 
     private fun rebuildTagGroups() {
         tagGroupsGrid.children.clear()
+        // the first column is the label column of the form, the combo box takes up to 300 px
         tagGroupsGrid.columnConstraints.setAll(
-            ColumnConstraints().apply { minWidth = Region.USE_PREF_SIZE; hgrow = Priority.NEVER },
-            ColumnConstraints().apply { minWidth = 0.0; hgrow = Priority.ALWAYS },
-            ColumnConstraints().apply { minWidth = Region.USE_PREF_SIZE; hgrow = Priority.NEVER },
+            ColumnConstraints().apply { minWidth = LABEL_WIDTH; prefWidth = LABEL_WIDTH; hgrow = Priority.NEVER },
+            ColumnConstraints().apply { minWidth = 0.0; prefWidth = 300.0; hgrow = Priority.NEVER },
+            ColumnConstraints().apply { minWidth = Region.USE_PREF_SIZE; hgrow = Priority.ALWAYS },
         )
         tagGroupRows = groupedTags().mapIndexed { index, group ->
             val comboBox = ComboBox(FXCollections.observableArrayList(listOf(NOT_SPECIFIED) + group.tags)).apply {
                 converter = tagValueConverter
-                // a long value must not take the place of the group name
                 minWidth = 0.0
-                prefWidth = 100.0
+                prefWidth = 300.0
                 maxWidth = Double.MAX_VALUE
                 valueProperty().addListener { _, _, value -> if (!syncingTags && value != null) setGroupValue(group, value) }
             }
-            GridPane.setHgrow(comboBox, Priority.ALWAYS)
-            // labels keep their full width, the combo box takes what is left
             val warning = Label("⚠").apply {
                 style = "-fx-text-fill: #c62828;"
                 minWidth = Region.USE_PREF_SIZE
             }
-            val label = Label(group.name).apply { minWidth = Region.USE_PREF_SIZE }
+            val label = Label(group.name).apply { minWidth = 0.0 }
             tagGroupsGrid.addRow(index, label, comboBox, warning)
             TagGroupRow(group, label, comboBox, warning)
         }
         showTags()
     }
 
-    // shows tagsProperty in the group combos and in the list
+    // shows tagsProperty in the group combos and as chips
     private fun showTags() {
         val tags = tagsProperty.get() ?: emptySet()
         val kind = kindComboBox.value
@@ -885,8 +933,9 @@ class AccountDetailController @Inject constructor(
                     row.comboBox.value = values.firstOrNull() ?: NOT_SPECIFIED
                 }
             }
-            val wanted = tags.filter { it !in shownGroupTags }.sorted()
-            if (tagsListView.items.toList() != wanted) tagsListView.items.setAll(wanted)
+            val other = tags.filter { it !in shownGroupTags }.sorted()
+            tagChipsPane.children.setAll(other.map { tagChip(it) })
+            show(tagChipsPane, other.isNotEmpty())
         } finally {
             syncingTags = false
         }
@@ -921,9 +970,21 @@ class AccountDetailController @Inject constructor(
         Alert(Alert.AlertType.CONFIRMATION, "Это новый тег. Добавить?", ButtonType.YES, ButtonType.NO)
             .showAndWait().getOrNull() == ButtonType.YES
 
-    private fun removeTag() {
-        val selected = tagsListView.selectionModel.selectedItem ?: return
-        tagsProperty.set((tagsProperty.get() ?: emptySet()).filterTo(sortedSetOf()) { it != selected })
+    private fun removeTag(tag: String) {
+        tagsProperty.set((tagsProperty.get() ?: emptySet()).filterTo(sortedSetOf()) { it != tag })
+    }
+
+    private fun tagChip(tag: String): Node {
+        val chip = HBox(Label(tag)).apply { styleClass += "tag-chip" }
+        if (!readOnlyView) {
+            chip.children += Button("✕").apply {
+                styleClass += "tag-chip-remove"
+                isFocusTraversable = false
+                tooltip = Tooltip("Удалить тег")
+                setOnAction { removeTag(tag) }
+            }
+        }
+        return chip
     }
 
     private fun parseGroupPath(text: String?): List<String> =
