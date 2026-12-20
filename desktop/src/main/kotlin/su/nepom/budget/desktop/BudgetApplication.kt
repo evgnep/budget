@@ -143,14 +143,9 @@ class BudgetApplication : Application() {
             setOnAction { budgetComponent.windowManager().openMoney() }
         }
 
-        val eventsButton = Button("События").apply {
-            maxWidth = Double.MAX_VALUE
-            setOnAction { budgetComponent.windowManager().openEvents() }
-        }
-
         toolBar = ToolBar(
             Separator(),
-            transactionsButton, balancesButton, moneyButton, slicesButton, eventsButton, Separator(),
+            transactionsButton, balancesButton, moneyButton, slicesButton, Separator(),
             syncButton, aiButton, Separator()
         ).apply {
             orientation = Orientation.VERTICAL
@@ -226,41 +221,50 @@ class BudgetApplication : Application() {
 
         val settingsItem = menuItem("Настройки...") { budgetComponent.configurationDialog().show() }
         val exitItem = menuItem("Выход") { if (canExit()) Platform.exit() }
-        val mcpItem = menuItem("MCP сервер...") { budgetComponent.mcpDialog().show() }
-        val fileMenu = Menu("Файл", null, settingsItem, mcpItem, SeparatorMenuItem(), exitItem)
+        val fileMenu = Menu("Файл", null, settingsItem, SeparatorMenuItem(), exitItem)
 
-        val accountsItem = menuItem("Счета") { activeDashboardId = null; showAccounts() }
-        val currenciesItem = menuItem("Валюты") { activeDashboardId = null; showCurrencies() }
-        val tagGroupsItem = menuItem("Группы тегов") { activeDashboardId = null; showTagGroups() }
-        val dashboardsItem = menuItem("Дашборды") { activeDashboardId = null; showDashboards() }
-        val aiRulesItem = menuItem("Инструкции для AI") { activeDashboardId = null; showAiRules() }
-        val dictMenu = Menu("Справочники", null, accountsItem, currenciesItem, tagGroupsItem, dashboardsItem, aiRulesItem)
+        val windowManager = budgetComponent.windowManager()
+        val accountingMenu = Menu(
+            "Учёт", null,
+            menuItem("Список операций") { windowManager.openTransactions() },
+            menuItem("Остатки и обороты") { windowManager.openBalances() },
+            menuItem("Вклады") { windowManager.openDeposits() },
+            SeparatorMenuItem(),
+            menuItem("События") { windowManager.openEvents() },
+        )
 
-        val openTransactionsItem = menuItem("Список операций") { budgetComponent.windowManager().openTransactions() }
-        val openBalancesItem = menuItem("Остатки и обороты") { budgetComponent.windowManager().openBalances() }
-        val openMoneyItem = menuItem("Деньги") { budgetComponent.windowManager().openMoney() }
-        val openSlicesItem = menuItem("Разрезы") { budgetComponent.windowManager().openSlices() }
-        val openCoverageItem = menuItem("Обеспеченность") { budgetComponent.windowManager().openCoverage() }
-        val openCashFlowItem = menuItem("Денежный поток") { budgetComponent.windowManager().openCashFlow() }
-        val openDepositsItem = menuItem("Вклады") { budgetComponent.windowManager().openDeposits() }
-        val openEventsItem = menuItem("События") { budgetComponent.windowManager().openEvents() }
-        val openChangesItem = menuItem("Изменения от AI") { budgetComponent.windowManager().openChanges() }
-        val openInterestItem = menuItem("Распределение процентов") {
-            budgetComponent.windowManager().openInterestDistribution()
-        }
-        val openDistributionItem = menuItem("Распределение бюджета") {
-            budgetComponent.windowManager().openDistribution()
-        }
-        val windowsMenu = Menu(
-            "Окна", null, openTransactionsItem, openBalancesItem, openMoneyItem, openSlicesItem, openCoverageItem, openCashFlowItem, openDepositsItem,
-            openInterestItem,
-            openDistributionItem, openEventsItem, openChangesItem
+        val planningMenu = Menu(
+            "Планирование", null,
+            menuItem("Деньги") { windowManager.openMoney() },
+            menuItem("Разрезы") { windowManager.openSlices() },
+            SeparatorMenuItem(),
+            menuItem("Денежный поток") { windowManager.openCashFlow() },
+            menuItem("Обеспеченность") { windowManager.openCoverage() },
+            SeparatorMenuItem(),
+            menuItem("Распределение бюджета") { windowManager.openDistribution() },
+            menuItem("Распределение процентов") { windowManager.openInterestDistribution() },
+        )
+
+        val dictMenu = Menu(
+            "Справочники", null,
+            menuItem("Счета") { activeDashboardId = null; showAccounts() },
+            menuItem("Валюты") { activeDashboardId = null; showCurrencies() },
+            menuItem("Группы тегов") { activeDashboardId = null; showTagGroups() },
+            menuItem("Дашборды") { activeDashboardId = null; showDashboards() },
+        )
+
+        val aiMenu = Menu(
+            "AI", null,
+            menuItem("Изменения от AI") { windowManager.openChanges() },
+            menuItem("Инструкции для AI") { activeDashboardId = null; showAiRules() },
+            SeparatorMenuItem(),
+            menuItem("MCP сервер...") { budgetComponent.mcpDialog().show() },
         )
 
         val aboutItem = menuItem("О программе") { budgetComponent.aboutDialog().show() }
         val helpMenu = Menu("Справка", null, aboutItem)
 
-        return MenuBar(fileMenu, dictMenu, windowsMenu, helpMenu)
+        return MenuBar(fileMenu, accountingMenu, planningMenu, dictMenu, aiMenu, helpMenu)
     }
 
     private fun showDashboard(dashboard: DashboardObservable) {
