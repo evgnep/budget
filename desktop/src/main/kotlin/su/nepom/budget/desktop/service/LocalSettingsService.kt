@@ -222,7 +222,8 @@ class LocalSettingsService @Inject constructor() {
     }
 
     private fun <C : TableColumnBase<*, *>> ordered(columns: List<C>, columnsSettings: TableColumnsSettings): List<C> {
-        if (columnsSettings.columnOrder.isEmpty()) return columns
+        // a copy: setAll() with the same list clears it first and the table loses all columns
+        if (columnsSettings.columnOrder.isEmpty()) return columns.toList()
         val byId = columns.associateBy { it.id }
         val ordered = columnsSettings.columnOrder.mapNotNull { byId[it] }
         val rest = columns.filterNot { it.id in columnsSettings.columnOrder }

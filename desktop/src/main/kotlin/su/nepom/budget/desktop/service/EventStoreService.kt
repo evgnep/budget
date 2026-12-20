@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -47,6 +48,7 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.walk
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @Singleton
 class EventStoreService @Inject constructor(
@@ -125,6 +127,7 @@ class EventStoreService @Inject constructor(
         onEventStoreFolderOrPlaceOrDbChanged()
       }
     }
+    startStoreInfoTimer()
   }
 
   private fun Data.resubscribe() {
@@ -134,9 +137,13 @@ class EventStoreService @Inject constructor(
       if (localCount == 0) return@subscribe
       scope.launch {
         mutex.withLock {
+          // not a sum of counts: saveEvents() may run before this coroutine and save these events already
+          val lastInDb = session.coroDbOp { eventDao.getLastEventCoords()[currentPlace] } ?: 0
+          val gap = (lastInDb - lastLocalEvent).coerceAtLeast(0)
           setOnFx {
-            savingGapBacked.set(savingGapBacked.get() + localCount)
+            savingGapBacked.set(gap)
           }
+          if (gap == 0) return@withLock
           syncIfNoNewEvents?.cancel()
           syncIfNoNewEvents = scope.launch {
             delay(10.minutes)
@@ -168,10 +175,27 @@ class EventStoreService @Inject constructor(
   }
 
   fun refreshStoreInfo() {
+    scope.launch { doRefreshStoreInfo() }
+  }
+
+  private suspend fun doRefreshStoreInfo() {
+    mutex.withLock {
+      val d = data ?: return@withLock
+      recomputeStoreInfo(d, EventStoreReader(Path.of(d.path), d.currentPlace))
+    }
+  }
+
+  private fun startStoreInfoTimer() {
     scope.launch {
-      mutex.withLock {
-        val d = data ?: return@withLock
-        recomputeStoreInfo(d, EventStoreReader(Path.of(d.path), d.currentPlace))
+      while (true) {
+        delay(10.seconds)
+        try {
+          doRefreshStoreInfo()
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          logger.warn(e) { "Can't refresh store info" }
+        }
       }
     }
   }
@@ -208,10 +232,9 @@ class EventStoreService @Inject constructor(
 
   // must be called under mutex
   private suspend fun recomputeStoreInfo(d: Data, reader: EventStoreReader) {
-    val onDisk = reader.getMaxEventsNo()
+    val onDisk = reader.getMaxEventsNo(withOurPlace = true)
     val imported = d.session.coroDbOp { eventDao.getLastEventCoords() }
     val places = (onDisk.keys + imported.keys)
-      .filter { it != d.currentPlace }
       .sortedBy { it.code }
       .map { SyncPlaceInfo(it.code, onDisk[it] ?: 0, imported[it] ?: 0) }
     val info = SyncStoreInfo(d.path, places)
@@ -289,6 +312,9 @@ class EventStoreService @Inject constructor(
           syncEvents("startup or settings changed")
         }
       } catch (e: Exception) {
+        if (e is CancellationException) {
+          ensureActive()
+        }
         logger.error(e) { "Error during initialization" }
       }
     }

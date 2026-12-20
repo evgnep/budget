@@ -1,6 +1,7 @@
 package su.nepom.budget.desktop.ui.sync
 
 import jakarta.inject.Inject
+import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.collections.FXCollections
@@ -37,6 +38,7 @@ class SyncController @Inject constructor(
     @FXML private lateinit var placeColumn: TableColumn<SyncPlaceInfo, String>
     @FXML private lateinit var onDiskColumn: TableColumn<SyncPlaceInfo, Number>
     @FXML private lateinit var importedColumn: TableColumn<SyncPlaceInfo, Number>
+    @FXML private lateinit var newColumn: TableColumn<SyncPlaceInfo, String>
     @FXML private lateinit var syncButton: Button
     @FXML private lateinit var progressLabel: Label
     @FXML private lateinit var lastSyncLabel: Label
@@ -51,11 +53,18 @@ class SyncController @Inject constructor(
         progressLabel.visibleProperty().bind(eventStoreService.syncInProgress)
         progressLabel.managedProperty().bind(eventStoreService.syncInProgress)
         syncButton.disableProperty().bind(eventStoreService.syncInProgress)
+        syncButton.styleProperty().bind(
+            Bindings.`when`(eventStoreService.hasEventsToSync).then("-fx-font-weight: bold;").otherwise("")
+        )
 
         placesTable.items = rows
         placeColumn.setCellValueFactory { SimpleStringProperty(it.value.place) }
         onDiskColumn.setCellValueFactory { SimpleIntegerProperty(it.value.onDisk) }
         importedColumn.setCellValueFactory { SimpleIntegerProperty(it.value.imported) }
+        newColumn.setCellValueFactory {
+            val diff = it.value.onDisk - it.value.imported
+            SimpleStringProperty(if (diff != 0) diff.toString() else "")
+        }
         localSettingsService.bindTableColumns(NAME, placesTable)
 
         eventStoreService.storeInfo.addListener { _, _, info -> showStoreInfo(info) }

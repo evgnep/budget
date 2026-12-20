@@ -20,19 +20,19 @@ class EventStoreReader(
   fun getAllSources(): List<Place> =
     rootPath.listDirectoryEntries().filter { it.isDirectory() }.map { Place(it.fileName.toString()) }
 
-  fun getFilesSequence(resolver: Path.() -> Path = { this }): Sequence<EventFile> = rootPath.let(resolver).walk()
+  fun getFilesSequence(withOurPlace: Boolean = false, resolver: Path.() -> Path = { this }): Sequence<EventFile> = rootPath.let(resolver).walk()
     .mapNotNull {
       it.fileName.toString().getFirstEventNoAndCount()?.let { (first, count) ->
         val place = Place(
           Paths.get(it.absolutePathString().removePrefix(rootPath.absolutePathString()))
             .subpath(0, 1).toString()
         )
-        if (place == ourPlace) null else EventFile(place, it, first, count)
+        if (place == ourPlace && !withOurPlace) null else EventFile(place, it, first, count)
       }
     }
 
-  fun getMaxEventsNo(): Map<Place, Int> =
-    getFilesSequence()
+  fun getMaxEventsNo(withOurPlace: Boolean = false): Map<Place, Int> =
+    getFilesSequence(withOurPlace)
       .groupingBy { it.place }
       .fold(0) { acc, eventFile -> maxOf(acc, eventFile.endEventNo) }
 

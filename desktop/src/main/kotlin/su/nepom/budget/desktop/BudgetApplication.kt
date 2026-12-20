@@ -7,6 +7,8 @@ import javafx.application.Platform
 import javafx.collections.ListChangeListener
 import javafx.geometry.Insets
 import javafx.geometry.Orientation
+import javafx.geometry.Pos
+import javafx.scene.Cursor
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Button
@@ -22,6 +24,7 @@ import javafx.scene.control.ToggleGroup
 import javafx.scene.control.ToolBar
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.FlowPane
+import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
@@ -34,6 +37,7 @@ import su.nepom.budget.Global
 import su.nepom.budget.desktop.model.DashboardObservable
 import su.nepom.budget.desktop.ui.dashboard.WidgetController
 import su.nepom.budget.desktop.ui.dashboard.fxmlPath
+import su.nepom.budget.desktop.util.formatDateTime
 import su.nepom.budget.desktop.util.fx.Disposable
 import su.nepom.budget.desktop.util.fx.setIcon
 import su.nepom.budget.event.isVisible
@@ -154,6 +158,11 @@ class BudgetApplication : Application() {
         rootPane = BorderPane().apply {
             top = buildMenuBar()
             left = toolBar
+            bottom = buildStatusBar {
+                activeDashboardId = null
+                syncButton.isSelected = true
+                showSync()
+            }
         }
 
         // dashboard buttons are one per visible dashboard (see DashboardContent.isVisible()) and
@@ -215,6 +224,57 @@ class BudgetApplication : Application() {
                 if (!isSelected) isSelected = true else action()
             }
         }
+
+    // the properties of EventStoreService are changed on the FX thread, so the listeners update the labels directly
+    private fun buildStatusBar(openSync: () -> Unit): Node {
+        fun section() = Label().apply {
+            padding = Insets(2.0, 8.0, 2.0, 8.0)
+            managedProperty().bind(visibleProperty())
+            cursor = Cursor.HAND
+            setOnMouseClicked { openSync() }
+        }
+        val unsaved = section()
+        val notImported = section()
+        val lastSync = section()
+
+        val eventStoreService = budgetComponent.eventStoreService()
+
+        fun showUnsaved() {
+            val count = eventStoreService.savingGap.get()
+            unsaved.text = "Не сохранённые события: $count"
+            unsaved.isVisible = count > 0
+        }
+
+        fun showNotImported() {
+            val count = eventStoreService.storeInfo.get()?.places
+                ?.sumOf { (it.onDisk - it.imported).coerceAtLeast(0) } ?: 0
+            notImported.text = "Не загруженные события: $count"
+            notImported.isVisible = count > 0
+        }
+
+        fun showLastSync() {
+            val outcome = eventStoreService.lastSyncResult.get()
+            lastSync.isVisible = outcome != null
+            if (outcome == null) return
+            val hasErrors = outcome.error != null || outcome.readingErrors > 0
+            lastSync.text = "Последняя синхронизация: ${outcome.at.formatDateTime()}" +
+                if (hasErrors) ", есть ошибки" else ""
+            lastSync.style = if (hasErrors) "-fx-background-color: #ffd6d6;" else ""
+        }
+
+        eventStoreService.savingGap.addListener { _, _, _ -> showUnsaved() }
+        eventStoreService.storeInfo.addListener { _, _, _ -> showNotImported() }
+        eventStoreService.lastSyncResult.addListener { _, _, _ -> showLastSync() }
+        showUnsaved()
+        showNotImported()
+        showLastSync()
+
+        return HBox(8.0, unsaved, notImported, lastSync).apply {
+            alignment = Pos.CENTER_LEFT
+            padding = Insets(2.0, 4.0, 2.0, 4.0)
+            style = "-fx-border-color: -color-border-default; -fx-border-width: 1 0 0 0;"
+        }
+    }
 
     private fun buildMenuBar(): MenuBar {
         fun menuItem(text: String, action: () -> Unit): MenuItem = MenuItem(text).apply { setOnAction { action() } }

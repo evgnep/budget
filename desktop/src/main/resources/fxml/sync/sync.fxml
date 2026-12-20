@@ -19,6 +19,8 @@
             <Label text="Ещё не сохранённые события:" />
             <Label fx:id="unsavedLabel" text="0" />
             <Button fx:id="saveNowButton" mnemonicParsing="false" text="Сохранить сейчас" />
+            <Button fx:id="syncButton" mnemonicParsing="false" text="Загрузить в БД" />
+            <Label fx:id="progressLabel" managed="false" style="-fx-font-weight: bold;" text="ИДЁТ СИНХРОНИЗАЦИЯ..." visible="false" />
          </children>
       </HBox>
       <Separator />
@@ -33,15 +35,10 @@
         <columns>
           <TableColumn fx:id="placeColumn" editable="false" prefWidth="200.0" text="Место" />
           <TableColumn fx:id="onDiskColumn" editable="false" prefWidth="140.0" text="На диске" />
-          <TableColumn fx:id="importedColumn" editable="false" prefWidth="140.0" text="Импортировано" />
+          <TableColumn fx:id="importedColumn" editable="false" prefWidth="140.0" text="В базе" />
+          <TableColumn fx:id="newColumn" editable="false" prefWidth="140.0" text="Новые" />
         </columns>
       </TableView>
-      <HBox alignment="CENTER_LEFT" spacing="10.0">
-         <children>
-            <Button fx:id="syncButton" mnemonicParsing="false" text="Загрузить в БД" />
-            <Label fx:id="progressLabel" managed="false" style="-fx-font-weight: bold;" text="ИДЁТ СИНХРОНИЗАЦИЯ..." visible="false" />
-         </children>
-      </HBox>
       <Separator />
       <HBox alignment="CENTER_LEFT" spacing="10.0">
          <children>
